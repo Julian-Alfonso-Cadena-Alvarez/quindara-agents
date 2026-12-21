@@ -14,7 +14,7 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 - [X] T002 Inicializar `pyproject.toml` con uv, ruff y mypy
 - [X] T003 [P] Crear `web/` con React + Vite + TypeScript
 - [X] T004 [P] `docker-compose.yml` con Postgres + pgvector y Jaeger
-- [ ] T005 [P] GitHub Actions: lint, tipos y pruebas
+- [X] T005 [P] GitHub Actions: lint, tipos y pruebas
 
 ## Phase 2: Foundational
 
