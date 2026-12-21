@@ -55,9 +55,12 @@ pnpm run build   # tsc -b + vite build
 pnpm run lint    # oxlint
 ```
 
+CI: `actionlint` (desde la raíz; valida `.github/workflows/`).
+
 Docker: `docker compose up -d` (Docker Desktop está en `D:\Program Files\Docker\Docker`).
 
 ## Entorno del equipo
 
-Windows 11, PowerShell 5.1 y Git Bash. Node 24, pnpm 12, uv 0.14, Docker 29. El almacén de pnpm está
+Windows 11, PowerShell 5.1 y Git Bash. Node 24, pnpm 12, uv 0.14, Docker 29, actionlint 1.7.
+`docker compose` funciona gracias a `cliPluginsExtraDirs` en `~/.docker/config.json`. El almacén de pnpm está
 en `D:\.pnpm-store`.
