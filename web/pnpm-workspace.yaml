@@ -1,0 +1,6 @@
+# Protecciones de la cadena de suministro (decididas para T003).
+# 1. No instalar versiones publicadas hace menos de 7 días (en minutos).
+minimumReleaseAge: 10080
+# 2. Los scripts de instalación de dependencias siguen bloqueados (valor por defecto de pnpm).
+#    Cada excepción se autoriza a mano y se anota aquí.
+# 3. En CI se instala con `pnpm install --frozen-lockfile` (ver T005).
