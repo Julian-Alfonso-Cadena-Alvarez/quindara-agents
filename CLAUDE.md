@@ -1,0 +1,61 @@
+# Quindara Agents — contexto central
+
+Plataforma multi-agente de demo (Quindara Financiera, datos sintéticos). Fuente de verdad del
+alcance: `specs/001-plataforma-multiagente/` (spec, plan, research, data-model, contracts, tasks) y la
+constitución en `.specify/memory/constitution.md`. Alcance actual: **T001–T019** (Setup,
+Foundational y MVP del agente de Estado de cuenta).
+
+## Reglas de trabajo (obligatorias)
+
+- **Toda decisión la toma el usuario.** Si una tarea exige elegir algo que no está aquí ni en el plan
+  (librería, versión, proveedor, servicio, credencial, diseño), NO lo decidas: detente y devuelve la
+  pregunta con tu recomendación.
+- **Sin push ni publicación** (GitHub, Cloudflare, Render, etc.) sin un sí explícito del usuario.
+- **Un commit por tarea**, solo cuando está probada y validada. Mensaje: `feat(TXXX): …` y la línea
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Los subagentes no hacen commit: lo hace
+  el orquestador tras revisar.
+- Marca la tarea como `[X]` en `tasks.md` con Bash/sed. **No edites archivos de texto con
+  PowerShell 5.1** (`Get-Content`/`Set-Content` dañan tildes y agregan BOM).
+- No modificar `.specify/` ni `.claude/skills/` (herramientas de Spec Kit).
+- Nunca claves en el repo ni en el navegador; `.env` está ignorado, `.env.example` solo con valores
+  de desarrollo.
+
+## Decisiones tomadas
+
+| Fecha | Tema | Decisión |
+|---|---|---|
+| 2026-12-21 | Stack | El de `plan.md` sin cambios (Python 3.12, Microsoft Agent Framework, FastAPI, Pydantic, psycopg, React + Vite + TS, Postgres 16 + pgvector, Gemini, Cloudflare Pages) |
+| 2026-12-21 | Rama | Trabajo local en `001-plataforma-multiagente` |
+| 2026-12-21 | Python | `uv` (0.14) con Python 3.12 gestionado por uv; `.python-version` = 3.12 |
+| 2026-12-21 | Dependencias Python | Solo de desarrollo en T002 (ruff, mypy estricto, pytest); cada dependencia de ejecución entra en la tarea que la usa |
+| 2026-12-21 | Frontend: gestor | **pnpm** (no npm), instalado con winget |
+| 2026-12-21 | Cadena de suministro | `web/pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 días); scripts de instalación bloqueados (excepciones se aprueban una a una); CI con `pnpm install --frozen-lockfile` |
+| 2026-12-21 | Frontend: diseño | **Diseño atómico**: `web/src/components/{atoms,molecules,organisms,templates}` y `web/src/pages`; componentes pequeños, sin lógica de negocio en átomos, fáciles de modificar |
+| 2026-12-21 | Docker (T004) | `pgvector/pgvector:pg16` en 5432 con volumen con nombre y credenciales desde `.env`; `jaegertracing/jaeger` (v2) con UI 16686 y OTLP 4317/4318 |
+
+## Comandos de validación
+
+Backend (desde la raíz):
+
+```
+uv sync
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest -q
+```
+
+Frontend (desde `web/`):
+
+```
+pnpm install
+pnpm run build   # tsc -b + vite build
+pnpm run lint    # oxlint
+```
+
+Docker: `docker compose up -d` (Docker Desktop está en `D:\Program Files\Docker\Docker`).
+
+## Entorno del equipo
+
+Windows 11, PowerShell 5.1 y Git Bash. Node 24, pnpm 12, uv 0.14, Docker 29. El almacén de pnpm está
+en `D:\.pnpm-store`.
