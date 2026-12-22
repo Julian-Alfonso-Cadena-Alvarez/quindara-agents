@@ -1,0 +1,32 @@
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  min-height: var(--alto-control);
+  padding: var(--espacio-1) var(--espacio-4);
+  border: var(--trazo) solid var(--color-borde-control);
+  border-radius: var(--radio-s);
+  background: transparent;
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+.boton:hover {
+  border-color: var(--color-acento);
+  text-decoration: underline;
+}
+
+.principal {
+  border-color: var(--color-acento);
+  background: var(--color-acento);
+  color: var(--color-sobre-acento);
+}
+
+.boton[aria-disabled='true'] {
+  border-color: var(--color-linea);
+  background: transparent;
+  color: var(--color-tinta-suave);
+  text-decoration: none;
+  cursor: default;
+}

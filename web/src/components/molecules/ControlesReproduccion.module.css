@@ -1,0 +1,13 @@
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.progreso {
+  margin-left: auto;
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,32 +1,17 @@
-# React + TypeScript + Vite
+# Web de Quindara Agents
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Página de la demo: reproduce conversaciones grabadas y, solo en local, permite chatear en vivo.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+pnpm install
+pnpm run dev
+pnpm run test
+pnpm run build
+pnpm run lint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+- Colores, tipografía, espacios y radios: `src/estilos/variables.css` (claro y oscuro).
+- Textos de la página: `src/contenido/textos.ts`. Personajes: `src/contenido/personajes.ts`.
+- Componentes: `src/components/{atoms,molecules,organisms,templates}`; los datos bajan desde `src/pages`.
+- Grabaciones: [`docs/formato-grabaciones.md`](../docs/formato-grabaciones.md).
+- Chat en vivo: `.env.example`. `make dev` y `make web`, desde la raíz, ya lo activan.

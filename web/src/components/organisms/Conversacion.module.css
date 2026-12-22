@@ -1,0 +1,52 @@
+.hoja {
+  position: relative;
+}
+
+.encabezado {
+  display: grid;
+  gap: var(--espacio-1);
+  padding: var(--espacio-4);
+  border-bottom: var(--trazo) solid var(--color-linea);
+}
+
+.titulo {
+  font-size: var(--texto-l);
+}
+
+.agente {
+  font-weight: var(--peso-medio);
+}
+
+.inicio,
+.aviso {
+  padding: var(--espacio-4);
+}
+
+.inicio {
+  color: var(--color-tinta-suave);
+}
+
+/* Deja libre el alto de la barra fija al seguir la conversación. */
+.final {
+  scroll-margin-bottom: calc(var(--alto-control) * 2 + var(--espacio-6));
+}
+
+.pie {
+  position: sticky;
+  bottom: 0;
+  padding: var(--espacio-3) var(--espacio-4);
+  border-top: var(--trazo) solid var(--color-linea);
+  background: var(--color-hoja);
+}
+
+@media (min-width: 60rem) {
+  .encabezado,
+  .inicio,
+  .aviso {
+    padding: var(--espacio-4) var(--espacio-5);
+  }
+
+  .pie {
+    padding-inline: var(--espacio-5);
+  }
+}

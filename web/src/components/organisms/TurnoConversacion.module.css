@@ -1,0 +1,37 @@
+/* En el celular se lee en el orden en que ocurrió: pregunta, herramientas y respuesta. */
+.turno {
+  display: grid;
+}
+
+.turno + .turno {
+  border-top: var(--trazo) solid var(--color-linea);
+}
+
+.pregunta,
+.respuesta {
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-4);
+  padding: var(--espacio-4);
+}
+
+@media (min-width: 60rem) {
+  .turno {
+    grid-template-columns: minmax(0, 1fr) var(--ancho-copia);
+    grid-template-rows: auto 1fr;
+  }
+
+  .panel {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
+  .pregunta,
+  .respuesta {
+    padding: var(--espacio-5);
+  }
+
+  .respuesta {
+    padding-top: 0;
+  }
+}

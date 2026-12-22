@@ -1,0 +1,16 @@
+.titulo {
+  margin-bottom: var(--espacio-2);
+  font-size: var(--texto-m);
+}
+
+.opciones {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+@media (min-width: 48rem) {
+  .opciones {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}

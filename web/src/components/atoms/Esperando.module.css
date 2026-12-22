@@ -1,0 +1,26 @@
+.esperando {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  color: var(--color-tinta-suave);
+}
+
+.punto {
+  flex: none;
+  width: var(--punto);
+  height: var(--punto);
+  border-radius: var(--radio-redondo);
+  background: var(--color-acento);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .punto {
+    animation: latido var(--duracion-espera) ease-in-out infinite alternate;
+  }
+}
+
+@keyframes latido {
+  to {
+    opacity: 0.25;
+  }
+}

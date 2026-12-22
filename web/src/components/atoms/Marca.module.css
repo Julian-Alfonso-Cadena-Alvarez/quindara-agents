@@ -1,0 +1,19 @@
+.marca {
+  flex: none;
+  width: var(--marca);
+  height: var(--marca);
+}
+
+.hoja {
+  fill: var(--color-acento);
+}
+
+.copia {
+  fill: var(--color-copia-linea);
+}
+
+.renglones {
+  fill: none;
+  stroke: var(--color-sobre-acento);
+  stroke-width: var(--trazo-fuerte);
+}

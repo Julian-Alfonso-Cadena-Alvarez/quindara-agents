@@ -1,0 +1,6 @@
+.icono {
+  flex: none;
+  width: var(--icono);
+  height: var(--icono);
+  fill: currentColor;
+}

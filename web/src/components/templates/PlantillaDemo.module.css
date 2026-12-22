@@ -1,0 +1,25 @@
+.pagina {
+  display: grid;
+  gap: var(--espacio-5);
+  max-width: var(--ancho-pagina);
+  margin: 0 auto;
+  padding: var(--espacio-4);
+}
+
+.principal,
+.opciones {
+  display: grid;
+  gap: var(--espacio-4);
+  min-width: 0;
+}
+
+.hoja {
+  min-width: 0;
+  background: var(--color-hoja);
+}
+
+@media (min-width: 48rem) {
+  .pagina {
+    padding: var(--espacio-5);
+  }
+}
