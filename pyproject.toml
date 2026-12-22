@@ -21,6 +21,8 @@ build-backend = "uv_build"
 
 [tool.uv]
 required-version = "==0.14.0"
+# Cadena de suministro: ignorar versiones de PyPI publicadas hace menos de 7 días.
+exclude-newer = "7 days"
 
 [tool.uv.build-backend]
 module-name = "quindara"

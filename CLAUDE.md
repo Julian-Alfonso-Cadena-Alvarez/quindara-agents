@@ -29,7 +29,7 @@ Foundational y MVP del agente de Estado de cuenta).
 | 2026-12-21 | Python | `uv` (0.14) con Python 3.12 gestionado por uv; `.python-version` = 3.12 |
 | 2026-12-21 | Dependencias Python | Solo de desarrollo en T002 (ruff, mypy estricto, pytest); cada dependencia de ejecución entra en la tarea que la usa |
 | 2026-12-21 | Frontend: gestor | **pnpm** (no npm), instalado con winget |
-| 2026-12-21 | Cadena de suministro | `web/pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 días); scripts de instalación bloqueados (excepciones se aprueban una a una); CI con `pnpm install --frozen-lockfile` |
+| 2026-12-21 | Cadena de suministro | `web/pnpm-workspace.yaml`: `minimumReleaseAge: 10080` (7 días); scripts de instalación bloqueados (excepciones se aprueban una a una); CI con `pnpm install --frozen-lockfile`. Python igual: `exclude-newer = "7 days"` en `[tool.uv]` |
 | 2026-12-21 | Frontend: diseño | **Diseño atómico**: `web/src/components/{atoms,molecules,organisms,templates}` y `web/src/pages`; componentes pequeños, sin lógica de negocio en átomos, fáciles de modificar |
 | 2026-12-21 | Flujo CI/CD | Lo probado llega a `main` por PR; **la aprobación es fusionar el PR a `main`**. CI en `pull_request` a `main` y en `push` a `main`; despliegue continuo a producción en cada push a `main` tras CI verde (el paso de despliegue a Cloudflare Pages se agrega en T019) |
 | 2026-12-21 | CI (T005) | Jobs `backend` (uv: ruff, format, mypy, pytest con modelo falso) y `frontend` (pnpm `--frozen-lockfile`, build, lint); acciones fijadas por SHA con comentario de versión; `permissions: contents: read` |
@@ -37,6 +37,7 @@ Foundational y MVP del agente de Estado de cuenta).
 | 2026-12-21 | Embeddings | `vector(1536)` (gemini-embedding-001 con output_dimensionality=1536), índice HNSW con coseno |
 | 2026-12-21 | Esquema (T006) | Canales y **todos los estados** normalizados en tablas catálogo (una por tipo, PK `codigo`, `nombre`, `activo`); solicitudes de vacaciones en tabla aparte `solicitudes_vacaciones`; ids `bigint` identity; `tasa_ea` como fracción; demás detalles aprobados tal como los propuso el subagente |
 | 2026-12-21 | Datos sintéticos (T007) | Nombres, apellidos, cargos y áreas desde listas propias en el repo con `random.Random(semilla)`; sin Faker ; script que **reinicia y repuebla la base desde cero** calculando fechas, estados y días de mora contra la **fecha actual** (los personajes siempre quedan con su mora exacta: al día, 45 y 120 días); variable opcional `FECHA_REFERENCIA` para forzar una fecha |
+| 2026-12-21 | Modelo (T008) | Gemini por su **endpoint compatible con OpenAI** usando el cliente OpenAI de Microsoft Agent Framework; variables `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`; modelo falso para pruebas y CI; la clave real la pega el usuario en `.env` (nunca Claude) |
 | 2026-12-21 | Docker (T004) | `pgvector/pgvector:pg16` en 5432 con volumen con nombre y credenciales desde `.env`; `jaegertracing/jaeger:2.23.0` (v2, fija) con UI 16686 y OTLP 4317/4318 |
 
 ## Comandos de validación
