@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "prueba-dos-turnos",
+  "titulo": "FIXTURE_DE_PRUEBA",
+  "canal": "clientes",
+  "persona_id": 1,
+  "personaje": "Personaje de prueba",
+  "fecha_grabacion": "2026-01-01T08:00:00-05:00",
+  "modelo": "modelo-falso",
+  "turnos": [
+    {
+      "mensaje_usuario": "Pregunta uno",
+      "eventos": [
+        { "t_ms": 0, "evento": "agente_activo", "datos": { "agente": "agente_a" } },
+        {
+          "t_ms": 400,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "agente_a",
+            "nombre": "herramienta_x",
+            "argumentos_sin_pii": { "limite": 3 },
+            "resultado_resumido": "3 filas"
+          }
+        },
+        {
+          "t_ms": 60400,
+          "evento": "consulta_agente",
+          "datos": {
+            "de": "agente_a",
+            "a": "agente_b",
+            "pregunta": "Dato",
+            "respuesta_resumida": "Resumen",
+            "salto": 1
+          }
+        },
+        { "t_ms": 60900, "evento": "respuesta", "datos": { "texto": "Respuesta uno" } }
+      ]
+    },
+    {
+      "mensaje_usuario": "Pregunta dos",
+      "eventos": [
+        {
+          "t_ms": 200,
+          "evento": "pendiente_aprobacion",
+          "datos": { "tipo": "tipo_x", "id": 7 }
+        },
+        { "t_ms": 300, "evento": "sin_cupo", "datos": { "motivo": "proveedor" } }
+      ]
+    }
+  ]
+}
