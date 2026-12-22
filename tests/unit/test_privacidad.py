@@ -378,3 +378,15 @@ def test_configurar_logging_agrega_handler_si_no_hay(monkeypatch: pytest.MonkeyP
     configurar_logging("WARNING")
     assert raiz.level == logging.WARNING
     assert [type(f) for h in raiz.handlers for f in h.filters] == [FiltroPrivacidad]
+
+
+def test_session_id_es_secreto() -> None:
+    """Con el `session_id` basta para usar la sesión."""
+    sid = "3f2b8c1e-6a4d-4e7f-9b1a-2c3d4e5f6a7b"
+    for texto in (
+        f"Sesion(session_id='{sid}')",
+        f"X-Session-Id: {sid}",
+        f'{{"session_id": "{sid}"}}',
+    ):
+        assert sid not in enmascarar_texto(texto)
+    assert enmascarar_estructura({"session_id": sid}) == {"session_id": "[SECRETO]"}

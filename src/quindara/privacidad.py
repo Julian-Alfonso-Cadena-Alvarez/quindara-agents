@@ -111,7 +111,8 @@ _PALABRAS_NOMINA = frozenset(
 _PALABRAS_CREDITO = frozenset(["monto", "saldo", "cuota", "capital", "interes", "deuda", "abono"])
 _CLAVE_SECRETA = re.compile(
     r"_(?:password|passwd|pwd|contrasena|clave|secret|secreto|credencial|credenciales|authorization"
-    r"|bearer|cookie|token|turnstile|apikey|api_key|access_key|private_key|codigo_(?:de_)?acceso)_"
+    r"|bearer|cookie|token|turnstile|apikey|api_key|access_key|private_key|codigo_(?:de_)?acceso"
+    r"|session_id|sesion_id|id_sesion)_"
 )
 # Contadores del proveedor: promptTokenCount, max_token.
 _PALABRAS_CONTEO = frozenset(["count", "conteo", "limite", "max", "uso", "usage"])
