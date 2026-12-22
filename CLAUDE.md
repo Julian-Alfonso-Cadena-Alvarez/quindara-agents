@@ -51,6 +51,8 @@ Foundational y MVP del agente de Estado de cuenta).
 | 2026-12-21 | Evaluación (T018) | Cifras comparadas con la base, más una corrida de los 10 casos con Gemini real |
 | 2026-12-21 | Despliegue (T019) | Job en GitHub Actions tras CI verde, solo en push a `main`, a Cloudflare Pages, proyecto `quindara-agents`; secretos los guarda el usuario. Push, PR y publicación requieren un sí aparte |
 | 2026-12-21 | Saltos de línea | `.gitattributes` con LF |
+| 2026-12-21 | Detalles T008–T014 | `session_id`, IP, nómina y secretos se ocultan en logs; 403 uniforme y 422; sin pool; guardrails con mensajes fijos, 2.000 caracteres y detección de fuga del prompt; certificado = `credito_id`; mora contra la fecha de hoy: repoblar la base antes de grabar y evaluar |
+| 2026-12-21 | Chat (T011/T015) | Tope de 1.500 tokens con `reasoning_effort=low` (reemplaza los 400 de `docs/plan.md`); espera de 30 s y 1 reintento; fallos con texto fijo de disculpa; canal interno sin agente; turnos bloqueados o fallidos fuera del historial; `/health` siempre `on` hasta T033 |
 | 2026-12-21 | Docker (T004) | `pgvector/pgvector:pg16` en 5432 con volumen con nombre y credenciales desde `.env`; `jaegertracing/jaeger:2.23.0` (v2, fija) con UI 16686 y OTLP 4317/4318 |
 
 ## Comandos de validación

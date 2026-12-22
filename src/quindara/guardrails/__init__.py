@@ -4,8 +4,8 @@ Uso previsto en cada turno (T011):
 
 1. `revisar_entrada(mensaje)` antes de llamar al modelo. Si no lo permite, el modelo no se llama y
    se responde con `resultado.mensaje`.
-2. `revisar_salida(respuesta)` sobre la respuesta **completa**, antes de emitir el evento SSE
-   `respuesta`. El contrato solo define ese evento, con el texto entero (no hay eventos por token),
+2. `revisar_salida(respuesta, prompt)` sobre la respuesta **completa**, antes de emitir el evento
+   SSE `respuesta`. El contrato solo define ese evento, con el texto entero (no hay uno por token),
    así que ninguna respuesta se muestra sin revisar. Si algún día se transmite por partes, hay que
    retener el texto hasta revisarlo completo.
 

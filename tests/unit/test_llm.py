@@ -10,12 +10,13 @@ from typing import Annotated, Any
 
 import httpx2
 import pytest
-from agent_framework import Agent, AgentResponse, tool
+from agent_framework import Agent, AgentResponse, Message, tool
 from agent_framework.openai import OpenAIChatCompletionClient
 
 from quindara import config as modulo_config
 from quindara.config import ConfigLLM, ErrorConfiguracion, cargar_config_llm, leer_env
 from quindara.llm import GuionAgotado, LlamadaHerramienta, ModeloFalso, crear_cliente
+from quindara.llm.compatible import ESPERA, REINTENTOS, crear_cliente_compatible
 
 CLAVE = "clave-secreta-de-prueba"
 URL = "https://modelo.invalid/v1/"
@@ -247,3 +248,28 @@ def test_falso_desde_la_fabrica_responde_siempre() -> None:
     agente = Agent(crear_cliente(ConfigLLM(proveedor="falso")))
     textos = {correr(agente, "hola").text for _ in range(2)}
     assert textos == {"Respuesta del modelo falso."}
+
+
+async def _intentos_con_503() -> int:
+    intentos = 0
+
+    def caido(_: httpx2.Request) -> httpx2.Response:
+        nonlocal intentos
+        intentos += 1
+        return httpx2.Response(503, headers={"retry-after": "0"})
+
+    cliente = crear_cliente_compatible(ConfigLLM("openai_compatible", URL, "modelo-x", CLAVE))
+    try:
+        assert cliente.client.timeout == ESPERA
+        cliente.client = cliente.client.with_options(
+            http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(caido))
+        )
+        with pytest.raises(Exception, match="503"):
+            await cliente.get_response([Message("user", ["hola"])])
+    finally:
+        await cliente.close()
+    return intentos
+
+
+def test_espera_y_un_solo_reintento() -> None:
+    assert asyncio.run(_intentos_con_503()) == 1 + REINTENTOS

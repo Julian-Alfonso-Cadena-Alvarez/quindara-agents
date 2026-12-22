@@ -61,7 +61,7 @@ La página carga al instante porque es estática. La API y la base se apagan sin
 1. **Código de acceso por reclutador:** generas uno por empresa con `make codigo empresa=Acme`, vence a los 7 días y tiene su propio cupo de mensajes. Lo pones en el correo o la hoja de vida que envías.
 2. **Interruptor:** una variable `LIVE_MODE=off` en Render apaga el modo en vivo al instante; la página sigue mostrando la demo grabada.
 3. **Tope diario de tokens:** un contador en Postgres. Al llegar al tope, la API responde que no hay cupo y la página pasa sola al modo demo con un aviso.
-4. **Límites por sesión:** 10 mensajes, respuestas de máximo 400 tokens, historial de los últimos 6 turnos, máximo 2 saltos entre agentes y 6 llamadas a herramientas por turno.
+4. **Límites por sesión:** 10 mensajes, respuestas cortas (tope técnico de 1.500 tokens, que incluye el razonamiento del modelo), historial de los últimos 6 turnos, máximo 2 saltos entre agentes y 6 llamadas a herramientas por turno.
 5. **Modelo barato donde alcanza:** Flash-Lite para el orquestador, que solo clasifica; un modelo Flash solo para los agentes que razonan.
 6. **Anti-bots:** Turnstile antes de activar el modo en vivo y límite de solicitudes por IP en la API.
 7. **Caché:** las preguntas de los guiones se responden desde caché, sin llamar al modelo.

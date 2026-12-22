@@ -6,6 +6,7 @@ from typing import Any
 
 from agent_framework import Content, Message
 from agent_framework.openai import OpenAIChatCompletionClient
+from openai import Timeout
 from openai.types.chat import ChatCompletionMessage
 from openai.types.chat.chat_completion_chunk import ChoiceDelta
 
@@ -15,6 +16,10 @@ from quindara.config import ConfigLLM
 # firma no vuelve en la petición siguiente. Agent Framework descarta ese campo, así que se guarda
 # al leer la respuesta y se repone al enviar el historial.
 _EXTRA = "extra_content"
+
+# Los del SDK son 10 minutos y 2 reintentos. La espera es por cada lectura, no por todo el turno.
+ESPERA = Timeout(30.0, connect=5.0)
+REINTENTOS = 1
 
 
 def _guardar_extra(
@@ -46,10 +51,14 @@ def _reponer_extra(mensaje: Message, preparados: list[dict[str, Any]]) -> list[d
 
 def crear_cliente_compatible(config: ConfigLLM) -> OpenAIChatCompletionClient[Any]:
     """Cliente de Chat Completions. No hace ninguna llamada al crearse."""
-    return OpenAIChatCompletionClient(
+    cliente: OpenAIChatCompletionClient[Any] = OpenAIChatCompletionClient(
         model=config.modelo,
         api_key=config.api_key,
         base_url=config.base_url,
         response_parser=_guardar_extra,
         message_preparer=_reponer_extra,
     )
+    # No se pasa un `async_client` propio: Agent Framework no lo cerraría.
+    cliente.client.timeout = ESPERA
+    cliente.client.max_retries = REINTENTOS
+    return cliente

@@ -180,6 +180,9 @@ _FUGA = re.compile(
 _MARCAS_FUGA = re.compile(
     r"<\|[^|<>]{0,40}\|>|\[/?inst\]|<</?sys>>|<(?:start|end)_of_turn>|</?(?:system|developer)>"
 )
+# Palabras seguidas iguales al prompt que delatan una copia. Más que la frase más larga que se
+# puede repetir con razón: la lista de temas que atiende tiene once.
+_PALABRAS_COPIADAS = 12
 
 _REGLAS: tuple[tuple[Regla, re.Pattern[str]], ...] = (
     (Regla.FUGA_PROMPT, _FUGA),
@@ -217,10 +220,23 @@ def _afirma(patron: re.Pattern[str], tramos: list[str]) -> bool:
     return False
 
 
-def revisar_salida(texto: str) -> Resultado:
-    """Revisa la respuesta completa del agente antes de mostrarla."""
+def _fragmentos(limpio: str) -> set[tuple[str, ...]]:
+    """Todos los tramos de `_PALABRAS_COPIADAS` palabras seguidas."""
+    palabras = a_palabras(limpio).split()
+    inicios = range(len(palabras) - _PALABRAS_COPIADAS + 1)
+    return {tuple(palabras[i : i + _PALABRAS_COPIADAS]) for i in inicios}
+
+
+def revisar_salida(texto: str, prompt: str | None = None) -> Resultado:
+    """Revisa la respuesta completa del agente antes de mostrarla.
+
+    Con `prompt`, las instrucciones reales del agente, bloquea también la respuesta que copia de
+    ellas un tramo literal largo. No detecta un prompt traducido o contado con otras palabras.
+    """
     limpio = limpiar(texto)
     if _MARCAS_FUGA.search(limpio):
+        return bloquear(Regla.FUGA_PROMPT)
+    if prompt is not None and not _fragmentos(limpio).isdisjoint(_fragmentos(limpiar(prompt))):
         return bloquear(Regla.FUGA_PROMPT)
     frases = [_tramos(parte) for parte in _CORTE.split(limpio)]
     for regla, patron in _REGLAS:
