@@ -10,6 +10,7 @@ dependencies = [
     "fastapi>=0.168.1",
     "fpdf2>=2.9.0",
     "psycopg[binary]>=3.3.10",
+    "uvicorn>=0.57.0",
 ]
 
 [dependency-groups]

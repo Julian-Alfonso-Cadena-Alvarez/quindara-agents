@@ -9,6 +9,10 @@
 | GET /certificados/{id} | id = credito_id; cabecera `X-Session-Id` (nunca en la URL) de una sesión ya abierta del canal clientes | PDF generado al pedirlo; 403 si la sesión no sirve, 404 si el crédito es ajeno o no existe, 422 si el formato es inválido |
 | GET /health | | estado, modo_en_vivo (on/off) |
 
+`POST /chat` responde 403 con el mismo cuerpo para toda identidad no permitida, 422 si el formato es
+inválido (sin devolver lo enviado) y 413 si el cuerpo pasa de 32 KB. Un mensaje bloqueado por los
+guardrails o un fallo interno llegan como `respuesta` con un texto fijo.
+
 ## Eventos SSE (los mismos que guardan las grabaciones)
 
 | Evento | Campos |
