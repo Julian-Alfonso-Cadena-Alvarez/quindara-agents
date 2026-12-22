@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,7 +8,7 @@ import { TEXTOS } from '../contenido/textos.ts'
 import { flujoAbierto, sse } from '../pruebas/flujo.ts'
 
 const API = 'http://localhost:8000'
-const [mariana, andres] = PERSONAJES
+const [mariana, andres, jorge] = PERSONAJES
 
 /** Rutas simuladas: la prueba cambia las que necesita. */
 let rutas: Record<string, (init?: RequestInit) => Response | Promise<Response>>
@@ -26,16 +26,25 @@ const resumen = {
 }
 
 /** `Demo` decide el modo en vivo al importarse, como en la compilación. */
-async function abrir({ apiUrl = '', menosMovimiento = false } = {}) {
+async function abrir({ apiUrl = '', menosMovimiento = false, ancha = false } = {}) {
   vi.stubEnv('VITE_API_URL', apiUrl)
-  vi.stubGlobal('matchMedia', () => ({ matches: menosMovimiento }))
+  vi.stubGlobal('matchMedia', (consulta: string) => ({
+    matches: consulta.includes('motion') ? menosMovimiento : ancha,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
   vi.resetModules()
   const { Demo } = await import('./Demo.tsx')
   return render(<Demo />)
 }
 
-const boton = (name: string) => screen.getByRole('button', { name })
+const boton = (name: string | RegExp) => screen.getByRole('button', { name })
 const progreso = (vistos: number) => TEXTOS.controles.progreso(vistos, 8)
+const recorrido = (pregunta: number) =>
+  within(screen.getByRole('region', { name: TEXTOS.recorrido.titulo(pregunta) }))
+/** Las pruebas no cargan los estilos: lo que se mueve se reconoce por sus clases y sus pulsos. */
+const enMovimiento = () =>
+  document.querySelectorAll('[data-de], [class*="dibujar"], [class*="encender"]').length
 
 beforeEach(() => {
   rutas = {
@@ -51,7 +60,8 @@ describe('Demo grabada', () => {
     rutas['/recordings/index.json'] = () => Response.json([])
     await abrir()
     expect(await screen.findByText(TEXTOS.grabacion.vaciaTitulo)).toBeInTheDocument()
-    expect(screen.getAllByText(TEXTOS.personajes.sinGrabacion)).toHaveLength(3)
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(screen.queryByText(/Mariana/)).toBeNull()
     expect(screen.queryByRole('group', { name: TEXTOS.controles.titulo })).toBeNull()
   })
 
@@ -61,16 +71,20 @@ describe('Demo grabada', () => {
     expect(boton('Pausar')).toBeInTheDocument()
     await userEvent.click(boton('Ir al final'))
 
-    const panel = screen.getByRole('region', { name: TEXTOS.conversacion.herramientas(1) })
-    expect(within(panel).getByText('herramienta_x')).toBeInTheDocument()
-    expect(within(panel).getByText('limite: 3')).toBeInTheDocument()
-    expect(within(panel).getByText('3 filas')).toBeInTheDocument()
-    expect(within(panel).getByText('agente a le preguntó a agente b')).toBeInTheDocument()
+    const usadas = recorrido(1).getByRole('list', { name: TEXTOS.recorrido.usadas })
+    expect(within(usadas).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
+      '1 Herramienta x 3 filas hecho',
+      '2 Consulta a agente b Resumen hecho',
+    ])
+    await userEvent.click(within(usadas).getByRole('button', { name: /Herramienta x/ }))
+    expect(recorrido(1).getByText('herramienta_x')).toBeInTheDocument()
+    expect(recorrido(1).getByText('limite: 3')).toBeInTheDocument()
     expect(screen.getByText('Respuesta uno')).toBeInTheDocument()
     expect(screen.getByText('Pregunta dos')).toBeInTheDocument()
     expect(screen.getByText(/1 de enero de 2026/)).toBeInTheDocument()
     expect(screen.getByText('modelo-falso')).toBeInTheDocument()
-    expect(screen.getByText(progreso(8))).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', progreso(8))
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '8')
     expect(screen.getByText(TEXTOS.anuncios.terminado)).toHaveAttribute('role', 'status')
   })
 
@@ -83,7 +97,7 @@ describe('Demo grabada', () => {
     act(() => boton('Pausar').click())
     await act(() => vi.advanceTimersByTimeAsync(60_000))
     expect(screen.getByText(progreso(2))).toBeInTheDocument()
-    expect(screen.getByText(TEXTOS.conversacion.sinHerramientasAun)).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: TEXTOS.recorrido.usadas })).toBeNull()
 
     const velocidad = screen.getByLabelText<HTMLSelectElement>('Velocidad')
     vi.useRealTimers()
@@ -101,13 +115,30 @@ describe('Demo grabada', () => {
     expect(await screen.findByText(progreso(8))).toBeInTheDocument()
   })
 
-  it('al cambiar a un personaje sin grabación lo dice y quita la conversación', async () => {
+  it('muestra quién pregunta, sin selector, si solo hay un personaje grabado', async () => {
+    await abrir()
+    expect(await screen.findByText('Mariana · al día')).toBeInTheDocument()
+    expect(screen.getByText(`(${mariana.nombre})`)).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).toBeNull()
+  })
+
+  it('ofrece solo los personajes con grabación y cambia entre ellos', async () => {
+    const otra = { ...resumen, id: 'otra', personaje: jorge.clave }
+    rutas['/recordings/index.json'] = () => Response.json([resumen, otra])
+    rutas['/recordings/otra.json'] = () =>
+      Response.json({
+        ...grabacion,
+        ...otra,
+        turnos: [{ ...grabacion.turnos[0], mensaje_usuario: 'Soy Jorge' }],
+      })
     await abrir()
     await screen.findByText('Pregunta uno')
-    await userEvent.click(screen.getByRole('radio', { name: new RegExp(andres.nombre) }))
+    expect(screen.getAllByRole('radio')).toHaveLength(2)
     expect(
-      screen.getByText(TEXTOS.grabacion.personaTitulo(andres.nombreCorto)),
-    ).toBeInTheDocument()
+      screen.getByRole('radio', { name: `Mariana · al día (${mariana.nombre})` }),
+    ).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: /Jorge Iván · 120 días de mora/ }))
+    expect(await screen.findByText('Soy Jorge')).toBeInTheDocument()
     expect(screen.queryByText('Pregunta uno')).toBeNull()
   })
 
@@ -127,6 +158,95 @@ describe('Demo grabada', () => {
     await abrir()
     expect(await screen.findByText(TEXTOS.grabacion.certificado)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: TEXTOS.enVivo.descargar })).toBeNull()
+  })
+
+  describe('recorrido en su columna', () => {
+    it('sigue la pregunta actual, se pausa al elegir una anterior y al seguir vuelve a la actual', async () => {
+      vi.useFakeTimers()
+      await abrir({ ancha: true })
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      expect(recorrido(1).queryByRole('combobox')).toBeNull()
+      const pasa = async (paso: number) => {
+        while (screen.queryByText(progreso(paso)) === null) {
+          await act(() => vi.advanceTimersByTimeAsync(50))
+        }
+      }
+      await pasa(6)
+      const selector = recorrido(2).getByRole('combobox')
+      fireEvent.change(selector, { target: { value: '1' } })
+      expect(recorrido(1).getByRole('button', { name: /Herramienta x/ })).toBeInTheDocument()
+      expect(enMovimiento()).toBe(0)
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(screen.getByText(progreso(6))).toBeInTheDocument()
+      expect(recorrido(1).getByRole('combobox')).toHaveValue('1')
+
+      act(() => boton('Reproducir').click())
+      await pasa(7)
+      expect(screen.getAllByRole('region', { name: /Recorrido/ })).toHaveLength(1)
+      expect(recorrido(2).getByRole('combobox')).toHaveValue('2')
+    })
+
+    it('elegir la pregunta actual no pausa', async () => {
+      vi.useFakeTimers()
+      await abrir({ ancha: true })
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      while (screen.queryByText(progreso(6)) === null) {
+        await act(() => vi.advanceTimersByTimeAsync(50))
+      }
+      fireEvent.change(recorrido(2).getByRole('combobox'), { target: { value: '2' } })
+      expect(boton('Pausar')).toBeInTheDocument()
+    })
+  })
+
+  describe('animación del recorrido', () => {
+    async function hastaLaHerramienta() {
+      vi.useFakeTimers()
+      await abrir({ ancha: true })
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      await act(() => vi.advanceTimersByTimeAsync(450))
+      expect(screen.getByText(progreso(3))).toBeInTheDocument()
+    }
+    const seccion = () => screen.getByRole('region', { name: /Recorrido/ })
+
+    it('anima solo lo último que llegó', async () => {
+      await hastaLaHerramienta()
+      expect(document.querySelectorAll('[data-de]')).toHaveLength(1)
+      expect(document.querySelector('[data-de]')).toHaveAttribute('data-a', 'accion-0')
+    })
+
+    it('pausar la congela y seguir la reanuda', async () => {
+      await hastaLaHerramienta()
+      const antes = enMovimiento()
+      act(() => boton('Pausar').click())
+      expect(seccion().className).toMatch(/pausado/)
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(enMovimiento()).toBe(antes)
+      act(() => boton('Reproducir').click())
+      expect(seccion().className).not.toMatch(/pausado/)
+    })
+
+    it('reiniciar la limpia', async () => {
+      await hastaLaHerramienta()
+      const pulso = document.querySelector('[data-de]')
+      act(() => boton('Reiniciar').click())
+      expect(pulso).not.toBeInTheDocument()
+      expect(document.querySelector('[data-paso^="accion-"]')).toBeNull()
+      expect(document.querySelector('[data-de]')).toHaveAttribute('data-a', 'agente')
+    })
+
+    it('ir al final la muestra completa y quieta', async () => {
+      await hastaLaHerramienta()
+      act(() => boton('Ir al final').click())
+      expect(screen.getByText(progreso(8))).toBeInTheDocument()
+      expect(enMovimiento()).toBe(0)
+      expect(document.querySelector('[class*="espera"][aria-hidden]')).toBeNull()
+    })
+
+    it('con movimiento reducido no hay nada que animar', async () => {
+      await abrir({ ancha: true, menosMovimiento: true })
+      expect(await screen.findByText(progreso(8))).toBeInTheDocument()
+      expect(enMovimiento()).toBe(0)
+    })
   })
 
   it('distingue una grabación inválida de una falla de red y permite reintentar', async () => {
@@ -160,6 +280,16 @@ describe('Demo grabada', () => {
 })
 
 describe('Demo en vivo', () => {
+  it('ofrece los tres personajes aunque solo uno tenga grabación', async () => {
+    await abrirEnVivo()
+    for (const { nombreCorto } of PERSONAJES) {
+      expect(screen.getByRole('radio', { name: new RegExp(nombreCorto) })).toBeInTheDocument()
+    }
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(andres.nombre) }))
+    await userEvent.click(screen.getByRole('radio', { name: TEXTOS.modo.grabada }))
+    expect(await screen.findByText('Mariana · al día')).toBeInTheDocument()
+  })
+
   async function abrirEnVivo() {
     await abrir({ apiUrl: API })
     await userEvent.click(screen.getByRole('radio', { name: TEXTOS.modo.enVivo }))

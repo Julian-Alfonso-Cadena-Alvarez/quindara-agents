@@ -1,15 +1,15 @@
 import type { MotivoSinCupo } from '../api/eventos.ts'
+import type { EstadoPaso } from '../api/recorrido.ts'
 
 /** Todos los textos de la página. Los mensajes de error técnicos están en `src/api`. */
 export const TEXTOS = {
-  marca: 'Quindara',
   titular: 'Mira qué consulta un agente de IA antes de responder',
-  aclaracion:
-    'Quindara es una financiera ficticia atendida por agentes de IA. Esto es una demo: la empresa no existe y todos los datos son sintéticos.',
+  aclaracion: 'Demo de Quindara, una financiera ficticia. Todos los datos son sintéticos.',
 
   personajes: {
     titulo: 'Elige quién pregunta',
-    sinGrabacion: 'Sin grabación todavía',
+    unico: 'Pregunta',
+    resumen: (nombre: string, situacion: string) => `${nombre} · ${situacion}`,
   },
 
   modo: { titulo: 'Tipo de conversación', grabada: 'Grabada', enVivo: 'En vivo (local)' },
@@ -22,8 +22,6 @@ export const TEXTOS = {
     vaciaTitulo: 'Todavía no hay conversaciones grabadas',
     vacia:
       'Aquí se verá al agente responder, junto con cada herramienta que usó. Solo se publican conversaciones reales con el modelo, y la primera aún no se ha grabado.',
-    personaTitulo: (nombre: string) => `${nombre} todavía no tiene una conversación grabada`,
-    persona: 'Elige otro personaje para ver una conversación.',
     errorIndice: 'No se pudo cargar la lista de conversaciones',
     errorRed: 'No se pudo descargar la conversación',
     errorInvalida: 'Esta grabación no se puede mostrar',
@@ -38,24 +36,68 @@ export const TEXTOS = {
     reiniciar: 'Reiniciar',
     final: 'Ir al final',
     velocidad: 'Velocidad',
+    avance: 'Avance de la grabación',
     progreso: (vistos: number, total: number) => `Paso ${vistos} de ${total}`,
   },
 
   conversacion: {
-    agenteActivo: 'Agente activo',
-    sinAgente: 'Ninguno todavía',
     agente: 'Agente',
     trabajando: 'Preparando la respuesta…',
-    herramientas: (pregunta: number) => `Qué hizo el agente en la pregunta ${pregunta}`,
-    sinHerramientasAun: 'Todavía no ha usado herramientas.',
-    sinHerramientas: 'Respondió sin usar herramientas.',
-    sinArgumentos: 'Sin argumentos',
-    argumentos: 'Argumentos',
-    resultado: 'Resultado',
-    sinResultado: 'Sin resultado',
-    consulta: (de: string, a: string) => `${de} le preguntó a ${a}`,
     pendiente: (tipo: string, id: number) =>
       `Queda pendiente de aprobación por una persona: ${tipo}, número ${id}.`,
+  },
+
+  recorrido: {
+    titulo: (pregunta: number) => `Recorrido de la pregunta ${pregunta}`,
+    elegir: 'Ver el recorrido de',
+    opcion: (pregunta: number) => `Pregunta ${pregunta}`,
+    vacio: 'Aquí verás, paso a paso, qué hace el agente con cada pregunta.',
+    ayuda: 'Toca un paso para ver su detalle.',
+    usadas: 'Herramientas y consultas, en orden',
+    libres: 'Herramientas sin usar',
+
+    pregunta: (nombre: string) => `Pregunta de ${nombre}`,
+    filtro: 'Filtro de entrada',
+    filtroNota: 'revisa la pregunta',
+    agente: (nombre: string) => `Agente ${nombre}`,
+    agenteNota: 'a cargo de la pregunta',
+    agentePendiente: 'Agente',
+    consulta: (agente: string) => `Consulta a ${agente}`,
+    respuesta: 'Respuesta',
+    respuestaNota: 'un filtro revisa el texto del modelo',
+    sinCupo: 'Sin respuesta',
+    sinCupoNota: 'no hay cupo',
+    sinUsar: 'sin usar',
+    sinUsarAun: 'sin usar todavía',
+    sinDato: 'sin registro',
+
+    /** Solo para lectores de pantalla. */
+    estados: {
+      hecho: 'hecho',
+      en_curso: 'sin terminar',
+      pendiente: 'todavía no ocurre',
+      sin_dato: 'sin registro en esta pregunta',
+    } satisfies Record<EstadoPaso, string>,
+
+    // Los eventos no dicen si un filtro detuvo algo: estos textos solo cuentan qué hace siempre.
+    detalleFiltro:
+      'Un filtro de reglas revisa cada pregunta antes de enviarla al modelo. Si la detiene, sale un mensaje fijo. Esta página no recibe el resultado de esa revisión.',
+    detalleAgente: 'Puede usar sus herramientas antes de responder.',
+    detalleRespuesta:
+      'Otro filtro revisa lo que escribe el modelo antes de mostrarlo. Si lo detiene, sale un mensaje fijo. Esta página no recibe el resultado de esa revisión.',
+    detalleSinCupo: 'El turno terminó sin respuesta del agente.',
+    detalleSinDato: 'Esta pregunta terminó sin registro de este paso.',
+    detalleLibre: 'El agente no la usó en esta pregunta.',
+    detalleLibreAun: 'El agente no la ha usado en esta pregunta.',
+
+    tecnico: 'Nombre técnico',
+    quien: 'Agente',
+    de: 'Consulta de',
+    preguntaConsulta: 'Pregunta',
+    argumentos: 'Argumentos',
+    sinArgumentos: 'Sin argumentos',
+    resultado: 'Resultado',
+    sinResultado: 'Sin resultado',
   },
 
   anuncios: {

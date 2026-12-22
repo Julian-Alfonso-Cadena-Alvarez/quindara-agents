@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { creditoDelCertificado } from '../api/certificado.ts'
+import type { Herramienta } from '../api/eventos.ts'
 import type { Fase } from '../api/fuente.ts'
 import type { ResumenGrabacion } from '../api/grabacion.ts'
 import { prefiereMenosMovimiento } from '../api/preferencias.ts'
@@ -14,7 +15,6 @@ import { Aviso } from '../components/molecules/Aviso.tsx'
 import { ControlesReproduccion } from '../components/molecules/ControlesReproduccion.tsx'
 import { DatosGrabacion } from '../components/molecules/DatosGrabacion.tsx'
 import { Conversacion } from '../components/organisms/Conversacion.tsx'
-import type { Herramienta } from '../components/organisms/PanelAgente.tsx'
 import { HojaMensaje } from '../components/templates/HojaMensaje.tsx'
 import { TEXTOS } from '../contenido/textos.ts'
 
@@ -111,6 +111,10 @@ function Reproduccion({ id, grabaciones, usuario, onElegir, onReintentar }: Prop
       usuario={usuario}
       turnos={turnos}
       enCurso={estado.fase === 'en_curso'}
+      corrida={estado.corrida}
+      pausado={estado.fase === 'pausado'}
+      velocidad={estado.velocidad}
+      saltada={estado.saltada}
       anuncio={ANUNCIOS[estado.fase] ?? ''}
       datos={
         <>
@@ -119,6 +123,7 @@ function Reproduccion({ id, grabaciones, usuario, onElegir, onReintentar }: Prop
         </>
       }
       extra={notaCertificado}
+      onVerAnterior={controles.pausar}
       pie={
         <ControlesReproduccion
           fase={estado.fase}

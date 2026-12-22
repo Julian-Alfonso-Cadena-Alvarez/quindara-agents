@@ -1,7 +1,10 @@
-.ficha {
+.detalle {
   display: grid;
-  justify-items: start;
   gap: var(--espacio-1);
+  padding: var(--espacio-3);
+  border: var(--trazo) solid var(--color-borde-control);
+  border-radius: var(--radio-s);
+  background: var(--color-hoja);
   font-size: var(--texto-s);
 }
 
@@ -13,13 +16,8 @@
   line-height: var(--interlinea-rotulo);
 }
 
-.titulo code {
-  font: inherit;
-}
-
-.detalle,
-.nombre {
-  color: var(--color-copia-suave);
+.datos {
+  display: grid;
 }
 
 .dato {
@@ -28,14 +26,10 @@
   column-gap: var(--espacio-2);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .ficha {
-    animation: imprimir var(--duracion-entrada) ease-out;
-  }
+.nombre {
+  color: var(--color-tinta-suave);
 }
 
-@keyframes imprimir {
-  from {
-    clip-path: inset(0 0 100%);
-  }
+.codigo {
+  font-family: var(--fuente-codigo);
 }

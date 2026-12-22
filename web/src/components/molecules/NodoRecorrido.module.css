@@ -1,0 +1,132 @@
+/* Apagada, en curso y hecha se distinguen por el borde y el fondo, no solo por el color. */
+.nodo {
+  position: relative;
+  z-index: 1; /* los pulsos pasan por debajo */
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: var(--alto-control);
+  padding: var(--relleno-nodo) var(--espacio-2);
+  border: var(--trazo) dashed var(--color-borde-control);
+  border-radius: var(--radio-m);
+  background: var(--color-acento-tenue);
+  color: var(--color-tinta-suave);
+  line-height: var(--interlinea-rotulo);
+  text-align: center;
+  cursor: pointer;
+}
+
+.nodo:hover .titulo {
+  text-decoration: underline;
+}
+
+.nodo[aria-expanded='true'] {
+  box-shadow: 0 0 0 var(--trazo-foco) var(--color-borde-control);
+}
+
+/* El encendido es una capa: así aparece solo con opacidad. */
+.hecho::before,
+.en_curso::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--trazo));
+  border: var(--trazo-fuerte) solid var(--color-acento);
+  border-radius: inherit;
+  background: var(--color-hoja);
+}
+
+.en_curso::before {
+  border-style: dashed;
+}
+
+/* Lugar para un resultado de dos líneas: al encenderse, nada se mueve. */
+.libre,
+.consulta {
+  min-height: var(--alto-herramienta);
+}
+
+.hecho,
+.en_curso {
+  color: var(--color-tinta);
+}
+
+.consulta::before {
+  border-color: var(--color-consulta-tinta);
+  background: var(--color-consulta);
+}
+
+.numero {
+  position: absolute;
+  top: calc(var(--numero) / -2);
+  left: calc(var(--numero) / -3);
+  display: grid;
+  place-content: center;
+  width: var(--numero);
+  height: var(--numero);
+  border-radius: var(--radio-redondo);
+  background: var(--color-acento);
+  color: var(--color-sobre-acento);
+  font-size: var(--texto-s);
+  font-weight: var(--peso-medio);
+}
+
+.titulo {
+  max-width: 100%;
+  font-size: var(--texto-nodo);
+  font-weight: var(--peso-medio);
+}
+
+.nota {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-xs);
+  line-height: var(--interlinea-nota);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.consulta .nota {
+  color: var(--color-consulta-tinta);
+}
+
+.espera {
+  position: absolute;
+  top: calc(50% - var(--punto) / 2);
+  right: var(--espacio-3);
+  width: var(--punto);
+  height: var(--punto);
+  border-radius: var(--radio-redondo);
+  background: var(--color-acento);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .encender::before,
+  .encender .numero,
+  .consulta.encender .nota {
+    animation: encender var(--duracion-encendido) ease-out
+      calc(var(--tiempo-tramo) * var(--enciende)) backwards;
+    animation-play-state: var(--marcha);
+  }
+
+  .espera {
+    animation: latir var(--duracion-espera) ease-in-out infinite alternate;
+    animation-play-state: var(--marcha);
+  }
+}
+
+@keyframes encender {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes latir {
+  to {
+    opacity: 0.25;
+  }
+}

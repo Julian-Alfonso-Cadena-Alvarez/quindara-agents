@@ -19,6 +19,10 @@ export const OPCIONES_POR_DEFECTO: Required<OpcionesReproductor> = {
 export interface EstadoReproductor extends EstadoFuente {
   readonly velocidad: number
   readonly totalPasos: number
+  /** Aumenta cada vez que empieza desde cero. */
+  readonly corrida: number
+  /** Se saltó al final: lo que faltaba apareció de una vez. */
+  readonly saltada: boolean
 }
 
 interface PasoProgramado {
@@ -95,6 +99,8 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
       error: null,
       velocidad: exigirVelocidad(velocidad),
       totalPasos: this.#programa.length,
+      corrida: 0,
+      saltada: false,
     }
   }
 
@@ -113,6 +119,7 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
     this.#detenerEspera()
     this.#soltarSignal()
     this.#signal = signal
+    this.#estado = { ...this.#estado, corrida: this.#estado.corrida + 1, saltada: false }
     if (signal?.aborted) {
       this.#cambiar({ fase: 'cancelado', pasos: [] })
       return
@@ -147,6 +154,7 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
     const { fase } = this.#estado
     if (fase === 'cancelado' || fase === 'terminado') return
     this.#detenerEspera()
+    this.#estado = { ...this.#estado, saltada: true }
     this.#terminar(this.#programa.map(({ paso }) => paso))
   }
 

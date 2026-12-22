@@ -1,10 +1,8 @@
 import type { DatosPorEvento, EventoAgente } from './eventos.ts'
 import type { Paso } from './fuente.ts'
 
-type EventoDe<N extends keyof DatosPorEvento> = Extract<EventoAgente, { evento: N }>
+export type EventoDe<N extends keyof DatosPorEvento> = Extract<EventoAgente, { evento: N }>
 
-/** Lo que el agente hizo por dentro: va en el panel. */
-export type EventoPanel = EventoDe<'herramienta' | 'consulta_agente'>
 /** Lo que se lee en la conversación. */
 export type EventoChat = EventoDe<'respuesta' | 'pendiente_aprobacion' | 'sin_cupo'>
 
@@ -13,7 +11,10 @@ export interface Turno {
   mensaje: string
   /** Último agente activo hasta este turno; `null` si aún no hay ninguno. */
   agente: string | null
-  panel: EventoPanel[]
+  /** Todos los eventos del turno, en orden. */
+  eventos: EventoAgente[]
+  /** Posición del primer evento entre todos los pasos de la conversación. */
+  primerPaso: number
   chat: EventoChat[]
 }
 
@@ -21,14 +22,22 @@ export interface Turno {
 export function agruparPorTurno(pasos: readonly Paso[]): Turno[] {
   const turnos: Turno[] = []
   let agente: string | null = null
-  for (const paso of pasos) {
+  for (const [i, paso] of pasos.entries()) {
     if (paso.tipo === 'mensaje_usuario') {
-      turnos.push({ numero: paso.turno + 1, mensaje: paso.texto, agente, panel: [], chat: [] })
+      turnos.push({
+        numero: paso.turno + 1,
+        mensaje: paso.texto,
+        agente,
+        eventos: [],
+        primerPaso: i + 1,
+        chat: [],
+      })
       continue
     }
     const turno = turnos.at(-1)
     if (turno === undefined) continue
     const { evento } = paso
+    turno.eventos.push(evento)
     switch (evento.evento) {
       case 'agente_activo':
         agente = evento.datos.agente
@@ -36,7 +45,6 @@ export function agruparPorTurno(pasos: readonly Paso[]): Turno[] {
         break
       case 'herramienta':
       case 'consulta_agente':
-        turno.panel.push(evento)
         break
       default:
         turno.chat.push(evento)

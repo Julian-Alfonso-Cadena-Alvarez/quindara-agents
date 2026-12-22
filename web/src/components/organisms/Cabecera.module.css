@@ -1,15 +1,6 @@
 .cabecera {
   display: grid;
-  gap: var(--espacio-2);
-}
-
-.marca {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-2);
-  font-family: var(--fuente-rotulo);
-  font-size: var(--texto-l);
-  font-weight: var(--peso-medio);
+  gap: var(--espacio-1);
 }
 
 .titular {
@@ -17,6 +8,5 @@
 }
 
 .aclaracion {
-  max-width: var(--largo-linea);
   color: var(--color-tinta-suave);
 }

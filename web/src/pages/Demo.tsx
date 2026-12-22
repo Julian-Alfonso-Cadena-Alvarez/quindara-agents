@@ -7,6 +7,7 @@ import { Boton } from '../components/atoms/Boton.tsx'
 import { Esperando } from '../components/atoms/Esperando.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
 import { EstadoVacio } from '../components/molecules/EstadoVacio.tsx'
+import { QuienPregunta } from '../components/molecules/QuienPregunta.tsx'
 import { Cabecera } from '../components/organisms/Cabecera.tsx'
 import { GrupoOpciones } from '../components/organisms/GrupoOpciones.tsx'
 import { HojaMensaje } from '../components/templates/HojaMensaje.tsx'
@@ -28,31 +29,38 @@ function grabacionesDe(indice: EstadoIndice, { nombre, clave }: Personaje): Resu
 
 export function Demo() {
   const { indice, reintentar } = useIndice()
-  const [personaje, setPersonaje] = useState(PERSONAJES[0])
+  const [elegido, setElegido] = useState(PERSONAJES[0])
   const [modo, setModo] = useState<Modo>('grabada')
   const [sinCupo, setSinCupo] = useState<MotivoSinCupo | null>(null)
 
-  const opcionesPersonaje = PERSONAJES.map((p) => ({
-    valor: p.personaId,
-    titulo: p.nombre,
-    detalle: p.descripcion,
-    nota:
-      modo === 'grabada' && indice.carga === 'lista' && grabacionesDe(indice, p).length === 0
-        ? TEXTOS.personajes.sinGrabacion
-        : undefined,
-  }))
+  const enVivo = DemoEnVivo !== null && modo === 'en_vivo'
+  // En modo grabado solo aparece quien tenga grabación, aunque en vivo se haya elegido a otro.
+  const personajes = enVivo
+    ? PERSONAJES
+    : PERSONAJES.filter((p) => grabacionesDe(indice, p).length > 0)
+  const personaje = personajes.includes(elegido) ? elegido : (personajes[0] ?? null)
+  const resumen = (p: Personaje) => TEXTOS.personajes.resumen(p.nombreCorto, p.situacion)
 
   return (
     <PlantillaDemo
       cabecera={<Cabecera />}
       opciones={
         <>
-          <GrupoOpciones
-            titulo={TEXTOS.personajes.titulo}
-            opciones={opcionesPersonaje}
-            elegida={personaje.personaId}
-            onElegir={(id) => setPersonaje(PERSONAJES.find((p) => p.personaId === id) ?? personaje)}
-          />
+          {personajes.length > 1 && personaje !== null && (
+            <GrupoOpciones
+              titulo={TEXTOS.personajes.titulo}
+              opciones={personajes.map((p) => ({
+                valor: p.personaId,
+                titulo: resumen(p),
+                completo: `(${p.nombre})`,
+              }))}
+              elegida={personaje.personaId}
+              onElegir={(id) => setElegido(PERSONAJES.find((p) => p.personaId === id) ?? elegido)}
+            />
+          )}
+          {personajes.length === 1 && (
+            <QuienPregunta resumen={resumen(personajes[0])} nombre={personajes[0].nombre} />
+          )}
           {DemoEnVivo && (
             <GrupoOpciones<Modo>
               titulo={TEXTOS.modo.titulo}
@@ -61,8 +69,8 @@ export function Demo() {
                 { valor: 'en_vivo', titulo: TEXTOS.modo.enVivo },
               ]}
               elegida={modo}
-              onElegir={(elegido) => {
-                setModo(elegido)
+              onElegir={(nuevo) => {
+                setModo(nuevo)
                 setSinCupo(null)
               }}
             />
@@ -77,7 +85,7 @@ export function Demo() {
         )
       }
     >
-      {DemoEnVivo && modo === 'en_vivo' ? (
+      {DemoEnVivo && enVivo && personaje ? (
         <Suspense fallback={<Cargando />}>
           <DemoEnVivo
             key={personaje.personaId}
@@ -91,7 +99,7 @@ export function Demo() {
         </Suspense>
       ) : (
         <ContenidoGrabado
-          key={personaje.personaId}
+          key={personaje?.personaId}
           indice={indice}
           personaje={personaje}
           onReintentar={reintentar}
@@ -111,7 +119,8 @@ function Cargando() {
 
 interface PropsContenido {
   indice: EstadoIndice
-  personaje: Personaje
+  /** `null` si ningún personaje tiene grabación. */
+  personaje: Personaje | null
   onReintentar: () => void
 }
 
@@ -130,16 +139,9 @@ function ContenidoGrabado({ indice, personaje, onReintentar }: PropsContenido) {
       </HojaMensaje>
     )
   }
-  if (indice.grabaciones.length === 0) {
+  if (personaje === null) {
     return <EstadoVacio titulo={TEXTOS.grabacion.vaciaTitulo}>{TEXTOS.grabacion.vacia}</EstadoVacio>
   }
   const grabaciones = grabacionesDe(indice, personaje)
-  if (grabaciones.length === 0) {
-    return (
-      <EstadoVacio titulo={TEXTOS.grabacion.personaTitulo(personaje.nombreCorto)}>
-        {TEXTOS.grabacion.persona}
-      </EstadoVacio>
-    )
-  }
   return <DemoGrabada grabaciones={grabaciones} usuario={personaje.nombreCorto} />
 }

@@ -27,6 +27,8 @@ export interface DatosPorEvento {
   sin_cupo: { motivo: MotivoSinCupo }
 }
 
+export type Herramienta = DatosPorEvento['herramienta']
+
 export type NombreEvento = keyof DatosPorEvento
 
 export const NOMBRES_EVENTOS: readonly NombreEvento[] = [

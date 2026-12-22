@@ -1,4 +1,5 @@
 import estilos from './MensajeChat.module.css'
+import { TextoConCifras } from './TextoConCifras.tsx'
 
 interface Props {
   autor: string
@@ -11,7 +12,7 @@ export function MensajeChat({ autor, texto, propio = false }: Props) {
   return (
     <div className={propio ? estilos.propio : estilos.agente}>
       <p className={estilos.autor}>{autor}</p>
-      <p className={estilos.texto}>{texto}</p>
+      <p className={estilos.texto}>{propio ? texto : <TextoConCifras texto={texto} />}</p>
     </div>
   )
 }

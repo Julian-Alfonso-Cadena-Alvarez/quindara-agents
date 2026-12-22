@@ -1,0 +1,48 @@
+.herramientas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--paso-vertical) var(--canal);
+  margin-top: calc(var(--paso-vertical) + var(--aire-flecha));
+}
+
+/* Las dos listas comparten la cuadrícula. */
+.lista {
+  display: contents;
+}
+
+.izquierda,
+.derecha {
+  position: relative;
+}
+
+.rama {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--canal) / 2);
+}
+
+.izquierda .rama {
+  left: 100%;
+}
+
+.derecha .rama {
+  right: 100%;
+}
+
+.llega,
+.sigue {
+  position: absolute;
+  left: calc(100% + var(--canal) / 2 - var(--trazo-fuerte) / 2);
+  width: var(--trazo-fuerte);
+}
+
+.llega {
+  top: calc(-1 * var(--paso-vertical));
+  bottom: 50%;
+}
+
+.sigue {
+  top: 50%;
+  bottom: 0;
+}

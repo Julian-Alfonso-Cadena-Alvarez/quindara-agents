@@ -4,7 +4,7 @@ export interface Personaje {
   readonly personaId: number
   readonly nombre: string
   readonly nombreCorto: string
-  readonly descripcion: string
+  readonly situacion: string
 }
 
 export const PERSONAJES: readonly Personaje[] = [
@@ -13,20 +13,20 @@ export const PERSONAJES: readonly Personaje[] = [
     personaId: 1,
     nombre: 'Mariana Quintero Salazar',
     nombreCorto: 'Mariana',
-    descripcion: 'Al día, con dos créditos',
+    situacion: 'al día',
   },
   {
     clave: 'cliente_mora_45',
     personaId: 2,
     nombre: 'Andrés Felipe Ocampo Ruiz',
     nombreCorto: 'Andrés Felipe',
-    descripcion: '45 días de mora',
+    situacion: '45 días de mora',
   },
   {
     clave: 'cliente_mora_120',
     personaId: 3,
     nombre: 'Jorge Iván Cárdenas Mejía',
     nombreCorto: 'Jorge Iván',
-    descripcion: '120 días de mora',
+    situacion: '120 días de mora',
   },
 ]

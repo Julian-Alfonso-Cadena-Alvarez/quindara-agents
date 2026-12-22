@@ -7,7 +7,7 @@
 
 .campo {
   display: grid;
-  flex: 1 1 var(--ancho-copia);
+  flex: 1 1 var(--ancho-campo);
   gap: var(--espacio-1);
   min-width: 0;
   font-weight: var(--peso-medio);

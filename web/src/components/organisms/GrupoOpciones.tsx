@@ -6,8 +6,8 @@ import estilos from './GrupoOpciones.module.css'
 export interface Opcion<T extends string | number> {
   valor: T
   titulo: string
-  detalle?: string
-  nota?: string
+  /** Completa el nombre para lectores de pantalla. */
+  completo?: string
 }
 
 interface Props<T extends string | number> {

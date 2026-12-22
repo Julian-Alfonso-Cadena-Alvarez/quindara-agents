@@ -170,4 +170,14 @@ describe('Reproductor', () => {
     expect(() => crear({ velocidad })).toThrow(RangeError)
     expect(() => crear().reproductor.cambiarVelocidad(velocidad)).toThrow(RangeError)
   })
+
+  it('cuenta cada comienzo y dice si se saltó al final', () => {
+    const { reproductor } = crear()
+    reproductor.iniciar()
+    expect(reproductor.obtenerEstado()).toMatchObject({ corrida: 1, saltada: false })
+    reproductor.saltarAlFinal()
+    expect(reproductor.obtenerEstado()).toMatchObject({ corrida: 1, saltada: true })
+    reproductor.reiniciar()
+    expect(reproductor.obtenerEstado()).toMatchObject({ corrida: 2, saltada: false })
+  })
 })

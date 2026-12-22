@@ -1,0 +1,25 @@
+.barra {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--alto-barra);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--alto-barra);
+  background: var(--color-linea);
+}
+
+/* Un selector que el navegador no conoce anula toda la regla: van por separado. */
+.barra::-webkit-progress-bar {
+  background: var(--color-linea);
+}
+
+.barra::-webkit-progress-value {
+  border-radius: var(--alto-barra);
+  background: var(--color-acento);
+}
+
+.barra::-moz-progress-bar {
+  border-radius: var(--alto-barra);
+  background: var(--color-acento);
+}
