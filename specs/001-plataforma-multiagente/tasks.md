@@ -19,7 +19,7 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 ## Phase 2: Foundational
 
 - [X] T006 Esquema SQL en `data/migrations/`
-- [ ] T007 Generador de datos con semilla fija y personajes de la demo en `data/generator/`
+- [X] T007 Generador de datos con semilla fija y personajes de la demo en `data/generator/`
 - [ ] T008 [P] `src/quindara/llm/`: interfaz de proveedor, Gemini y modelo falso
 - [ ] T009 [P] Middleware de sesión que fija `persona_id` y canal
 - [ ] T010 [P] Enmascarado de datos personales en logs

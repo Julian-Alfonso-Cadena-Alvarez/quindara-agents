@@ -12,7 +12,7 @@ Foundational y MVP del agente de Estado de cuenta).
   pregunta con tu recomendación.
 - **Sin push ni publicación** (GitHub, Cloudflare, Render, etc.) sin un sí explícito del usuario.
 - **Un commit por tarea**, solo cuando está probada y validada. Mensaje: `feat(TXXX): …` y la línea
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Los subagentes no hacen commit: lo hace
+  `Co-Authored-By: Claude Code <noreply@anthropic.com>`. Los subagentes no hacen commit: lo hace
   el orquestador tras revisar.
 - Marca la tarea como `[X]` en `tasks.md` con Bash/sed. **No edites archivos de texto con
   PowerShell 5.1** (`Get-Content`/`Set-Content` dañan tildes y agregan BOM).
@@ -38,6 +38,9 @@ Foundational y MVP del agente de Estado de cuenta).
 | 2026-12-21 | Esquema (T006) | Canales y **todos los estados** normalizados en tablas catálogo (una por tipo, PK `codigo`, `nombre`, `activo`); solicitudes de vacaciones en tabla aparte `solicitudes_vacaciones`; ids `bigint` identity; `tasa_ea` como fracción; demás detalles aprobados tal como los propuso el subagente |
 | 2026-12-21 | Datos sintéticos (T007) | Nombres, apellidos, cargos y áreas desde listas propias en el repo con `random.Random(semilla)`; sin Faker ; script que **reinicia y repuebla la base desde cero** calculando fechas, estados y días de mora contra la **fecha actual** (los personajes siempre quedan con su mora exacta: al día, 45 y 120 días); variable opcional `FECHA_REFERENCIA` para forzar una fecha |
 | 2026-12-21 | Modelo (T008) | Gemini por su **endpoint compatible con OpenAI** usando el cliente OpenAI de Microsoft Agent Framework; variables `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`; modelo falso para pruebas y CI; la clave real la pega el usuario en `.env` (nunca Claude) |
+| 2026-12-21 | Zona horaria | `America/Bogota` en Postgres (`docker-compose.yml`), en cada conexión (`SET TIME ZONE`) y en la constante `ZONA_HORARIA` de Python para calcular "hoy" |
+| 2026-12-21 | Detalles de T007 | Califica para acuerdo = mora de 1 a 90 días; gestiones excluyen festivos de Colombia (lista propia 2025–2028, T028 la reutiliza); salida del generador en UTF-8; productos `consumo` y `libre_inversion`, tasas 18–27 % EA, montos 0,8–45 millones (T020 usa los mismos rangos); lo demás, como lo propuso el subagente |
+| 2026-12-21 | Makefile | Se crea un `Makefile` con los comandos de `quickstart.md`; GNU Make 4.4.1 instalado en el equipo |
 | 2026-12-21 | Docker (T004) | `pgvector/pgvector:pg16` en 5432 con volumen con nombre y credenciales desde `.env`; `jaegertracing/jaeger:2.23.0` (v2, fija) con UI 16686 y OTLP 4317/4318 |
 
 ## Comandos de validación

@@ -13,7 +13,7 @@ import os
 import sys
 from pathlib import Path
 
-import psycopg
+from quindara.db.conexion import conectar
 
 RAIZ = Path(__file__).resolve().parents[3]
 DIRECTORIO_MIGRACIONES = RAIZ / "data" / "migrations"
@@ -60,7 +60,7 @@ def listar_migraciones(directorio: Path = DIRECTORIO_MIGRACIONES) -> list[Path]:
 def aplicar_migraciones(conninfo: str, directorio: Path = DIRECTORIO_MIGRACIONES) -> list[str]:
     """Aplica las migraciones pendientes y devuelve las versiones aplicadas."""
     aplicadas: list[str] = []
-    with psycopg.connect(conninfo) as conn:
+    with conectar(conninfo) as conn:
         with conn.transaction():
             conn.execute(_CREAR_TABLA_CONTROL)
         filas = conn.execute("SELECT version FROM schema_migrations").fetchall()
