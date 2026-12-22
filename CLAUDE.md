@@ -41,6 +41,16 @@ Foundational y MVP del agente de Estado de cuenta).
 | 2026-12-21 | Zona horaria | `America/Bogota` en Postgres (`docker-compose.yml`), en cada conexión (`SET TIME ZONE`) y en la constante `ZONA_HORARIA` de Python para calcular "hoy" |
 | 2026-12-21 | Detalles de T007 | Califica para acuerdo = mora de 1 a 90 días; gestiones excluyen festivos de Colombia (lista propia 2025–2028, T028 la reutiliza); salida del generador en UTF-8; productos `consumo` y `libre_inversion`, tasas 18–27 % EA, montos 0,8–45 millones (T020 usa los mismos rangos); lo demás, como lo propuso el subagente |
 | 2026-12-21 | Makefile | Se crea un `Makefile` con los comandos de `quickstart.md`; GNU Make 4.4.1 instalado en el equipo |
+| 2026-12-21 | Modelo por defecto | `gemini-3.8-flash` (reemplaza a los 2.5 de `research.md`: `gemini-2.5-flash` retirado el 2026-12-01 y `gemini-2.5-flash-lite` cerrado a cuentas nuevas). `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` |
+| 2026-12-21 | Agent Framework | Solo el paquete núcleo y el cliente OpenAI, no el paquete completo |
+| 2026-12-21 | Sesión (T009) | Solo los personajes fijos de `PERSONAJES` pueden chatear, según su canal; cualquier otro `persona_id` se rechaza |
+| 2026-12-21 | Guardrails (T010b) | Reglas propias en código, sin modelo juez. Si bloquean, sale un mensaje fijo; en la entrada no se llama al modelo |
+| 2026-12-21 | Certificado (T014) | PDF con `fpdf2`; ruta nueva `GET /certificados/{id}` atada a la sesión (agregar a `contracts/api.md`) |
+| 2026-12-21 | Frontend: estilos y pruebas | CSS Modules con variables de diseño (sin Tailwind); Vitest + Testing Library; aspecto sobrio, claro y oscuro; mostrar capturas al usuario antes del commit de T016 |
+| 2026-12-21 | Chat en vivo | Solo en local; la URL pública reproduce la grabación |
+| 2026-12-21 | Evaluación (T018) | Cifras comparadas con la base, más una corrida de los 10 casos con Gemini real |
+| 2026-12-21 | Despliegue (T019) | Job en GitHub Actions tras CI verde, solo en push a `main`, a Cloudflare Pages, proyecto `quindara-agents`; secretos los guarda el usuario. Push, PR y publicación requieren un sí aparte |
+| 2026-12-21 | Saltos de línea | `.gitattributes` con LF |
 | 2026-12-21 | Docker (T004) | `pgvector/pgvector:pg16` en 5432 con volumen con nombre y credenciales desde `.env`; `jaegertracing/jaeger:2.23.0` (v2, fija) con UI 16686 y OTLP 4317/4318 |
 
 ## Comandos de validación
