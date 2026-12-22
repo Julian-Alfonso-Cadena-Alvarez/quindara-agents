@@ -6,6 +6,7 @@
 | GET /agentes?canal= | canal | Lista de agentes visibles con nombre y descripción |
 | POST /acuerdos/{id}/aprobar | decision (aprobar, rechazar) | Acuerdo con estado nuevo |
 | POST /vacaciones/{id}/aprobar | decision | Solicitud con estado nuevo |
+| GET /certificados/{id} | id = credito_id; cabecera `X-Session-Id` (nunca en la URL) de una sesión ya abierta del canal clientes | PDF generado al pedirlo; 403 si la sesión no sirve, 404 si el crédito es ajeno o no existe, 422 si el formato es inválido |
 | GET /health | | estado, modo_en_vivo (on/off) |
 
 ## Eventos SSE (los mismos que guardan las grabaciones)

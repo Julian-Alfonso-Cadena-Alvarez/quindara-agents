@@ -31,8 +31,8 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 
 ## Phase 3: User Story 1 - Estado de cuenta desde una URL (P1) 🎯 MVP
 
-- [ ] T013 [P] [US1] Pruebas de `consultar_creditos` y `proximo_pago` en `tests/unit/`
-- [ ] T014 [US1] Herramientas `consultar_creditos`, `consultar_pagos`, `proximo_pago` y `generar_certificado_pdf` en `src/quindara/agents/estado_cuenta/tools.py`
+- [X] T013 [P] [US1] Pruebas de `consultar_creditos` y `proximo_pago` en `tests/unit/`
+- [X] T014 [US1] Herramientas `consultar_creditos`, `consultar_pagos`, `proximo_pago` y `generar_certificado_pdf` en `src/quindara/agents/estado_cuenta/tools.py`
 - [ ] T015 [US1] Agente y prompt en `src/quindara/agents/estado_cuenta/`
 - [ ] T016 [US1] Página con chat y panel de herramientas en `web/src/pages/Demo.tsx`
 - [ ] T017 [US1] `scripts/record.py` y primera grabación
