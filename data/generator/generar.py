@@ -23,9 +23,10 @@ from generator.base import (  # noqa: E402
     poblar,
     vacaciones_de_personajes,
 )
-from generator.generacion import fecha_referencia_desde_entorno, generar  # noqa: E402
-from generator.personajes import PERSONAJES  # noqa: E402
+from generator.generacion import generar  # noqa: E402
+from quindara.config import fecha_referencia_desde_entorno  # noqa: E402
 from quindara.db.migrate import obtener_database_url  # noqa: E402
+from quindara.personajes import PERSONAJES  # noqa: E402
 
 
 def main() -> int:

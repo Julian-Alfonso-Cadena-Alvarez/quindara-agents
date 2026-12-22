@@ -21,7 +21,7 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 - [X] T006 Esquema SQL en `data/migrations/`
 - [X] T007 Generador de datos con semilla fija y personajes de la demo en `data/generator/`
 - [X] T008 [P] `src/quindara/llm/`: interfaz de proveedor, Gemini y modelo falso
-- [ ] T009 [P] Middleware de sesión que fija `persona_id` y canal
+- [X] T009 [P] Middleware de sesión que fija `persona_id` y canal
 - [X] T010 [P] Enmascarado de datos personales en logs
 - [ ] T010b [P] Guardrail de entrada contra inyección de prompt y de salida contra asesoría fuera de política en `src/quindara/guardrails/`
 - [ ] T011 Endpoint `/chat` con SSE y eventos de `contracts/api.md`

@@ -9,9 +9,10 @@ from psycopg import sql
 
 from generator import listas
 from generator.generacion import COLUMNAS, DatosSinteticos
-from generator.personajes import CREDITOS_PERSONAJES, PERSONAJES
+from generator.personajes import CREDITOS_PERSONAJES
 from quindara.db.conexion import Conexion, conectar
 from quindara.db.migrate import aplicar_migraciones
+from quindara.personajes import PERSONAJES
 
 # Tablas que el generador vacía y repuebla. No toca catálogos, `schema_migrations`, `documentos`
 # (T020), `sesiones`, `codigos_acceso` ni `uso_diario`. `solicitudes_vacaciones` se vacía pero no

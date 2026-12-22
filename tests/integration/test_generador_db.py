@@ -16,15 +16,15 @@ from psycopg.conninfo import make_conninfo
 
 from generator.base import contar_filas, mora_de_personajes, poblar, vacaciones_de_personajes
 from generator.generacion import DatosSinteticos, generar
-from generator.personajes import (
+from quindara.config import ZONA_HORARIA, hoy
+from quindara.db.conexion import conectar
+from quindara.db.migrate import obtener_database_url
+from quindara.personajes import (
     CLIENTA_AL_DIA,
     CLIENTE_MORA_45,
     CLIENTE_MORA_120,
     COLABORADORA_VACACIONES,
 )
-from quindara.config import ZONA_HORARIA, hoy
-from quindara.db.conexion import conectar
-from quindara.db.migrate import obtener_database_url
 
 # Hoy en Bogotá: así la mora calculada con `current_date` debe dar la exacta.
 FECHA = hoy()

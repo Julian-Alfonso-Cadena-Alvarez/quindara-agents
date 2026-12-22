@@ -46,6 +46,16 @@ def leer_entorno() -> dict[str, str]:
     return leer_env(RAIZ / ".env") | {clave: valor for clave, valor in os.environ.items() if valor}
 
 
+def fecha_referencia_desde_entorno() -> date:
+    """El "hoy" de los datos: `FECHA_REFERENCIA` (YYYY-MM-DD) o, si no está, hoy en Bogotá.
+
+    Es la única fuente para el generador y para las herramientas: si usaran fechas distintas, los
+    días de mora no coincidirían con las cuotas guardadas.
+    """
+    valor = leer_entorno().get("FECHA_REFERENCIA", "").strip()
+    return date.fromisoformat(valor) if valor else hoy()
+
+
 ProveedorLLM = Literal["openai_compatible", "falso"]
 
 

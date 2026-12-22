@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -18,18 +19,20 @@ from generator.generacion import (
     DatosSinteticos,
     dias_mora,
     estado_credito,
-    fecha_referencia_desde_entorno,
     generar,
 )
 from generator.personajes import (
+    DIAS_MORA_MAXIMO_ACUERDO,
+)
+from quindara import config
+from quindara.config import fecha_referencia_desde_entorno, hoy
+from quindara.festivos import es_festivo
+from quindara.personajes import (
     CLIENTA_AL_DIA,
     CLIENTE_MORA_45,
     CLIENTE_MORA_120,
     COLABORADORA_VACACIONES,
-    DIAS_MORA_MAXIMO_ACUERDO,
 )
-from quindara.config import hoy
-from quindara.festivos import es_festivo
 
 FECHAS = [date(2026, 12, 21), date(2027, 3, 31), date(2028, 2, 29)]
 
@@ -161,11 +164,15 @@ def test_tasas_y_montos_plausibles(datos: DatosSinteticos) -> None:
         assert 500_000 <= credito.monto <= 50_000_000
 
 
-def test_fecha_referencia_desde_entorno(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fecha_referencia_desde_entorno(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Sin el `.env` del equipo, que también puede definir la fecha.
+    monkeypatch.setattr(config, "RAIZ", tmp_path)
     monkeypatch.setenv("FECHA_REFERENCIA", "2027-01-15")
     assert fecha_referencia_desde_entorno() == date(2027, 1, 15)
     monkeypatch.delenv("FECHA_REFERENCIA")
     assert fecha_referencia_desde_entorno() == hoy()
+    (tmp_path / ".env").write_text("FECHA_REFERENCIA=2027-02-01\n", encoding="utf-8")
+    assert fecha_referencia_desde_entorno() == date(2027, 2, 1)
 
 
 @pytest.mark.parametrize(

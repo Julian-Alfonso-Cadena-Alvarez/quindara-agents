@@ -7,7 +7,6 @@ calculan contra una fecha de referencia. Con la misma fecha de referencia el res
 from __future__ import annotations
 
 import calendar
-import os
 import random
 from dataclasses import dataclass, fields
 from datetime import date, datetime, time, timedelta
@@ -18,18 +17,20 @@ from generator import listas
 from generator.personajes import (
     AREA_COLABORADORA,
     CARGO_COLABORADORA,
-    CLIENTA_AL_DIA,
-    CLIENTE_MORA_45,
-    CLIENTE_MORA_120,
-    COLABORADORA_VACACIONES,
     CREDITOS_PERSONAJES,
     DIAS_MORA_MAXIMO_ACUERDO,
     DIAS_VACACIONES_COLABORADORA,
     MESES_ANTIGUEDAD_COLABORADORA,
     CreditoPersonaje,
 )
-from quindara.config import ZONA, hoy
+from quindara.config import ZONA
 from quindara.festivos import es_festivo
+from quindara.personajes import (
+    CLIENTA_AL_DIA,
+    CLIENTE_MORA_45,
+    CLIENTE_MORA_120,
+    COLABORADORA_VACACIONES,
+)
 
 SEMILLA = 20261221
 
@@ -178,12 +179,6 @@ COLUMNAS: dict[str, tuple[str, ...]] = {
 
 
 # Utilidades de fechas y montos ---------------------------------------------------------------
-
-
-def fecha_referencia_desde_entorno() -> date:
-    """`FECHA_REFERENCIA` (YYYY-MM-DD) si está definida; si no, la fecha de hoy en Bogotá."""
-    valor = os.environ.get("FECHA_REFERENCIA", "").strip()
-    return date.fromisoformat(valor) if valor else hoy()
 
 
 def sumar_meses(fecha: date, meses: int) -> date:
