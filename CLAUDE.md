@@ -53,6 +53,9 @@ Foundational y MVP del agente de Estado de cuenta).
 | 2026-12-21 | Saltos de línea | `.gitattributes` con LF |
 | 2026-12-21 | Detalles T008–T014 | `session_id`, IP, nómina y secretos se ocultan en logs; 403 uniforme y 422; sin pool; guardrails con mensajes fijos, 2.000 caracteres y detección de fuga del prompt; certificado = `credito_id`; mora contra la fecha de hoy: repoblar la base antes de grabar y evaluar |
 | 2026-12-21 | Chat (T011/T015) | Tope de 1.500 tokens con `reasoning_effort=low` (reemplaza los 400 de `docs/plan.md`); espera de 30 s y 1 reintento; fallos con texto fijo de disculpa; canal interno sin agente; turnos bloqueados o fallidos fuera del historial; `/health` siempre `on` hasta T033 |
+| 2026-12-21 | Página (T016) | Diagrama "Recorrido de la pregunta" al lado del chat (boceto A), personajes compactos, barra de progreso, montos y fechas en negrita; mostrar capturas antes del commit |
+| 2026-12-21 | Grabación y evaluación (T017/T018) | 20 s de pausa entre turnos (revisar el límite real en AI Studio); `make record` graba solo a la clienta al día; el usuario ve la conversación antes de publicar |
+| 2026-12-21 | Publicación (T019) | `cloudflare/wrangler-action` por SHA; `wrangler` fijo en `infra/cloudflare/` con scripts bloqueados; no se publica sin grabaciones |
 | 2026-12-21 | Docker (T004) | `pgvector/pgvector:pg16` en 5432 con volumen con nombre y credenciales desde `.env`; `jaegertracing/jaeger:2.23.0` (v2, fija) con UI 16686 y OTLP 4317/4318 |
 
 ## Comandos de validación
