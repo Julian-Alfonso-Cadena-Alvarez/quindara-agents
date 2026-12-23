@@ -197,7 +197,8 @@ corresponde a la última corrida de CI.
 
 ### Measurable Outcomes
 
-- **SC-001**: Un reclutador ve una conversación completa en menos de 10 segundos desde que abre la URL.
+- **SC-001**: Un reclutador ve el primer intercambio completo (pregunta y respuesta) en menos de 10
+  segundos desde que abre la URL.
 - **SC-002**: El enrutamiento acierta en al menos 95 % de 60 preguntas etiquetadas.
 - **SC-003**: Las herramientas correctas se llaman en al menos 90 % de los casos y las consultas entre
   agentes no forman ciclos.

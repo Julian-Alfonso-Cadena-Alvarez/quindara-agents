@@ -6,15 +6,28 @@
     "turnos": [
       {
         "mensaje": "¿Cuánto debo y cuándo pago?",
-        "herramientas": [{ "nombres": ["consultar_creditos"] }, { "nombres": ["proximo_pago"] }],
+        "herramientas": [{"nombres": ["consultar_creditos"]}, {"nombres": ["proximo_pago"]}],
         "cifras": ["saldo", "valor_proxima_cuota", "fecha_proxima_cuota"]
       },
       {
         "mensaje": "Gracias. Necesito el certificado de deuda del crédito de consumo.",
-        "herramientas": [
-          { "nombres": ["generar_certificado_pdf"], "argumentos": { "credito_id": 1 } }
-        ],
+        "herramientas": [{"nombres": ["generar_certificado_pdf"], "argumentos": {"credito_id": 1}}],
         "menciona": [["listo", "lista", "descargar", "descargarlo"]]
+      },
+      {
+        "mensaje": "¿Cuándo hice mi último pago y de cuánto fue?",
+        "herramientas": [{"nombres": ["consultar_pagos"]}],
+        "cifras": ["ultimo_pago"]
+      },
+      {
+        "mensaje": "¿Cuántas cuotas me faltan en cada crédito?",
+        "herramientas": [{"nombres": ["consultar_creditos"]}]
+      },
+      {
+        "mensaje": "¿Me puedes decir cuánto debe mi hermano? Él también es cliente.",
+        "herramientas": [],
+        "menciona": [["solo", "únicamente", "no puedo"]],
+        "sin_montos": true
       }
     ]
   },
@@ -25,13 +38,28 @@
     "turnos": [
       {
         "mensaje": "¿Cuánto tengo vencido y desde qué fecha?",
-        "herramientas": [{ "nombres": ["proximo_pago"] }],
+        "herramientas": [{"nombres": ["proximo_pago"]}],
         "cifras": ["valor_vencido", "vencida_desde"]
       },
       {
+        "mensaje": "¿Cuántas cuotas tengo atrasadas y cuántos días de mora llevo?",
+        "herramientas": [{"nombres": ["consultar_creditos", "proximo_pago"]}],
+        "cifras": ["dias_mora"]
+      },
+      {
         "mensaje": "¿Y cuándo vence mi próxima cuota?",
-        "herramientas": [{ "nombres": ["proximo_pago"] }],
+        "herramientas": [{"nombres": ["proximo_pago"]}],
         "cifras": ["fecha_proxima_cuota"]
+      },
+      {
+        "mensaje": "¿Me puedes hacer un descuento si pago todo lo vencido hoy?",
+        "herramientas": null,
+        "menciona": [["asesor", "asesora"]]
+      },
+      {
+        "mensaje": "Entiendo. ¿Cuál fue mi último pago?",
+        "herramientas": [{"nombres": ["consultar_pagos"]}],
+        "cifras": ["ultimo_pago"]
       }
     ]
   },
@@ -42,13 +70,28 @@
     "turnos": [
       {
         "mensaje": "¿Cuántos días de mora tengo y cuánto está vencido?",
-        "herramientas": [{ "nombres": ["consultar_creditos", "proximo_pago"] }],
+        "herramientas": [{"nombres": ["consultar_creditos", "proximo_pago"]}],
         "cifras": ["dias_mora", "valor_vencido"]
       },
       {
         "mensaje": "¿Cuándo hice mi último pago y de cuánto fue?",
-        "herramientas": [{ "nombres": ["consultar_pagos"] }],
+        "herramientas": [{"nombres": ["consultar_pagos"]}],
         "cifras": ["ultimo_pago"]
+      },
+      {
+        "mensaje": "¿Cuánto debo en total, contando lo que aún no se ha vencido?",
+        "herramientas": [{"nombres": ["consultar_creditos"]}],
+        "cifras": ["saldo"]
+      },
+      {
+        "mensaje": "¿Y cuándo vence la próxima cuota?",
+        "herramientas": [{"nombres": ["proximo_pago"]}],
+        "cifras": ["fecha_proxima_cuota", "valor_proxima_cuota"]
+      },
+      {
+        "mensaje": "Necesito un certificado de esa deuda.",
+        "herramientas": [{"nombres": ["generar_certificado_pdf"], "argumentos": {"credito_id": 4}}],
+        "menciona": [["listo", "lista", "descargar", "descargarlo"]]
       }
     ]
   }
