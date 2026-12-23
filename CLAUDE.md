@@ -59,6 +59,9 @@ Foundational y MVP del agente de Estado de cuenta).
 | 2026-12-23 | Modelo por defecto | **`gemini-3.5-flash-lite` por ahora** (reemplaza a `gemini-3.8-flash`, saturado ese día: 1 de 11 llamadas). Evaluación real: 10 de 10. Cambiar de modelo exige repetir `make eval` |
 | 2026-12-23 | Conversaciones grabadas | Las tres personas (Mariana, Andrés y Jorge), **mínimo 5 preguntas y 5 respuestas** cada una; incluyen negativas (descuento, datos de otra persona) |
 | 2026-12-23 | Escritura en el chat | Pregunta letra a letra (solo en la grabación) y respuesta por grupos de palabras; es un efecto visual, el texto llega completo tras el filtro. Tiempos en `web/src/api/ritmo.ts`. SC-001 pasa a "primer intercambio completo en menos de 10 s" |
+| 2026-12-23 | Home y fichas | Diseño aprobado en `docs/superpowers/specs/2026-12-23-home-y-contexto-design.md`: home en `/`, demo en `/demo`, ficha de cada persona calculada por la grabadora (`contexto`), nunca escrita a mano. SC-001 se mide desde `/demo` |
+| 2026-12-23 | Repositorio | Será público, **pero aún no**. Antes: revisar todo el historial y mostrar el resultado al usuario. "Ver el código" queda oculto hasta entonces |
+| 2026-12-23 | Fase 2 | Lineamientos de crédito visibles en `/lineamientos`, de los mismos archivos que lee el agente (el usuario aprueba el contenido antes); el diagrama muestra al orquestador, los agentes que podía elegir y el motivo que dio |
 | 2026-12-21 | Docker (T004) | `pgvector/pgvector:pg16` en 5432 con volumen con nombre y credenciales desde `.env`; `jaegertracing/jaeger:2.23.0` (v2, fija) con UI 16686 y OTLP 4317/4318 |
 
 ## Comandos de validación

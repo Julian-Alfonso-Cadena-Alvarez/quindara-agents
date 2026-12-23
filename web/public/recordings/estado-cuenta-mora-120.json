@@ -7,6 +7,54 @@
   "personaje": "Jorge Iván Cárdenas Mejía",
   "fecha_grabacion": "2026-12-23T14:47:49-05:00",
   "modelo": "gemini-3.5-flash-lite",
+  "contexto": {
+    "fecha_datos": "2026-12-23",
+    "saldo_total": "$ 3.982.656",
+    "valor_vencido_total": "$ 1.327.552",
+    "dias_mora": 120,
+    "creditos": [
+      {
+        "credito_id": 4,
+        "producto": "Crédito de consumo",
+        "estado": "en_mora",
+        "monto": "$ 5.000.000",
+        "tasa": "26,00 % EA",
+        "plazo_meses": 18,
+        "cuotas_pagadas": 6,
+        "cuotas_vencidas": 4,
+        "cuotas_por_vencer": 8,
+        "saldo": "$ 3.982.656",
+        "valor_vencido": "$ 1.327.552",
+        "vencida_desde": "2026-08-25",
+        "dias_mora": 120,
+        "proxima_cuota": {
+          "numero": 11,
+          "vence": "2026-12-25",
+          "valor": "$ 331.888"
+        }
+      }
+    ],
+    "ultimos_pagos": [
+      {
+        "credito_id": 4,
+        "fecha": "2026-07-22",
+        "valor": "$ 331.888",
+        "canal": "Débito automático"
+      },
+      {
+        "credito_id": 4,
+        "fecha": "2026-06-20",
+        "valor": "$ 331.888",
+        "canal": "PSE"
+      },
+      {
+        "credito_id": 4,
+        "fecha": "2026-05-25",
+        "valor": "$ 331.888",
+        "canal": "Débito automático"
+      }
+    ]
+  },
   "turnos": [
     {
       "mensaje_usuario": "¿Cuántos días de mora tengo y cuánto está vencido?",

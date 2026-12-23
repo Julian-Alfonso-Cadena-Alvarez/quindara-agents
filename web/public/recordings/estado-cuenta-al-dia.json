@@ -7,6 +7,74 @@
   "personaje": "Mariana Quintero Salazar",
   "fecha_grabacion": "2026-12-23T14:44:04-05:00",
   "modelo": "gemini-3.5-flash-lite",
+  "contexto": {
+    "fecha_datos": "2026-12-23",
+    "saldo_total": "$ 25.203.804",
+    "valor_vencido_total": "$ 0",
+    "dias_mora": 0,
+    "creditos": [
+      {
+        "credito_id": 1,
+        "producto": "Crédito de consumo",
+        "estado": "al_dia",
+        "monto": "$ 6.500.000",
+        "tasa": "23,50 % EA",
+        "plazo_meses": 24,
+        "cuotas_pagadas": 10,
+        "cuotas_vencidas": 0,
+        "cuotas_por_vencer": 14,
+        "saldo": "$ 4.689.244",
+        "valor_vencido": "$ 0",
+        "vencida_desde": null,
+        "dias_mora": 0,
+        "proxima_cuota": {
+          "numero": 11,
+          "vence": "2027-01-02",
+          "valor": "$ 334.946"
+        }
+      },
+      {
+        "credito_id": 2,
+        "producto": "Crédito de libre inversión",
+        "estado": "al_dia",
+        "monto": "$ 18.000.000",
+        "tasa": "21,00 % EA",
+        "plazo_meses": 36,
+        "cuotas_pagadas": 5,
+        "cuotas_vencidas": 0,
+        "cuotas_por_vencer": 31,
+        "saldo": "$ 20.514.560",
+        "valor_vencido": "$ 0",
+        "vencida_desde": null,
+        "dias_mora": 0,
+        "proxima_cuota": {
+          "numero": 6,
+          "vence": "2027-01-02",
+          "valor": "$ 661.760"
+        }
+      }
+    ],
+    "ultimos_pagos": [
+      {
+        "credito_id": 1,
+        "fecha": "2026-12-01",
+        "valor": "$ 334.946",
+        "canal": "PSE"
+      },
+      {
+        "credito_id": 2,
+        "fecha": "2026-11-28",
+        "valor": "$ 661.760",
+        "canal": "PSE"
+      },
+      {
+        "credito_id": 2,
+        "fecha": "2026-11-04",
+        "valor": "$ 661.760",
+        "canal": "Débito automático"
+      }
+    ]
+  },
   "turnos": [
     {
       "mensaje_usuario": "¿Cuánto debo y cuándo pago?",
