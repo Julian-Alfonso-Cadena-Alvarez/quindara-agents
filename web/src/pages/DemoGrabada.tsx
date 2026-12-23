@@ -60,7 +60,10 @@ interface PropsReproduccion extends Props {
 function Reproduccion({ id, grabaciones, usuario, onElegir, onReintentar }: PropsReproduccion) {
   // Se lee una vez: cambiar la preferencia a mitad de camino no debe reiniciar la conversación.
   const [menosMovimiento] = useState(prefiereMenosMovimiento)
-  const resultado = useReproductor(id, { autoInicio: !menosMovimiento })
+  const resultado = useReproductor(id, {
+    autoInicio: !menosMovimiento,
+    escribir: !menosMovimiento,
+  })
   const lista = resultado.carga === 'lista' ? resultado : null
   const pasos = lista?.estado.pasos ?? SIN_PASOS
   const turnos = useMemo(() => agruparPorTurno(pasos), [pasos])
@@ -111,6 +114,7 @@ function Reproduccion({ id, grabaciones, usuario, onElegir, onReintentar }: Prop
       usuario={usuario}
       turnos={turnos}
       enCurso={estado.fase === 'en_curso'}
+      escribiendo={estado.escribiendo}
       corrida={estado.corrida}
       pausado={estado.fase === 'pausado'}
       velocidad={estado.velocidad}

@@ -1,3 +1,5 @@
+import { Escritor } from './escritor.ts'
+import { guionRespuesta } from './escritura.ts'
 import { NOMBRES_EVENTOS, type EventoAgente, type NombreEvento } from './eventos.ts'
 import type { EstadoFuente, FuenteEventos, Paso } from './fuente.ts'
 import { LectorSse, type MensajeSse } from './sse.ts'
@@ -24,6 +26,8 @@ export interface EstadoEnVivo extends EstadoFuente {
 export interface OpcionesEnVivo {
   apiUrl: string
   personaId: number
+  /** `false`: la respuesta se muestra completa apenas llega. */
+  escribir?: boolean
 }
 
 export function urlApi(apiUrl: string, ruta: string): string {
@@ -64,10 +68,18 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
   #peticion: AbortController | undefined
   #signal: AbortSignal | undefined
   #turnos = 0
+  /** La respuesta llega completa: solo la página la va mostrando por partes. */
+  #escritor: Escritor | undefined
 
   constructor(opciones: OpcionesEnVivo) {
     this.#opciones = opciones
-    this.#estado = { fase: 'inactivo', pasos: [], error: null, sessionId: crypto.randomUUID() }
+    this.#estado = {
+      fase: 'inactivo',
+      pasos: [],
+      escribiendo: null,
+      error: null,
+      sessionId: crypto.randomUUID(),
+    }
   }
 
   readonly obtenerEstado = (): EstadoEnVivo => this.#estado
@@ -82,6 +94,7 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
 
   readonly iniciar = (signal?: AbortSignal): void => {
     this.#abortar()
+    this.#detenerEscritura()
     this.#signal?.removeEventListener('abort', this.cancelar)
     this.#signal = signal
     signal?.addEventListener('abort', this.cancelar)
@@ -89,6 +102,7 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
     this.#cambiar({
       fase: signal?.aborted ? 'cancelado' : 'inactivo',
       pasos: [],
+      escribiendo: null,
       error: null,
       sessionId: crypto.randomUUID(),
     })
@@ -99,6 +113,11 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
 
   /** Detiene la respuesta en curso y conserva lo ya recibido. */
   readonly cancelar = (): void => {
+    // Una respuesta que ya llegó queda completa.
+    if (this.#escritor) {
+      this.#detenerEscritura()
+      this.#cambiar({ escribiendo: null })
+    }
     if (this.#estado.fase !== 'en_curso') return
     this.#abortar()
     this.#cambiar({ fase: 'cancelado' })
@@ -111,7 +130,8 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
     const peticion = new AbortController()
     this.#peticion = peticion
     const turno = this.#turnos++
-    this.#cambiar({ fase: 'en_curso', error: null })
+    this.#detenerEscritura()
+    this.#cambiar({ fase: 'en_curso', escribiendo: null, error: null })
     this.#agregar({ tipo: 'mensaje_usuario', turno, texto: mensaje })
     try {
       const completa = await this.#recibir(mensaje, turno, peticion.signal)
@@ -176,6 +196,7 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
         const evento = leerEvento(crudo)
         if (evento === null) continue
         completa ||= evento.evento === 'respuesta' || evento.evento === 'sin_cupo'
+        if (evento.evento === 'respuesta') this.#escribir(evento.datos.texto)
         this.#agregar({ tipo: 'evento', turno, evento })
         // Un oyente pudo cancelar al recibirlo.
         if (signal.aborted) return completa
@@ -186,6 +207,26 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
   #abortar(): void {
     this.#peticion?.abort()
     this.#peticion = undefined
+  }
+
+  /** Quien pinta la respuesta la recibe ya con su escritura: nunca aparece completa por un instante. */
+  #escribir(texto: string): void {
+    const guion = guionRespuesta(texto)
+    if (this.#opciones.escribir === false || guion.duracionMs === 0) return
+    this.#detenerEscritura()
+    this.#escritor = new Escritor(guion, 1, () => {
+      this.#escritor = undefined
+      this.#cambiar({ escribiendo: null })
+    })
+    this.#estado = {
+      ...this.#estado,
+      escribiendo: { tipo: 'respuesta', escritura: this.#escritor },
+    }
+  }
+
+  #detenerEscritura(): void {
+    this.#escritor?.cancelar()
+    this.#escritor = undefined
   }
 
   #agregar(paso: Paso): void {

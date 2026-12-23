@@ -55,11 +55,13 @@
   --ancho-mensaje: 85%;
   --alto-control: 2.75rem;
   --alto-vacio: 14rem;
+  --alto-recorrido: 34.5rem;
   --alto-texto-maximo: 10rem;
   --alto-pie: 7.5rem; /* la barra fija más alta: el formulario en vivo */
   --alto-barra: 0.5rem;
   --icono: 1.125rem;
   --punto: 0.4375rem;
+  --alto-cursor: 1.15em;
   --numero: 1.375rem;
 
   /* Líneas del recorrido */

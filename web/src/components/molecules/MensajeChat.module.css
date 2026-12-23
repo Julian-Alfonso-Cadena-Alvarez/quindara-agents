@@ -23,5 +23,19 @@
   padding: var(--espacio-2) var(--espacio-4);
   border-radius: var(--radio-m) var(--radio-m) 0 var(--radio-m);
   background: var(--color-acento);
+  box-shadow: inset 0 0 0 var(--trazo) var(--color-acento);
   color: var(--color-sobre-acento);
+}
+
+/* Todavía no se ha enviado: al enviarse toma el color de los mensajes. */
+.borrador .texto {
+  background: var(--color-hoja);
+  color: var(--color-tinta);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .propio .texto {
+    transition-duration: var(--duracion-encendido);
+    transition-property: background-color, color;
+  }
 }

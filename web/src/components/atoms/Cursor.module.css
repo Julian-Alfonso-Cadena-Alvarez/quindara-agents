@@ -1,0 +1,14 @@
+/* No ocupa lugar ni permite cortar la línea: el texto queda donde quedará al final. */
+.cursor {
+  position: relative;
+}
+
+.cursor::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: var(--trazo);
+  width: var(--trazo-fuerte);
+  height: var(--alto-cursor);
+  background: var(--color-acento);
+}

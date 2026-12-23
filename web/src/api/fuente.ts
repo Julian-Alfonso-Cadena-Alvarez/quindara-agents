@@ -1,3 +1,4 @@
+import type { Escribiendo } from './escritor.ts'
 import type { EventoAgente } from './eventos.ts'
 
 /** Lo que la página va mostrando, en orden: mensajes del usuario y eventos de los agentes. */
@@ -11,6 +12,8 @@ export type Fase = 'inactivo' | 'en_curso' | 'pausado' | 'terminado' | 'cancelad
 export interface EstadoFuente {
   readonly fase: Fase
   readonly pasos: readonly Paso[]
+  /** El último mensaje o respuesta, mientras se escribe; `null` si todo está a la vista. */
+  readonly escribiendo: Escribiendo | null
   /** Solo con fase `error`. */
   readonly error: Error | null
 }

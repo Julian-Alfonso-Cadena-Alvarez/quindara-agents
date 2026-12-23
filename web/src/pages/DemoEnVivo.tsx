@@ -45,6 +45,7 @@ export default function DemoEnVivo({ apiUrl, personaje, onSinCupo }: Props) {
       usuario={personaje.nombreCorto}
       turnos={turnos}
       enCurso={fase === 'en_curso'}
+      escribiendo={estado.escribiendo}
       corrida={sessionId}
       anuncio={anuncio(fase, ultimo)}
       datos={

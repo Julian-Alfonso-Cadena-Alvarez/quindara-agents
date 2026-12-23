@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import type { Escribiendo, Escritura } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
 import type { EventoChat, Turno } from '../../api/turnos.ts'
 import { nombreAgente, TEXTOS } from '../../contenido/textos.ts'
@@ -13,6 +14,8 @@ interface Props {
   usuario: string
   /** Pueden llegar más eventos de este turno. */
   enCurso: boolean
+  /** Lo que se está escribiendo en este turno. */
+  escribiendo?: Escribiendo | null
   /** Va entre la pregunta y la respuesta; en pantallas anchas está en su propia columna. */
   recorrido?: ReactNode
   extra?: (herramienta: Herramienta) => ReactNode
@@ -20,10 +23,10 @@ interface Props {
 
 const textos = TEXTOS.conversacion
 
-function contenidoChat(evento: EventoChat, agente: string) {
+function contenidoChat(evento: EventoChat, agente: string, escritura?: Escritura) {
   switch (evento.evento) {
     case 'respuesta':
-      return <MensajeChat autor={agente} texto={evento.datos.texto} />
+      return <MensajeChat autor={agente} texto={evento.datos.texto} escritura={escritura} />
     case 'pendiente_aprobacion':
       return <p>{textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}</p>
     case 'sin_cupo':
@@ -34,18 +37,39 @@ function contenidoChat(evento: EventoChat, agente: string) {
 }
 
 /** Una pregunta con su respuesta, en el orden en que ocurrió. */
-export function TurnoConversacion({ turno, usuario, enCurso, recorrido, extra }: Props) {
+export function TurnoConversacion({
+  turno,
+  usuario,
+  enCurso,
+  escribiendo = null,
+  recorrido,
+  extra,
+}: Props) {
   const agente = turno.agente === null ? textos.agente : nombreAgente(turno.agente)
   const respondido = turno.chat.some(({ evento }) => evento !== 'pendiente_aprobacion')
+  const escrituraDe = (tipo: Escribiendo['tipo']) =>
+    escribiendo?.tipo === tipo ? escribiendo.escritura : undefined
+  const ultimaRespuesta = turno.chat.findLast(({ evento }) => evento === 'respuesta')
   return (
     <li className={estilos.turno}>
       <div className={estilos.pregunta}>
-        <MensajeChat propio autor={usuario} texto={turno.mensaje} />
+        <MensajeChat
+          propio
+          autor={usuario}
+          texto={turno.mensaje}
+          escritura={escrituraDe('pregunta')}
+        />
       </div>
       {recorrido}
       <div className={estilos.respuesta}>
         {turno.chat.map((evento, i) => (
-          <div key={i}>{contenidoChat(evento, agente)}</div>
+          <div key={i}>
+            {contenidoChat(
+              evento,
+              agente,
+              evento === ultimaRespuesta ? escrituraDe('respuesta') : undefined,
+            )}
+          </div>
         ))}
         {turno.eventos.map((evento, i) => {
           const oferta = evento.evento === 'herramienta' && extra?.(evento.datos)

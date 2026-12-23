@@ -2,6 +2,11 @@
   position: relative;
 }
 
+/* Alto de un recorrido: la barra del pie no salta cuando aparece el primero. */
+.cuerpo {
+  min-height: var(--alto-recorrido);
+}
+
 .encabezado {
   display: flex;
   flex-wrap: wrap;

@@ -1,5 +1,9 @@
+import { Escritor, type Escribiendo } from './escritor.ts'
+import { guionPregunta, guionRespuesta, type Guion } from './escritura.ts'
 import type { EstadoFuente, FuenteEventos, Paso } from './fuente.ts'
 import type { Grabacion } from './grabacion.ts'
+import { RITMO } from './ritmo.ts'
+import { Temporizador } from './temporizador.ts'
 
 export interface OpcionesReproductor {
   /** 1 = tiempo real; 2 = el doble de rápido. */
@@ -8,12 +12,18 @@ export interface OpcionesReproductor {
   esperaMaximaMs?: number
   /** Espera antes del mensaje de cada turno después del primero, medida a velocidad 1. */
   pausaEntreTurnosMs?: number
+  /** `false`: cada texto aparece completo, pero dura lo mismo para que alcance a leerse. */
+  escribir?: boolean
+  /** Tiempos de la escritura y tope de las esperas de un turno. */
+  ritmo?: typeof RITMO
 }
 
 export const OPCIONES_POR_DEFECTO: Required<OpcionesReproductor> = {
   velocidad: 1,
-  esperaMaximaMs: 1500,
-  pausaEntreTurnosMs: 1200,
+  esperaMaximaMs: RITMO.esperaMaximaMs,
+  pausaEntreTurnosMs: RITMO.pausaEntreTurnosMs,
+  escribir: true,
+  ritmo: RITMO,
 }
 
 export interface EstadoReproductor extends EstadoFuente {
@@ -29,10 +39,9 @@ interface PasoProgramado {
   paso: Paso
   /** Espera desde el paso anterior a velocidad 1, con el tope ya aplicado. */
   esperaMs: number
+  /** Solo los textos de la conversación: el paso siguiente espera a que se terminen de escribir. */
+  texto?: { tipo: Escribiendo['tipo']; guion: Guion }
 }
-
-/** Un `setTimeout` mayor se dispara de inmediato. */
-const MAXIMO_TEMPORIZADOR = 2 ** 31 - 1
 
 function exigirVelocidad(valor: number): number {
   if (!Number.isFinite(valor) || valor <= 0) {
@@ -53,18 +62,28 @@ function programarPasos(
   grabacion: Grabacion,
   esperaMaximaMs: number,
   pausaEntreTurnosMs: number,
+  ritmo: typeof RITMO,
 ): PasoProgramado[] {
   return grabacion.turnos.flatMap(({ mensaje_usuario, eventos }, turno) => {
     let anterior = 0
     const mensaje: PasoProgramado = {
       paso: { tipo: 'mensaje_usuario', turno, texto: mensaje_usuario },
-      esperaMs: turno === 0 ? 0 : Math.min(pausaEntreTurnosMs, esperaMaximaMs),
+      esperaMs: turno === 0 ? 0 : pausaEntreTurnosMs,
+      texto: { tipo: 'pregunta', guion: guionPregunta(mensaje_usuario, ritmo) },
     }
     const programados = eventos.map(({ t_ms, ...evento }): PasoProgramado => {
       const esperaMs = Math.min(t_ms - anterior, esperaMaximaMs)
       anterior = t_ms
-      return { paso: { tipo: 'evento', turno, evento }, esperaMs }
+      const programado: PasoProgramado = { paso: { tipo: 'evento', turno, evento }, esperaMs }
+      if (evento.evento === 'respuesta') {
+        programado.texto = { tipo: 'respuesta', guion: guionRespuesta(evento.datos.texto, ritmo) }
+      }
+      return programado
     })
+    const suma = programados.reduce((total, { esperaMs }) => total + esperaMs, 0)
+    if (suma > ritmo.esperasPorTurnoMaximaMs) {
+      for (const p of programados) p.esperaMs *= ritmo.esperasPorTurnoMaximaMs / suma
+    }
     return [mensaje, ...programados]
   })
 }
@@ -76,15 +95,15 @@ function programarPasos(
 export class Reproductor implements FuenteEventos<EstadoReproductor> {
   readonly #programa: readonly PasoProgramado[]
   readonly #oyentes = new Set<() => void>()
+  readonly #escribir: boolean
+  readonly #espera: Temporizador
   #estado: EstadoReproductor
-  #temporizador: ReturnType<typeof setTimeout> | undefined
-  /** Espera que falta para el siguiente paso, a velocidad 1. */
-  #restanteMs = 0
-  #inicioEspera = 0
+  /** Mientras existe, no corre la espera. */
+  #escritor: Escritor | undefined
   #signal: AbortSignal | undefined
 
   constructor(grabacion: Grabacion, opciones: OpcionesReproductor = {}) {
-    const { velocidad, esperaMaximaMs, pausaEntreTurnosMs } = {
+    const { velocidad, esperaMaximaMs, pausaEntreTurnosMs, escribir, ritmo } = {
       ...OPCIONES_POR_DEFECTO,
       ...opciones,
     }
@@ -92,12 +111,16 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
       grabacion,
       exigirEspera(esperaMaximaMs, 'esperaMaximaMs'),
       exigirEspera(pausaEntreTurnosMs, 'pausaEntreTurnosMs'),
+      ritmo,
     )
+    this.#escribir = escribir
+    this.#espera = new Temporizador(exigirVelocidad(velocidad))
     this.#estado = {
       fase: 'inactivo',
       pasos: [],
+      escribiendo: null,
       error: null,
-      velocidad: exigirVelocidad(velocidad),
+      velocidad,
       totalPasos: this.#programa.length,
       corrida: 0,
       saltada: false,
@@ -116,16 +139,15 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
   }
 
   readonly iniciar = (signal?: AbortSignal): void => {
-    this.#detenerEspera()
+    this.#detener()
     this.#soltarSignal()
     this.#signal = signal
     this.#estado = { ...this.#estado, corrida: this.#estado.corrida + 1, saltada: false }
     if (signal?.aborted) {
-      this.#cambiar({ fase: 'cancelado', pasos: [] })
+      this.#cambiar({ fase: 'cancelado', pasos: [], escribiendo: null })
       return
     }
     signal?.addEventListener('abort', this.cancelar)
-    this.#restanteMs = this.#programa[0]?.esperaMs ?? 0
     this.#avanzar([])
   }
 
@@ -134,7 +156,8 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
 
   readonly pausar = (): void => {
     if (this.#estado.fase !== 'en_curso') return
-    this.#detenerEspera()
+    this.#espera.pausar()
+    this.#escritor?.pausar()
     this.#cambiar({ fase: 'pausado' })
   }
 
@@ -144,7 +167,8 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
     if (fase === 'inactivo') {
       this.iniciar()
     } else if (fase === 'pausado') {
-      this.#esperar()
+      this.#espera.reanudar()
+      this.#escritor?.reanudar()
       this.#cambiar({ fase: 'en_curso' })
     }
   }
@@ -153,19 +177,17 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
   readonly saltarAlFinal = (): void => {
     const { fase } = this.#estado
     if (fase === 'cancelado' || fase === 'terminado') return
-    this.#detenerEspera()
+    this.#detener()
     this.#estado = { ...this.#estado, saltada: true }
     this.#terminar(this.#programa.map(({ paso }) => paso))
   }
 
-  /** Se aplica de inmediato, también a la espera que está corriendo. */
+  /** Se aplica de inmediato, también a la espera o la escritura que está corriendo. */
   readonly cambiarVelocidad = (velocidad: number): void => {
     exigirVelocidad(velocidad)
-    const enCurso = this.#estado.fase === 'en_curso'
-    // La espera transcurrida se mide con la velocidad anterior y la que falta, con la nueva.
-    if (enCurso) this.#detenerEspera()
+    this.#espera.cambiarVelocidad(velocidad)
+    this.#escritor?.cambiarVelocidad(velocidad)
     this.#estado = { ...this.#estado, velocidad }
-    if (enCurso) this.#esperar()
     this.#avisar()
   }
 
@@ -173,51 +195,59 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
   readonly cancelar = (): void => {
     const { fase } = this.#estado
     if (fase !== 'en_curso' && fase !== 'pausado') return
-    this.#detenerEspera()
+    this.#detener()
     this.#soltarSignal()
-    this.#cambiar({ fase: 'cancelado' })
+    this.#cambiar({ fase: 'cancelado', escribiendo: null })
   }
 
-  /** Emite el paso que toca y los que siguen sin espera, y programa el siguiente. */
+  /** Emite los pasos que siguen sin espera y deja corriendo una espera o una escritura. */
   #avanzar(previos: readonly Paso[]): void {
     const pasos = [...previos]
-    while (this.#restanteMs <= 0 && pasos.length < this.#programa.length) {
-      pasos.push(this.#programa[pasos.length].paso)
-      this.#restanteMs = this.#programa[pasos.length]?.esperaMs ?? 0
+    let escribiendo: Escribiendo | null = null
+    // Se programa antes de avisar: un oyente puede pausar o cancelar sin dejar nada colgado.
+    while (pasos.length < this.#programa.length) {
+      const { paso, texto } = this.#programa[pasos.length]
+      pasos.push(paso)
+      if (texto && texto.guion.duracionMs > 0) {
+        this.#escritor = new Escritor(texto.guion, this.#estado.velocidad, () => {
+          this.#escritor = undefined
+          this.#continuar(pasos)
+        })
+        if (this.#escribir) escribiendo = { tipo: texto.tipo, escritura: this.#escritor }
+        break
+      }
+      if (this.#esperar(pasos)) break
     }
-    if (pasos.length === this.#programa.length) {
+    if (this.#escritor === undefined && pasos.length === this.#programa.length) {
       this.#terminar(pasos)
       return
     }
-    // Se programa antes de avisar: un oyente puede pausar o cancelar sin dejar nada colgado.
-    this.#esperar()
-    this.#cambiar({ fase: 'en_curso', pasos })
+    this.#cambiar({ fase: 'en_curso', pasos, escribiendo })
+  }
+
+  /** Se terminó de escribir el último paso. */
+  #continuar(pasos: readonly Paso[]): void {
+    if (this.#esperar(pasos)) this.#cambiar({ escribiendo: null })
+    else this.#avanzar(pasos)
+  }
+
+  /** Programa el paso que sigue; `false` si no hay que esperarlo. */
+  #esperar(pasos: readonly Paso[]): boolean {
+    const esperaMs = this.#programa[pasos.length]?.esperaMs ?? 0
+    if (esperaMs <= 0) return false
+    this.#espera.programar(esperaMs, () => this.#avanzar(pasos))
+    return true
   }
 
   #terminar(pasos: readonly Paso[]): void {
     this.#soltarSignal()
-    this.#cambiar({ fase: 'terminado', pasos })
+    this.#cambiar({ fase: 'terminado', pasos, escribiendo: null })
   }
 
-  #esperar(): void {
-    this.#inicioEspera = performance.now()
-    this.#temporizador = setTimeout(
-      () => {
-        this.#temporizador = undefined
-        this.#restanteMs = 0
-        this.#avanzar(this.#estado.pasos)
-      },
-      Math.min(this.#restanteMs / this.#estado.velocidad, MAXIMO_TEMPORIZADOR),
-    )
-  }
-
-  /** Quita el temporizador y guarda cuánto faltaba. */
-  #detenerEspera(): void {
-    if (this.#temporizador === undefined) return
-    clearTimeout(this.#temporizador)
-    this.#temporizador = undefined
-    const transcurrido = (performance.now() - this.#inicioEspera) * this.#estado.velocidad
-    this.#restanteMs = Math.max(0, this.#restanteMs - transcurrido)
+  #detener(): void {
+    this.#espera.cancelar()
+    this.#escritor?.cancelar()
+    this.#escritor = undefined
   }
 
   /** Deja de escuchar la señal, pero la recuerda para `reiniciar`. */
