@@ -1,6 +1,7 @@
 # Web de Quindara Agents
 
-Página de la demo: reproduce conversaciones grabadas y, solo en local, permite chatear en vivo.
+Dos páginas: el inicio (`/`), que explica el proyecto, y la demo (`/demo`), que reproduce conversaciones
+grabadas y, solo en local, permite chatear en vivo.
 
 ```
 pnpm install
@@ -12,6 +13,13 @@ pnpm run lint
 
 - Colores, tipografía, espacios y radios: `src/estilos/variables.css` (claro y oscuro).
 - Textos de la página: `src/contenido/textos.ts`. Personajes: `src/contenido/personajes.ts`.
+- Inicio: textos en `src/contenido/inicio.ts`. La fecha y el modelo de cada grabación salen de los archivos.
+- Al repetir `make eval`, actualiza `src/contenido/resultados.ts`.
+- "Ver el código" aparece al poner la dirección en `src/contenido/repositorio.ts`; con `null` no se muestra.
+- Rutas: `src/api/rutas.ts`, sobre la History API. Los enlaces son `<a>` normales. `/demo?persona=2&pregunta=4`
+  abre a esa persona en esa pregunta. No crees un `404.html`: sin él, Cloudflare Pages responde `index.html` en
+  cualquier ruta y recargar `/demo` funciona.
+- Ficha de la persona: sale del campo `contexto` de la grabación; sin él, no aparece.
 - Nombres legibles de las herramientas: `src/contenido/herramientas.ts`, por agente.
 - Escritura de los mensajes: `src/api/escritura.ts` decide cuánto se ve y `src/api/ritmo.ts` tiene todos los tiempos. Es solo presentación: la API entrega cada respuesta completa.
 - Recorrido: `src/api/recorrido.ts` decide qué se muestra y `src/api/animacion.ts`, qué se mueve; las duraciones están en `variables.css`.

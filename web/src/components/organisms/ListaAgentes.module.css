@@ -1,0 +1,39 @@
+.lista {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+/* Borde punteado, como en el recorrido de la demo: todavía no ocurre. */
+.agente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-1) var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-4);
+  border: var(--trazo) dashed var(--color-borde-control);
+  border-radius: var(--radio-m);
+}
+
+.disponible {
+  border: var(--trazo-fuerte) solid var(--color-acento);
+  background: var(--color-acento-tenue);
+}
+
+.nombre {
+  font-size: var(--texto-l);
+}
+
+.estado {
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+}
+
+.disponible .estado {
+  color: var(--color-acento);
+  font-weight: var(--peso-medio);
+}
+
+.texto {
+  flex: 1 0 100%;
+}

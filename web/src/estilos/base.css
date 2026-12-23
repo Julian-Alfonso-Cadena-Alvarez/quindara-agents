@@ -52,6 +52,15 @@ legend {
   line-height: var(--interlinea-rotulo);
 }
 
+a {
+  color: var(--color-acento);
+}
+
+/* Recibe el foco al cambiar de página, no con el teclado: no necesita marco. */
+h1:focus {
+  outline: none;
+}
+
 button,
 select,
 textarea {

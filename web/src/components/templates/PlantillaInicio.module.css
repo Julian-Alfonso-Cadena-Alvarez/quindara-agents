@@ -1,0 +1,4 @@
+.hoja {
+  min-width: 0;
+  background: var(--color-hoja);
+}

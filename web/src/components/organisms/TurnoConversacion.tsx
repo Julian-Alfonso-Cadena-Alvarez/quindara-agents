@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { Escribiendo, Escritura } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
-import type { EventoChat, Turno } from '../../api/turnos.ts'
+import { idPregunta, type EventoChat, type Turno } from '../../api/turnos.ts'
 import { nombreAgente, TEXTOS } from '../../contenido/textos.ts'
 import { Esperando } from '../atoms/Esperando.tsx'
 import { Aviso } from '../molecules/Aviso.tsx'
@@ -51,7 +51,7 @@ export function TurnoConversacion({
     escribiendo?.tipo === tipo ? escribiendo.escritura : undefined
   const ultimaRespuesta = turno.chat.findLast(({ evento }) => evento === 'respuesta')
   return (
-    <li className={estilos.turno}>
+    <li id={idPregunta(turno.numero)} className={estilos.turno}>
       <div className={estilos.pregunta}>
         <MensajeChat
           propio

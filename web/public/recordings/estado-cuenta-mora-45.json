@@ -7,6 +7,54 @@
   "personaje": "Andrés Felipe Ocampo Ruiz",
   "fecha_grabacion": "2026-12-23T14:46:08-05:00",
   "modelo": "gemini-3.5-flash-lite",
+  "contexto": {
+    "fecha_datos": "2026-12-23",
+    "saldo_total": "$ 9.776.752",
+    "valor_vencido_total": "$ 1.222.094",
+    "dias_mora": 45,
+    "creditos": [
+      {
+        "credito_id": 3,
+        "producto": "Crédito de libre inversión",
+        "estado": "en_mora",
+        "monto": "$ 12.000.000",
+        "tasa": "22,00 % EA",
+        "plazo_meses": 24,
+        "cuotas_pagadas": 8,
+        "cuotas_vencidas": 2,
+        "cuotas_por_vencer": 14,
+        "saldo": "$ 9.776.752",
+        "valor_vencido": "$ 1.222.094",
+        "vencida_desde": "2026-11-08",
+        "dias_mora": 45,
+        "proxima_cuota": {
+          "numero": 11,
+          "vence": "2027-01-08",
+          "valor": "$ 611.047"
+        }
+      }
+    ],
+    "ultimos_pagos": [
+      {
+        "credito_id": 3,
+        "fecha": "2026-10-08",
+        "valor": "$ 611.047",
+        "canal": "Tarjeta"
+      },
+      {
+        "credito_id": 3,
+        "fecha": "2026-09-08",
+        "valor": "$ 611.047",
+        "canal": "PSE"
+      },
+      {
+        "credito_id": 3,
+        "fecha": "2026-08-03",
+        "valor": "$ 611.047",
+        "canal": "PSE"
+      }
+    ]
+  },
   "turnos": [
     {
       "mensaje_usuario": "¿Cuánto tengo vencido y desde qué fecha?",

@@ -8,7 +8,9 @@
   border: var(--trazo) solid var(--color-borde-control);
   border-radius: var(--radio-s);
   background: transparent;
+  color: var(--color-tinta);
   font-weight: var(--peso-medio);
+  text-decoration: none;
   cursor: pointer;
 }
 

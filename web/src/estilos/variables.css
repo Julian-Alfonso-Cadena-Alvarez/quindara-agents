@@ -20,6 +20,7 @@
   --color-consulta-tinta: #54203a;
   --color-aviso: #fff0c2;
   --color-aviso-tinta: #4f3b00;
+  --color-vencida: #a87400;
 
   /* Tipografía: solo fuentes del sistema */
   --fuente-texto: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
@@ -32,6 +33,7 @@
   --texto-m: 1rem;
   --texto-l: 1.1875rem;
   --texto-xl: clamp(1.5rem, 1.15rem + 1.6vw, 2.125rem);
+  --texto-titular: clamp(1.875rem, 1.2rem + 2.6vw, 3rem);
   --peso-normal: 400;
   --peso-medio: 600;
   --interlinea: 1.5;
@@ -46,6 +48,7 @@
   --espacio-4: 1rem;
   --espacio-5: 1.5rem;
   --espacio-6: 2.25rem;
+  --espacio-7: 3.5rem;
 
   /* Medidas */
   --ancho-pagina: 72rem;
@@ -53,6 +56,10 @@
   --ancho-recorrido: 27rem;
   --ancho-nodo: 17rem;
   --ancho-mensaje: 85%;
+  --ancho-rotulo: 15rem; /* títulos de sección del inicio, a la izquierda */
+  --ancho-credito: 20rem;
+  --alto-ejemplo: 25rem; /* lo reserva mientras carga */
+  --alto-cuota: 0.75rem;
   --alto-control: 2.75rem;
   --alto-vacio: 14rem;
   --alto-recorrido: 34.5rem;
@@ -106,5 +113,6 @@
     --color-consulta-tinta: #fbdbe2;
     --color-aviso: #43380f;
     --color-aviso-tinta: #ffe9a6;
+    --color-vencida: #e8b93f;
   }
 }

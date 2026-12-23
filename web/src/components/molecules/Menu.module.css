@@ -1,0 +1,25 @@
+.lista {
+  display: flex;
+  gap: var(--espacio-2);
+}
+
+.enlace {
+  display: flex;
+  align-items: center;
+  min-width: var(--alto-control);
+  min-height: var(--alto-control);
+  padding-inline: var(--espacio-2);
+  border-block: var(--trazo-foco) solid transparent;
+  color: var(--color-tinta);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.enlace:hover {
+  text-decoration: underline;
+}
+
+.enlace[aria-current] {
+  border-bottom-color: var(--color-acento);
+  font-weight: var(--peso-medio);
+}

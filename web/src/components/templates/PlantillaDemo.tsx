@@ -12,13 +12,11 @@ interface Props {
 
 export function PlantillaDemo({ cabecera, opciones, aviso, children }: Props) {
   return (
-    <div className={estilos.pagina}>
+    <main className={estilos.principal}>
       {cabecera}
-      <main className={estilos.principal}>
-        <div className={estilos.opciones}>{opciones}</div>
-        {aviso}
-        <div className={estilos.hoja}>{children}</div>
-      </main>
-    </div>
+      <div className={estilos.opciones}>{opciones}</div>
+      {aviso}
+      <div className={estilos.hoja}>{children}</div>
+    </main>
   )
 }

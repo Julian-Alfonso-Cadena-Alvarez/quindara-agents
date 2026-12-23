@@ -28,6 +28,7 @@ Los cuatro campos repiten los de cada grabación y el `id` no se repite.
   "personaje": string,
   "fecha_grabacion": string,
   "modelo": string,
+  "contexto": object | null,
   "turnos": [
     {
       "mensaje_usuario": string,
@@ -40,10 +41,42 @@ Los cuatro campos repiten los de cada grabación y el `id` no se repite.
 - `id`: igual al nombre del archivo sin `.json`; minúsculas, números, `-` y `_`.
 - `persona_id`: entero.
 - `fecha_grabacion`: ISO 8601 con zona, por ejemplo `2026-12-21T10:30:00-05:00`.
+- `contexto`: ficha de la persona (abajo). Opcional: sin ella la conversación se reproduce igual.
 - `turnos` y `eventos`: al menos un elemento cada uno.
 - `t_ms`: milisegundos desde el inicio del turno; no negativo y nunca menor que el del evento anterior.
   Se guarda el tiempo real: el reproductor recorta las esperas largas.
 - Los campos adicionales se ignoran.
+
+## `contexto`
+
+Datos de la persona en la base a la fecha de la grabación. Los calcula `scripts/ficha.py` con las mismas
+funciones que usa el agente; no se escriben a mano. `record.py --solo-ficha` los agrega a una grabación
+existente sin tocar la conversación, y se niega si la base ya no es la de ese día.
+
+```
+{
+  "fecha_datos": "AAAA-MM-DD",
+  "saldo_total": string,
+  "valor_vencido_total": string,
+  "dias_mora": number,
+  "creditos": [
+    {
+      "credito_id": number, "producto": string, "estado": "al_dia" | "en_mora" | "cancelado",
+      "monto": string, "tasa": string, "plazo_meses": number,
+      "cuotas_pagadas": number, "cuotas_vencidas": number, "cuotas_por_vencer": number,
+      "saldo": string, "valor_vencido": string,
+      "vencida_desde": "AAAA-MM-DD" | null, "dias_mora": number,
+      "proxima_cuota": { "numero": number, "vence": "AAAA-MM-DD", "valor": string } | null
+    }
+  ],
+  "ultimos_pagos": [
+    { "credito_id": number, "fecha": "AAAA-MM-DD", "valor": string, "canal": string }
+  ]
+}
+```
+
+Los montos y la tasa ya vienen con formato (`$ 1.234.567`, `24,50 % EA`). `dias_mora` es el del crédito más
+atrasado. `creditos` tiene al menos uno; `ultimos_pagos`, tres como máximo, del más reciente al más antiguo.
 
 ## `datos` de cada evento
 

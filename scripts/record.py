@@ -1,10 +1,13 @@
 """Graba conversaciones de la demo con el modelo configurado (formato: docs/formato-grabaciones.md).
 
-Uso: `uv run python scripts/record.py [id ...] [--salida CARPETA] [--pausa SEGUNDOS]`
+Uso: `uv run python scripts/record.py [id ...] [--salida CARPETA] [--pausa SEGUNDOS] [--solo-ficha]`
 
 Los guiones están en `scripts/guiones.json`; sin ids se graba solo el primero. Usa la app real y la
 base local (`make up seed`). Cada grabación se guarda solo si todos sus turnos cumplen el guion y
 todas sus cifras existen en los datos del cliente; si no, muestra el motivo y no la escribe.
+
+`--solo-ficha` no llama al modelo: actualiza la ficha de la persona en grabaciones que ya existen,
+sin tocar la conversación.
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ from evals.casos import (  # noqa: E402
     TurnoFallido,
     correr_caso,
 )
-from evals.cifras import cifras_del_cliente  # noqa: E402
+from evals.cifras import cifras_del_cliente, cifras_sin_sustento  # noqa: E402
 from evals.conversacion import Conversador  # noqa: E402
 from evals.entorno import PAUSA_S, avisos_de_datos, preparar_consola  # noqa: E402
 from quindara.api.app import app  # noqa: E402
@@ -49,6 +52,7 @@ from quindara.config import (  # noqa: E402
 from quindara.db.migrate import obtener_database_url  # noqa: E402
 from quindara.personajes import PERSONAJES  # noqa: E402
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres  # noqa: E402
+from scripts.ficha import Ficha, crear_ficha  # noqa: E402
 
 GUIONES = RAIZ / "scripts" / "guiones.json"
 WEB = RAIZ / "web"
@@ -96,6 +100,7 @@ class Grabacion(BaseModel):
     personaje: Texto
     fecha_grabacion: AwareDatetime
     modelo: Texto
+    contexto: Ficha | None = None  # las grabaciones anteriores a la ficha no lo traen
     turnos: list[TurnoGrabado]
 
 
@@ -137,6 +142,7 @@ async def grabar(
         ),
         fecha_grabacion=fecha,
         modelo="modelo-falso" if config.proveedor == "falso" else config.modelo,
+        contexto=crear_ficha(repositorio, guion.persona_id, hoy),
         turnos=[
             TurnoGrabado(
                 mensaje_usuario=esperado.mensaje,
@@ -155,6 +161,26 @@ async def grabar(
     ):
         raise GrabacionRechazada("la conversación contiene el session_id o una credencial")
     return grabacion
+
+
+def con_ficha(grabacion: Grabacion, repositorio: RepositorioCuenta) -> Grabacion:
+    """La misma conversación con la ficha de su persona, a la fecha en que se grabó.
+
+    `GrabacionRechazada` si la base ya no es la de la grabación: alguna cifra de las respuestas no
+    está en ella.
+    """
+    fecha = grabacion.fecha_grabacion.astimezone(ZONA).date()
+    cliente = cifras_del_cliente(repositorio, grabacion.persona_id, fecha)
+    dicho = ""
+    for numero, turno in enumerate(grabacion.turnos, start=1):
+        dicho += f"\n{turno.mensaje_usuario}"
+        texto = str(turno.eventos[-1].datos.get("texto", ""))
+        if ajenas := cifras_sin_sustento(texto, cliente, dicho):
+            raise GrabacionRechazada(
+                f"La base no corresponde a esta grabación. Turno {numero}: {', '.join(ajenas)}"
+            )
+    ficha = crear_ficha(repositorio, grabacion.persona_id, fecha)
+    return grabacion.model_copy(update={"contexto": ficha})
 
 
 # --- Guardar ---
@@ -235,6 +261,24 @@ async def _grabar_todos(
             print(f"  < {turno.eventos[-1].datos.get('texto', '')}")
 
 
+def _actualizar_fichas(elegidos: Sequence[Guion], salida: Path) -> None:
+    """Primero las calcula todas: si una falla, no queda ninguna a medias."""
+    repositorio = RepositorioCuentaPostgres(obtener_database_url())
+    nuevas = []
+    for guion in elegidos:
+        ruta = salida / f"{guion.id}.json"
+        try:
+            grabacion = Grabacion.model_validate_json(ruta.read_bytes())
+            nuevas.append((ruta, con_ficha(grabacion, repositorio)))
+        except (OSError, ValueError) as error:
+            raise GrabacionRechazada(f"No se pudo leer {ruta}: {error}") from None
+        except GrabacionRechazada as error:
+            raise GrabacionRechazada(f"No se actualizó {guion.id}:\n{error}") from None
+    for ruta, grabacion in nuevas:
+        _escribir(ruta, _a_json(grabacion))
+        print(f"Ficha actualizada en {ruta}")
+
+
 def main(argumentos: Sequence[str] | None = None) -> int:
     preparar_consola()
     guiones = leer_guiones()
@@ -247,12 +291,18 @@ def main(argumentos: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--pausa", type=float, default=PAUSA_S, help="segundos entre turnos (%(default)s)"
     )
+    parser.add_argument(
+        "--solo-ficha", action="store_true", help="actualizar la ficha de grabaciones existentes"
+    )
     args = parser.parse_args(argumentos)
     desconocidos = set(args.ids) - set(orden)
     if desconocidos:
         parser.error(f"guiones desconocidos: {', '.join(sorted(desconocidos))}")
     elegidos = [g for g in guiones if g.id in args.ids] or guiones[:1]
     try:
+        if args.solo_ficha:
+            _actualizar_fichas(elegidos, args.salida)
+            return 0
         config = cargar_config_llm()
         # Antes de llamar al modelo, para no gastar cupo en algo que no se podrá guardar.
         exigir_destino(args.salida, config)

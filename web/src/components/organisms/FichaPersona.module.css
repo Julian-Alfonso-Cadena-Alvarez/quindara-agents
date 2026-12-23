@@ -1,0 +1,103 @@
+.ficha {
+  border-bottom: var(--trazo) solid var(--color-linea);
+}
+
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  gap: var(--espacio-1) var(--espacio-5);
+  min-height: var(--alto-control);
+  padding: var(--espacio-2) var(--espacio-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.resumen::-webkit-details-marker {
+  display: none;
+}
+
+.resumen:focus-visible {
+  outline-offset: calc(-1 * var(--trazo-foco));
+}
+
+.nombre {
+  font-family: var(--fuente-rotulo);
+  font-size: var(--texto-l);
+  font-weight: var(--peso-medio);
+}
+
+.cifra {
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+
+/* La misma marca de las cuotas vencidas, y además lo dice el texto. */
+.mora {
+  padding-left: var(--espacio-2);
+  border-left: var(--espacio-1) solid var(--color-vencida);
+}
+
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  margin-left: auto;
+  color: var(--color-acento);
+  text-decoration: underline;
+}
+
+.abrir::after {
+  content: '';
+  width: var(--punto);
+  height: var(--punto);
+  border-right: var(--trazo-fuerte) solid;
+  border-bottom: var(--trazo-fuerte) solid;
+  transform: translateY(-25%) rotate(45deg);
+}
+
+.ficha[open] .abrir::after {
+  transform: translateY(25%) rotate(225deg);
+}
+
+.detalle {
+  display: grid;
+  gap: var(--espacio-5);
+  padding: var(--espacio-2) var(--espacio-4) var(--espacio-5);
+  font-size: var(--texto-s);
+}
+
+.nota {
+  max-width: calc(1.5 * var(--largo-linea));
+  color: var(--color-tinta-suave);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ancho-credito)), 1fr));
+  gap: var(--espacio-5) var(--espacio-6);
+}
+
+.credito {
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-2);
+}
+
+.titulo {
+  font-size: var(--texto-m);
+}
+
+.pagos {
+  display: grid;
+  gap: var(--espacio-1);
+  margin-top: var(--espacio-2);
+}
+
+@media (min-width: 60rem) {
+  .resumen,
+  .detalle {
+    padding-inline: var(--espacio-5);
+  }
+}

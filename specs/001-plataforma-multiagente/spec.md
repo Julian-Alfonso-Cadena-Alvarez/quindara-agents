@@ -33,8 +33,8 @@ cifras coinciden con la base sintética.
 
 **Acceptance Scenarios**:
 
-1. **Given** la URL pública, **When** el reclutador la abre, **Then** la página carga y muestra la
-   conversación grabada sin pedir registro.
+1. **Given** la URL pública, **When** el reclutador la abre, **Then** ve el home que explica el proyecto
+   y, con un clic en "Ver la demo", la conversación grabada, sin pedir registro.
 2. **Given** la conversación grabada, **When** se reproduce, **Then** se ve el agente activo, cada
    herramienta llamada y la respuesta final, con la fecha de grabación.
 3. **Given** la base sintética, **When** se compara la respuesta, **Then** saldo, cuota y fecha de
@@ -198,7 +198,7 @@ corresponde a la última corrida de CI.
 ### Measurable Outcomes
 
 - **SC-001**: Un reclutador ve el primer intercambio completo (pregunta y respuesta) en menos de 10
-  segundos desde que abre la URL.
+  segundos desde que abre la demo (`/demo`).
 - **SC-002**: El enrutamiento acierta en al menos 95 % de 60 preguntas etiquetadas.
 - **SC-003**: Las herramientas correctas se llaman en al menos 90 % de los casos y las consultas entre
   agentes no forman ciclos.

@@ -1,10 +1,22 @@
 import type { MotivoSinCupo } from '../api/eventos.ts'
+import type { EstadoCredito } from '../api/grabacion.ts'
 import type { EstadoPaso } from '../api/recorrido.ts'
 
 /** Todos los textos de la página. Los mensajes de error técnicos están en `src/api`. */
 export const TEXTOS = {
+  marca: 'Quindara',
+  menu: { titulo: 'Páginas', inicio: 'Inicio', demo: 'Demo' },
+  tituloDemo: 'Demo | Quindara',
+
+  noExiste: {
+    pagina: 'Página no encontrada | Quindara',
+    titulo: 'Esta página no existe',
+    texto: 'Revisa la dirección o vuelve al inicio.',
+    volver: 'Ir al inicio',
+  },
+
   titular: 'Mira qué consulta un agente de IA antes de responder',
-  aclaracion: 'Demo de Quindara, una financiera ficticia. Todos los datos son sintéticos.',
+  aclaracion: 'Financiera ficticia con datos sintéticos',
 
   personajes: {
     titulo: 'Elige quién pregunta',
@@ -27,6 +39,43 @@ export const TEXTOS = {
     errorInvalida: 'Esta grabación no se puede mostrar',
     reintentar: 'Volver a intentar',
     certificado: 'El PDF no se puede descargar desde una grabación.',
+  },
+
+  ficha: {
+    creditos: (total: number) => (total === 1 ? '1 crédito' : `${total} créditos`),
+    saldoTotal: 'Saldo total',
+    alDia: 'Al día',
+    mora: (dias: number) => (dias === 1 ? '1 día de mora' : `${dias} días de mora`),
+    vencido: (valor: string) => `${valor} vencidos`,
+    abrir: 'Créditos y pagos',
+    fecha: 'Datos de la base al',
+    aclaracion:
+      'Es una persona ficticia. Las cifras las calculan las mismas funciones que usa el agente. El saldo suma las cuotas sin pagar, con sus intereses.',
+    credito: (producto: string, numero: number) => `${producto}, número ${numero}`,
+    estados: {
+      al_dia: 'al día',
+      en_mora: 'en mora',
+      cancelado: 'pagado',
+    } satisfies Record<EstadoCredito, string>,
+    cuotas: 'Cuotas',
+    pagadas: (n: number) => `${n} ${n === 1 ? 'pagada' : 'pagadas'}`,
+    vencidas: (n: number) => `${n} ${n === 1 ? 'vencida' : 'vencidas'}`,
+    porVencer: (n: number) => `${n} por vencer`,
+    monto: 'Monto',
+    tasa: 'Tasa',
+    plazo: 'Plazo',
+    meses: (n: number) => (n === 1 ? '1 mes' : `${n} meses`),
+    saldo: 'Saldo',
+    valorVencido: 'Valor vencido',
+    desde: 'Vencido desde',
+    diasMora: 'Días de mora',
+    proxima: 'Próxima cuota',
+    cuota: (numero: number, valor: string, fecha: string) =>
+      `Número ${numero}, ${valor}, vence el ${fecha}`,
+    sinProxima: 'No quedan cuotas por vencer',
+    pagos: 'Últimos pagos',
+    pago: (canal: string, credito: number) => `por ${canal}, crédito número ${credito}`,
+    sinPagos: 'Todavía no hay pagos.',
   },
 
   controles: {
@@ -154,4 +203,12 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-CO', {
 
 export function formatearFecha(iso: string): string {
   return FORMATO_FECHA.format(new Date(iso))
+}
+
+// Un día sin hora se lee y se escribe en UTC: con otra zona se correría al día anterior.
+const FORMATO_DIA = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'UTC' })
+
+/** `2027-01-02` queda como "2 de enero de 2027". */
+export function formatearDia(dia: string): string {
+  return FORMATO_DIA.format(new Date(`${dia}T00:00:00Z`))
 }

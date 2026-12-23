@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import AsyncIterable, Callable, Mapping, Sequence
-from datetime import date
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
 
@@ -21,15 +21,17 @@ from evals.casos import TurnoEsperado
 from evals.conversacion import Conversador
 from quindara.agents.estado_cuenta.calculos import situacion
 from quindara.api.app import app
-from quindara.config import RAIZ, ConfigLLM
+from quindara.config import RAIZ, ZONA, ConfigLLM
 from quindara.guardrails import Regla
 from quindara.llm import LlamadaHerramienta, ModeloFalso
 from quindara.tools.cuenta import RepositorioCuenta
+from scripts.ficha import crear_ficha
 from scripts.record import (
     PUBLICAS,
     Grabacion,
     GrabacionRechazada,
     Guion,
+    con_ficha,
     grabar,
     guardar,
     leer_guiones,
@@ -112,6 +114,7 @@ def test_grabacion_completa(
         "personaje",
         "fecha_grabacion",
         "modelo",
+        "contexto",
         "turnos",
     ]
     assert dato["modelo"] == "modelo-falso"
@@ -202,6 +205,56 @@ def test_rechaza_una_credencial(
             _grabar(repositorio, config=REAL)
         # Tampoco la repite en el motivo.
         assert secreto not in str(rechazo.value)
+
+
+# --- Ficha ---
+
+
+def test_ficha_con_los_calculos_del_agente(repositorio: RepositorioCuenta) -> None:
+    for persona_id in (1, 2, 3):
+        ficha = crear_ficha(repositorio, persona_id, HOY)
+        reales = [situacion(c, HOY) for c in repositorio.creditos(persona_id)]
+        assert ficha.fecha_datos == HOY
+        assert ficha.dias_mora == max(r.dias_mora for r in reales)
+        assert [c.credito_id for c in ficha.creditos] == [r.credito_id for r in reales]
+        for credito, real in zip(ficha.creditos, reales, strict=True):
+            assert credito.saldo == real.saldo.texto
+            assert credito.valor_vencido == real.valor_vencido.texto
+            assert credito.cuotas_vencidas == len(real.vencidas)
+            cuotas = credito.cuotas_pagadas + credito.cuotas_vencidas + credito.cuotas_por_vencer
+            assert cuotas == credito.plazo_meses
+        pagos = repositorio.pagos(persona_id)[:3]
+        assert [(p.credito_id, p.fecha) for p in ficha.ultimos_pagos] == [
+            (p.credito_id, p.fecha) for p in pagos
+        ]
+
+
+def test_ficha_sin_creditos(repositorio: RepositorioCuenta) -> None:
+    with pytest.raises(LookupError):
+        crear_ficha(repositorio, 999_999, HOY)
+
+
+def test_agrega_la_ficha_sin_tocar_la_conversacion(
+    modelos: Modelos, repositorio: RepositorioCuenta, saldo: list[Any]
+) -> None:
+    modelos(saldo, CERTIFICADO)
+    completa = _grabar(repositorio)
+    mediodia = datetime.combine(HOY, time(12), ZONA)
+    vieja = completa.model_copy(update={"contexto": None, "fecha_grabacion": mediodia})
+    nueva = con_ficha(vieja, repositorio)
+    assert nueva.contexto == crear_ficha(repositorio, 1, HOY)
+    assert nueva.model_copy(update={"contexto": None}) == vieja
+    # Con los datos de otra persona, las cifras de la conversación no tienen sustento.
+    with pytest.raises(GrabacionRechazada, match="La base no corresponde"):
+        con_ficha(vieja.model_copy(update={"persona_id": 2}), repositorio)
+
+
+def test_grabaciones_publicadas_con_ficha() -> None:
+    for guion in GUIONES:
+        ruta = PUBLICAS / f"{guion.id}.json"
+        publicada = Grabacion.model_validate_json(ruta.read_bytes())
+        assert publicada.contexto is not None
+        assert publicada.contexto.fecha_datos == publicada.fecha_grabacion.date()
 
 
 # --- Guardar ---

@@ -1,0 +1,79 @@
+.diagrama {
+  display: grid;
+}
+
+.paso {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+}
+
+.bajando {
+  width: 100%;
+  height: var(--espacio-6);
+}
+
+.avanzando {
+  display: none;
+}
+
+.caja {
+  display: grid;
+  place-content: center;
+  width: min(100%, var(--ancho-nodo));
+  min-height: var(--alto-herramienta);
+  padding: var(--espacio-1) var(--espacio-2);
+  border: var(--trazo-fuerte) solid var(--color-acento);
+  border-radius: var(--radio-m);
+  background: var(--color-hoja);
+  font-size: var(--texto-m);
+  line-height: var(--interlinea-rotulo);
+  text-align: center;
+}
+
+.consulta {
+  border-color: var(--color-consulta-tinta);
+  background: var(--color-consulta);
+  color: var(--color-consulta-tinta);
+  font-weight: var(--peso-medio);
+}
+
+/* Dos líneas: la consulta va y su resultado vuelve. */
+.idaYVuelta {
+  width: var(--espacio-4);
+  height: var(--espacio-5);
+  border-inline: var(--trazo-fuerte) solid var(--color-consulta-tinta);
+}
+
+.texto {
+  max-width: var(--ancho-nodo);
+  margin-top: var(--espacio-2);
+  font-size: var(--texto-s);
+  text-align: center;
+}
+
+@media (min-width: 60rem) {
+  .diagrama {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--espacio-6);
+  }
+
+  .bajando {
+    display: none;
+  }
+
+  /* En el espacio entre dos cajas, a la altura de su mitad. */
+  .avanzando {
+    position: absolute;
+    top: 0;
+    left: calc(-1 * var(--espacio-6));
+    display: block;
+    width: var(--espacio-6);
+    height: var(--alto-herramienta);
+  }
+
+  .texto {
+    text-align: left;
+  }
+}
