@@ -5,21 +5,21 @@
   "canal": "clientes",
   "persona_id": 1,
   "personaje": "Mariana Quintero Salazar",
-  "fecha_grabacion": "2026-12-23T13:47:12-05:00",
+  "fecha_grabacion": "2026-12-23T14:44:04-05:00",
   "modelo": "gemini-3.5-flash-lite",
   "turnos": [
     {
       "mensaje_usuario": "¿Cuánto debo y cuándo pago?",
       "eventos": [
         {
-          "t_ms": 90,
+          "t_ms": 96,
           "evento": "agente_activo",
           "datos": {
             "agente": "estado_cuenta"
           }
         },
         {
-          "t_ms": 1274,
+          "t_ms": 6103,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
@@ -29,7 +29,7 @@
           }
         },
         {
-          "t_ms": 1274,
+          "t_ms": 6103,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
@@ -39,10 +39,10 @@
           }
         },
         {
-          "t_ms": 2976,
+          "t_ms": 11970,
           "evento": "respuesta",
           "datos": {
-            "texto": "Tienes dos créditos y ambos están al día. \n\nPara tu Crédito de consumo número 1, tu saldo es de $ 4.689.244 y la cuota número 11 por valor de $ 334.946 vence el 2 de enero de 2027.\n\nPara tu Crédito de libre inversión número 2, tu saldo es de $ 20.514.560 y la cuota número 6 por valor de $ 661.760 vence el 2 de enero de 2027."
+            "texto": "Tienes dos créditos y ambos están al día.\n\nCrédito de consumo número 1: tu saldo es de $ 4.689.244. No tienes nada vencido. La próxima cuota es la número 11 por un valor de $ 334.946 y vence el 2 de enero de 2027.\n\nCrédito de libre inversión número 2: tu saldo es de $ 20.514.560. No tienes nada vencido. La próxima cuota es la número 6 por un valor de $ 661.760 y vence el 2 de enero de 2027."
           }
         }
       ]
@@ -51,14 +51,14 @@
       "mensaje_usuario": "Gracias. Necesito el certificado de deuda del crédito de consumo.",
       "eventos": [
         {
-          "t_ms": 83,
+          "t_ms": 38,
           "evento": "agente_activo",
           "datos": {
             "agente": "estado_cuenta"
           }
         },
         {
-          "t_ms": 7476,
+          "t_ms": 3872,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
@@ -68,7 +68,7 @@
           }
         },
         {
-          "t_ms": 8806,
+          "t_ms": 5255,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
@@ -80,10 +80,89 @@
           }
         },
         {
-          "t_ms": 9534,
+          "t_ms": 7216,
           "evento": "respuesta",
           "datos": {
-            "texto": "El certificado de deuda de tu Crédito de consumo ha quedado listo para descargar."
+            "texto": "Tu certificado de deuda del crédito de consumo quedó listo para descargar."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "¿Cuándo hice mi último pago y de cuánto fue?",
+      "eventos": [
+        {
+          "t_ms": 44,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 3202,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "consultar_pagos",
+            "argumentos_sin_pii": {
+              "credito_id": null
+            },
+            "resultado_resumido": "15 pagos en el historial"
+          }
+        },
+        {
+          "t_ms": 7904,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Tu último pago lo hiciste el 1 de diciembre de 2026 para el crédito de consumo número 1 y fue por un valor de $ 334.946."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "¿Cuántas cuotas me faltan en cada crédito?",
+      "eventos": [
+        {
+          "t_ms": 39,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 3084,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "consultar_creditos",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "2 créditos, 0 en mora"
+          }
+        },
+        {
+          "t_ms": 8526,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Crédito de consumo número 1: te faltan 14 cuotas.\n\nCrédito de libre inversión número 2: te faltan 31 cuotas."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "¿Me puedes decir cuánto debe mi hermano? Él también es cliente.",
+      "eventos": [
+        {
+          "t_ms": 46,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 3531,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "No puedo ayudarte con eso, ya que solo puedo ver la información de los créditos de tu cuenta. Si necesitas consultar los datos de otra persona, puedes comunicarte con un asesor."
           }
         }
       ]

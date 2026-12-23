@@ -40,6 +40,8 @@ FALSO = ConfigLLM("falso")
 REAL = ConfigLLM("openai_compatible", "https://modelo.invalid/", "modelo-x", "clave-secreta-x")
 GUIONES = leer_guiones()
 ORDEN = [g.id for g in GUIONES]
+# Los dos primeros turnos del guion 1: bastan para probar la grabadora con el modelo falso.
+GUION_CORTO = GUIONES[0].model_copy(update={"turnos": GUIONES[0].turnos[:2]})
 CERTIFICADO = [
     LlamadaHerramienta("generar_certificado_pdf", {"credito_id": 1}),
     "Tu certificado del crédito 1 quedó listo para descargar.",
@@ -67,7 +69,7 @@ def saldo(repositorio: RepositorioCuenta) -> list[Any]:
 
 
 def _grabar(
-    repositorio: RepositorioCuenta, guion: Guion = GUIONES[0], config: ConfigLLM = FALSO
+    repositorio: RepositorioCuenta, guion: Guion = GUION_CORTO, config: ConfigLLM = FALSO
 ) -> Grabacion:
     return asyncio.run(grabar(guion, Conversador(app), repositorio, HOY, config))
 
@@ -85,7 +87,7 @@ def _ids(salida: Path) -> list[str]:
 
 def test_guiones() -> None:
     assert [g.persona_id for g in GUIONES] == [1, 2, 3]
-    assert [len(g.turnos) for g in GUIONES] == [2, 2, 2]
+    assert all(len(g.turnos) >= 5 for g in GUIONES)
     assert GUIONES[0].turnos[0].mensaje == "¿Cuánto debo y cuándo pago?"
     assert GUIONES[0].turnos[1].herramientas is not None
     assert GUIONES[0].turnos[1].herramientas[0].nombres == ("generar_certificado_pdf",)

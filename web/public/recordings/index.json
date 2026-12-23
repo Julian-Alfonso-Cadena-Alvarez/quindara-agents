@@ -3,6 +3,18 @@
     "id": "estado-cuenta-al-dia",
     "titulo": "Cuánto debo y cuándo pago",
     "personaje": "Mariana Quintero Salazar",
-    "fecha_grabacion": "2026-12-23T13:47:12-05:00"
+    "fecha_grabacion": "2026-12-23T14:44:04-05:00"
+  },
+  {
+    "id": "estado-cuenta-mora-45",
+    "titulo": "Cuánto tengo vencido y desde cuándo",
+    "personaje": "Andrés Felipe Ocampo Ruiz",
+    "fecha_grabacion": "2026-12-23T14:46:08-05:00"
+  },
+  {
+    "id": "estado-cuenta-mora-120",
+    "titulo": "Días de mora y último pago",
+    "personaje": "Jorge Iván Cárdenas Mejía",
+    "fecha_grabacion": "2026-12-23T14:47:49-05:00"
   }
 ]

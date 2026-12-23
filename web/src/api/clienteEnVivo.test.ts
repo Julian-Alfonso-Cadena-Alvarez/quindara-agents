@@ -123,3 +123,60 @@ describe('ClienteEnVivo', () => {
     expect(falso).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('ClienteEnVivo: escritura de la respuesta', () => {
+  const texto = 'Tu saldo es de $ 4.689.244 y vence el 2 de enero de 2027.'
+  async function responder(opciones = {}) {
+    vi.useFakeTimers()
+    falso.mockImplementation(async () => new Response(sse('respuesta', { texto })))
+    const cliente = new ClienteEnVivo({ apiUrl: 'http://localhost', personaId: 1, ...opciones })
+    const control = new AbortController()
+    cliente.iniciar(control.signal)
+    // La respuesta nunca se publica completa antes de empezar a escribirse.
+    cliente.suscribir(() => {
+      const { pasos, escribiendo } = cliente.obtenerEstado()
+      if (pasos.length === 2 && !vistos.length) vistos.push(escribiendo?.tipo)
+    })
+    const vistos: unknown[] = []
+    await cliente.enviar('Hola')
+    return { cliente, control, vistos }
+  }
+
+  it('sale por partes, con un solo temporizador, y termina', async () => {
+    const { cliente, vistos } = await responder()
+    expect(vistos).toEqual(['respuesta'])
+    expect(cliente.obtenerEstado().fase).toBe('terminado')
+    const { escritura } = cliente.obtenerEstado().escribiendo!
+    expect(escritura.obtenerVisibles()).toBe(0)
+    expect(vi.getTimerCount()).toBe(1)
+    vi.advanceTimersByTime(300)
+    expect(escritura.obtenerVisibles()).toBeGreaterThan(0)
+    expect(escritura.obtenerVisibles()).toBeLessThan(texto.length)
+    vi.runAllTimers()
+    expect(cliente.obtenerEstado().escribiendo).toBeNull()
+  })
+
+  it('otro mensaje, otra conversación o salir la dejan sin temporizadores', async () => {
+    const { cliente, control } = await responder()
+    const anterior = cliente.obtenerEstado().escribiendo
+    const envio = cliente.enviar('Otra')
+    expect(cliente.obtenerEstado().escribiendo).toBeNull()
+    await envio
+    expect(cliente.obtenerEstado().escribiendo).not.toBe(anterior)
+    expect(vi.getTimerCount()).toBe(1)
+    cliente.reiniciar()
+    expect(vi.getTimerCount()).toBe(0)
+    await cliente.enviar('Hola')
+    expect(vi.getTimerCount()).toBe(1)
+    control.abort()
+    expect(vi.getTimerCount()).toBe(0)
+    expect(cliente.obtenerEstado().escribiendo).toBeNull()
+  })
+
+  it('con movimiento reducido llega completa', async () => {
+    const { cliente, vistos } = await responder({ escribir: false })
+    expect(vistos).toEqual([undefined])
+    expect(cliente.obtenerEstado().escribiendo).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})

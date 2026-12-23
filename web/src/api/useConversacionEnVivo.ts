@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { ClienteEnVivo, type EstadoEnVivo } from './clienteEnVivo.ts'
+import { prefiereMenosMovimiento } from './preferencias.ts'
 
 /**
  * Conversación en vivo de un personaje; se cancela al desmontar. `apiUrl` y `personaId` son
@@ -10,7 +11,9 @@ export function useConversacionEnVivo(
   apiUrl: string,
   personaId: number,
 ): { estado: EstadoEnVivo; cliente: ClienteEnVivo } {
-  const [cliente] = useState(() => new ClienteEnVivo({ apiUrl, personaId }))
+  const [cliente] = useState(
+    () => new ClienteEnVivo({ apiUrl, personaId, escribir: !prefiereMenosMovimiento() }),
+  )
   const estado = useSyncExternalStore(cliente.suscribir, cliente.obtenerEstado)
 
   useEffect(() => {

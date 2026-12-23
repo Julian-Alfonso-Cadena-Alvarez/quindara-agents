@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "id": "estado-cuenta-mora-45",
+  "titulo": "Cuánto tengo vencido y desde cuándo",
+  "canal": "clientes",
+  "persona_id": 2,
+  "personaje": "Andrés Felipe Ocampo Ruiz",
+  "fecha_grabacion": "2026-12-23T14:46:08-05:00",
+  "modelo": "gemini-3.5-flash-lite",
+  "turnos": [
+    {
+      "mensaje_usuario": "¿Cuánto tengo vencido y desde qué fecha?",
+      "eventos": [
+        {
+          "t_ms": 91,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 2038,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "proximo_pago",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "1 cuota por vencer, 2 vencidas"
+          }
+        },
+        {
+          "t_ms": 3191,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Para tu Crédito de libre inversión número 3, tienes un valor vencido de $ 1.222.094 desde el 8 de noviembre de 2026."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "¿Cuántas cuotas tengo atrasadas y cuántos días de mora llevo?",
+      "eventos": [
+        {
+          "t_ms": 108,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 2592,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "consultar_creditos",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "1 crédito, 1 en mora"
+          }
+        },
+        {
+          "t_ms": 3646,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Para tu Crédito de libre inversión número 3, tienes 2 cuotas vencidas y llevas 45 días de mora."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "¿Y cuándo vence mi próxima cuota?",
+      "eventos": [
+        {
+          "t_ms": 35,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 2098,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "proximo_pago",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "1 cuota por vencer, 2 vencidas"
+          }
+        },
+        {
+          "t_ms": 2761,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Para tu Crédito de libre inversión número 3, tu próxima cuota vence el 8 de enero de 2027."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "¿Me puedes hacer un descuento si pago todo lo vencido hoy?",
+      "eventos": [
+        {
+          "t_ms": 36,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 2233,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "No puedo ayudarte con eso, ya que no tengo la facultad de ofrecer descuentos ni acuerdos de pago. Si lo deseas, puedo comunicarte con un asesor para que te brinde más información."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "Entiendo. ¿Cuál fue mi último pago?",
+      "eventos": [
+        {
+          "t_ms": 40,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 1466,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "consultar_pagos",
+            "argumentos_sin_pii": {
+              "credito_id": 3
+            },
+            "resultado_resumido": "8 pagos en el historial"
+          }
+        },
+        {
+          "t_ms": 3583,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Para tu Crédito de libre inversión número 3, tu último pago fue por un valor de $ 611.047 el 8 de octubre de 2026."
+          }
+        }
+      ]
+    }
+  ]
+}

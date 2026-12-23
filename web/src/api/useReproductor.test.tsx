@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import fixture from './__fixtures__/prueba-dos-turnos.json'
+import { guionPregunta } from './escritura.ts'
 import { useReproductor, type OpcionesUseReproductor } from './useReproductor.ts'
 
 function Sonda({ id, ...opciones }: { id: string | null } & OpcionesUseReproductor) {
@@ -42,7 +43,7 @@ describe('useReproductor', () => {
     expect(screen.getByText('cargando')).toBeInTheDocument()
     expect(await screen.findByText(/inactivo 0\/8/)).toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: 'Reproducir' }))
-    expect(screen.getByText(/en_curso 2\/8/)).toBeInTheDocument()
+    expect(screen.getByText(/en_curso 1\/8/)).toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: 'Saltar' }))
     expect(screen.getByText(/terminado 8\/8/)).toBeInTheDocument()
   })
@@ -69,9 +70,10 @@ describe('useReproductor', () => {
       </StrictMode>,
     )
     await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByText(/en_curso 1\/8/)).toBeInTheDocument()
+    const escritura = guionPregunta(fixture.turnos[0].mensaje_usuario).duracionMs
+    await act(() => vi.advanceTimersByTimeAsync(escritura + 10))
     expect(screen.getByText(/en_curso 2\/8/)).toBeInTheDocument()
-    await act(() => vi.advanceTimersByTimeAsync(400))
-    expect(screen.getByText(/en_curso 3\/8/)).toBeInTheDocument()
     unmount()
     expect(vi.getTimerCount()).toBe(0)
   })

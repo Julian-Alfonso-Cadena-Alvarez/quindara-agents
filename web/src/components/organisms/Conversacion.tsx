@@ -1,10 +1,12 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useMemo, type ReactNode } from 'react'
 
 import type { Movimiento } from '../../api/animacion.ts'
+import type { Escribiendo } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
 import type { Turno } from '../../api/turnos.ts'
 import { useLlegadas } from '../../api/useLlegadas.ts'
 import { usePantallaAncha } from '../../api/usePantallaAncha.ts'
+import { useSeguirFinal } from '../../api/useSeguirFinal.ts'
 import { SoloLector } from '../atoms/SoloLector.tsx'
 import { ColumnaRecorrido } from './ColumnaRecorrido.tsx'
 import { RecorridoPregunta } from './RecorridoPregunta.tsx'
@@ -17,6 +19,8 @@ interface Props {
   turnos: readonly Turno[]
   /** Hay más por llegar: el último turno muestra que el agente trabaja. */
   enCurso: boolean
+  /** El último mensaje o la última respuesta, mientras se escribe. */
+  escribiendo?: Escribiendo | null
   /** Cambia al empezar de nuevo: el recorrido se limpia. */
   corrida: string | number
   /** Congela la animación del recorrido. */
@@ -38,27 +42,12 @@ interface Props {
   onVerAnterior?: () => void
 }
 
-/** Fracción de la pantalla: más lejos que esto, la persona se fue a leer otra parte. */
-const DISTANCIA_MAXIMA = 0.6
-
-/** Acompaña lo que va llegando, sin mover la página si la persona está leyendo más arriba. */
-function useSeguirFinal(cambio: unknown, activo: boolean) {
-  const final = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!activo || final.current === null) return
-    const falta = final.current.getBoundingClientRect().bottom - window.innerHeight
-    if (falta < window.innerHeight * DISTANCIA_MAXIMA) {
-      final.current.scrollIntoView?.({ block: 'nearest' })
-    }
-  }, [cambio, activo])
-  return final
-}
-
 export function Conversacion({
   titulo,
   usuario,
   turnos,
   enCurso,
+  escribiendo = null,
   corrida,
   pausado = false,
   velocidad = 1,
@@ -72,7 +61,10 @@ export function Conversacion({
   onVerAnterior,
 }: Props) {
   const idTitulo = useId()
-  const final = useSeguirFinal(turnos, enCurso)
+  // El recorrido empieza cuando la pregunta se envía, no mientras se escribe.
+  const preguntando = escribiendo?.tipo === 'pregunta'
+  const enviados = useMemo(() => (preguntando ? turnos.slice(0, -1) : turnos), [turnos, preguntando])
+  const final = useSeguirFinal(enviados, enCurso || escribiendo !== null, corrida)
   const ancha = usePantallaAncha()
   const ultimo = turnos.at(-1)
   const desde = useLlegadas(ultimo ? ultimo.primerPaso + ultimo.eventos.length : 0, corrida)
@@ -94,9 +86,11 @@ export function Conversacion({
                 key={`${corrida} ${turno.numero}`}
                 turno={turno}
                 usuario={usuario}
-                enCurso={enCurso && turno === ultimo}
+                enCurso={enCurso && !preguntando && turno === ultimo}
+                escribiendo={turno === ultimo ? escribiendo : null}
                 recorrido={
-                  !ancha && (
+                  !ancha &&
+                  enviados.includes(turno) && (
                     <RecorridoPregunta
                       turno={turno}
                       usuario={usuario}
@@ -117,9 +111,9 @@ export function Conversacion({
           <div className={estilos.recorrido}>
             <ColumnaRecorrido
               key={corrida}
-              turnos={turnos}
+              turnos={enviados}
               usuario={usuario}
-              abierto={enCurso || pausado}
+              abierto={(enCurso || pausado) && !preguntando}
               movimiento={movimiento}
               onVerAnterior={onVerAnterior}
             />

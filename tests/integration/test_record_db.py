@@ -93,9 +93,9 @@ def test_graba_y_evalua_con_sesion_real(base: str, monkeypatch: pytest.MonkeyPat
     )
 
     conversador = Conversador(app)
-    grabacion = asyncio.run(
-        grabar(leer_guiones()[0], conversador, repositorio, HOY, ConfigLLM("falso"))
-    )
+    guion = leer_guiones()[0]
+    guion = guion.model_copy(update={"turnos": guion.turnos[:2]})
+    grabacion = asyncio.run(grabar(guion, conversador, repositorio, HOY, ConfigLLM("falso")))
     assert grabacion.turnos[0].eventos[-1].datos == {"texto": respuesta}
     # El segundo turno llegó en la misma sesión: el modelo recibió el primero como historial.
     assert respuesta in [m.text for m in modelos[1].peticiones[0].mensajes]

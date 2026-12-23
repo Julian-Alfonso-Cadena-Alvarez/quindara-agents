@@ -9,7 +9,7 @@ import {
   type OpcionesReproductor,
 } from './reproductor.ts'
 
-export interface OpcionesUseReproductor extends OpcionesReproductor {
+export interface OpcionesUseReproductor extends Omit<OpcionesReproductor, 'ritmo'> {
   /** Empieza a reproducir apenas carga. Por defecto espera a `controles.reanudar()`. */
   autoInicio?: boolean
 }
@@ -51,6 +51,7 @@ export function useReproductor(
     velocidad = OPCIONES_POR_DEFECTO.velocidad,
     esperaMaximaMs = OPCIONES_POR_DEFECTO.esperaMaximaMs,
     pausaEntreTurnosMs = OPCIONES_POR_DEFECTO.pausaEntreTurnosMs,
+    escribir = OPCIONES_POR_DEFECTO.escribir,
   }: OpcionesUseReproductor = {},
 ): ResultadoReproductor {
   const [cargado, setCargado] = useState<Cargado | null>(null)
@@ -64,7 +65,12 @@ export function useReproductor(
       try {
         const grabacion = await cargarGrabacion(idActual, control.signal)
         if (control.signal.aborted) return
-        reproductor = new Reproductor(grabacion, { velocidad, esperaMaximaMs, pausaEntreTurnosMs })
+        reproductor = new Reproductor(grabacion, {
+          velocidad,
+          esperaMaximaMs,
+          pausaEntreTurnosMs,
+          escribir,
+        })
         setCargado({ id: idActual, grabacion, reproductor })
         if (autoInicio) reproductor.iniciar()
       } catch (causa) {
@@ -80,7 +86,7 @@ export function useReproductor(
       reproductor?.cancelar()
       setCargado(null)
     }
-  }, [id, autoInicio, velocidad, esperaMaximaMs, pausaEntreTurnosMs])
+  }, [id, autoInicio, velocidad, esperaMaximaMs, pausaEntreTurnosMs, escribir])
 
   const actual = cargado !== null && cargado.id === id ? cargado : null
   const reproductor = actual !== null && 'reproductor' in actual ? actual.reproductor : null

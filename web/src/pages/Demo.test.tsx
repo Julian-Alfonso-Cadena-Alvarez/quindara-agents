@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -42,6 +42,16 @@ const boton = (name: string | RegExp) => screen.getByRole('button', { name })
 const progreso = (vistos: number) => TEXTOS.controles.progreso(vistos, 8)
 const recorrido = (pregunta: number) =>
   within(screen.getByRole('region', { name: TEXTOS.recorrido.titulo(pregunta) }))
+/** Con reloj falso: avanza hasta que la grabación llegue a ese paso. */
+async function pasa(paso: number) {
+  while (screen.queryByText(progreso(paso)) === null) {
+    await act(() => vi.advanceTimersByTimeAsync(50))
+  }
+}
+const textoVisible = () => {
+  const oculto = document.querySelector('[data-escribiendo] [class*="falta"]')
+  return oculto?.parentElement?.textContent?.slice(0, -(oculto.textContent?.length ?? 0) || undefined)
+}
 /** Las pruebas no cargan los estilos: lo que se mueve se reconoce por sus clases y sus pulsos. */
 const enMovimiento = () =>
   document.querySelectorAll('[data-de], [class*="dibujar"], [class*="encender"]').length
@@ -92,11 +102,11 @@ describe('Demo grabada', () => {
     vi.useFakeTimers()
     await abrir()
     await act(() => vi.advanceTimersByTimeAsync(0))
-    expect(screen.getByText(progreso(2))).toBeInTheDocument()
+    expect(screen.getByText(progreso(1))).toBeInTheDocument()
 
     act(() => boton('Pausar').click())
     await act(() => vi.advanceTimersByTimeAsync(60_000))
-    expect(screen.getByText(progreso(2))).toBeInTheDocument()
+    expect(screen.getByText(progreso(1))).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: TEXTOS.recorrido.usadas })).toBeNull()
 
     const velocidad = screen.getByLabelText<HTMLSelectElement>('Velocidad')
@@ -107,7 +117,7 @@ describe('Demo grabada', () => {
     await userEvent.click(boton('Reproducir'))
     expect(await screen.findByText(progreso(3))).toBeInTheDocument()
     await userEvent.click(boton('Reiniciar'))
-    expect(screen.getByText(progreso(2))).toBeInTheDocument()
+    expect(screen.getByText(progreso(1))).toBeInTheDocument()
   })
 
   it('con movimiento reducido se muestra completa', async () => {
@@ -160,28 +170,86 @@ describe('Demo grabada', () => {
     expect(screen.queryByRole('button', { name: TEXTOS.enVivo.descargar })).toBeNull()
   })
 
+  describe('escritura', () => {
+    async function empezar(opciones = {}) {
+      vi.useFakeTimers()
+      await abrir({ ancha: true, ...opciones })
+      await act(() => vi.advanceTimersByTimeAsync(0))
+    }
+
+    it('el recorrido no aparece hasta que la pregunta se envía', async () => {
+      await empezar()
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      const visto = textoVisible()!
+      expect(visto.length).toBeGreaterThan(2)
+      expect('Pregunta uno'.startsWith(visto)).toBe(true)
+      expect(visto).not.toBe('Pregunta uno')
+      expect(screen.queryByRole('region', { name: /Recorrido/ })).toBeNull()
+      expect(screen.queryByText(TEXTOS.conversacion.trabajando)).toBeNull()
+      await pasa(2)
+      expect(recorrido(1).getByRole('button', { name: /^Pregunta de/ })).toBeInTheDocument()
+      expect(screen.getByText(TEXTOS.conversacion.trabajando)).toBeInTheDocument()
+      expect(document.querySelector('[data-escribiendo]')).toBeNull()
+    })
+
+    it('la respuesta enciende su paso al empezar a mostrarse', async () => {
+      await empezar()
+      await pasa(5)
+      expect(recorrido(1).getByRole('button', { name: /^Respuesta/ })).toHaveTextContent(/ hecho$/)
+      expect(textoVisible()).toBe('')
+    })
+
+    it('pausar la congela, ir al final la completa y reiniciar la limpia', async () => {
+      await empezar()
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      const visto = textoVisible()
+      act(() => boton('Pausar').click())
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(textoVisible()).toBe(visto)
+      act(() => boton('Ir al final').click())
+      expect(document.querySelector('[data-escribiendo]')).toBeNull()
+      expect(screen.getByText('Respuesta uno')).toBeInTheDocument()
+      expect(vi.getTimerCount()).toBe(0)
+      act(() => boton('Reiniciar').click())
+      expect(textoVisible()).toBe('')
+      expect(screen.queryByText('Respuesta uno')).toBeNull()
+    })
+
+    it('con movimiento reducido no se escribe, tampoco al reproducirla otra vez', async () => {
+      await empezar({ menosMovimiento: true })
+      act(() => boton('Reproducir').click())
+      expect(screen.getByText(progreso(1))).toBeInTheDocument()
+      expect(screen.getAllByText('Pregunta uno').length).toBeGreaterThan(0)
+      expect(document.querySelector('[data-escribiendo]')).toBeNull()
+    })
+
+    it('al desmontar no deja temporizadores', async () => {
+      await empezar()
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      cleanup()
+      expect(vi.getTimerCount()).toBe(0)
+    })
+  })
+
   describe('recorrido en su columna', () => {
     it('sigue la pregunta actual, se pausa al elegir una anterior y al seguir vuelve a la actual', async () => {
       vi.useFakeTimers()
       await abrir({ ancha: true })
       await act(() => vi.advanceTimersByTimeAsync(0))
-      expect(recorrido(1).queryByRole('combobox')).toBeNull()
-      const pasa = async (paso: number) => {
-        while (screen.queryByText(progreso(paso)) === null) {
-          await act(() => vi.advanceTimersByTimeAsync(50))
-        }
-      }
+      // Mientras se escribe la segunda pregunta sigue a la vista el recorrido de la primera.
       await pasa(6)
+      expect(recorrido(1).queryByRole('combobox')).toBeNull()
+      await pasa(7)
       const selector = recorrido(2).getByRole('combobox')
       fireEvent.change(selector, { target: { value: '1' } })
       expect(recorrido(1).getByRole('button', { name: /Herramienta x/ })).toBeInTheDocument()
       expect(enMovimiento()).toBe(0)
       await act(() => vi.advanceTimersByTimeAsync(60_000))
-      expect(screen.getByText(progreso(6))).toBeInTheDocument()
+      expect(screen.getByText(progreso(7))).toBeInTheDocument()
       expect(recorrido(1).getByRole('combobox')).toHaveValue('1')
 
       act(() => boton('Reproducir').click())
-      await pasa(7)
+      await pasa(8)
       expect(screen.getAllByRole('region', { name: /Recorrido/ })).toHaveLength(1)
       expect(recorrido(2).getByRole('combobox')).toHaveValue('2')
     })
@@ -190,9 +258,7 @@ describe('Demo grabada', () => {
       vi.useFakeTimers()
       await abrir({ ancha: true })
       await act(() => vi.advanceTimersByTimeAsync(0))
-      while (screen.queryByText(progreso(6)) === null) {
-        await act(() => vi.advanceTimersByTimeAsync(50))
-      }
+      await pasa(7)
       fireEvent.change(recorrido(2).getByRole('combobox'), { target: { value: '2' } })
       expect(boton('Pausar')).toBeInTheDocument()
     })
@@ -203,8 +269,7 @@ describe('Demo grabada', () => {
       vi.useFakeTimers()
       await abrir({ ancha: true })
       await act(() => vi.advanceTimersByTimeAsync(0))
-      await act(() => vi.advanceTimersByTimeAsync(450))
-      expect(screen.getByText(progreso(3))).toBeInTheDocument()
+      await pasa(3)
     }
     const seccion = () => screen.getByRole('region', { name: /Recorrido/ })
 
@@ -231,7 +296,7 @@ describe('Demo grabada', () => {
       act(() => boton('Reiniciar').click())
       expect(pulso).not.toBeInTheDocument()
       expect(document.querySelector('[data-paso^="accion-"]')).toBeNull()
-      expect(document.querySelector('[data-de]')).toHaveAttribute('data-a', 'agente')
+      expect(document.querySelector('[data-de]')).toBeNull()
     })
 
     it('ir al final la muestra completa y quieta', async () => {

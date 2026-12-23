@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "id": "estado-cuenta-mora-120",
+  "titulo": "Días de mora y último pago",
+  "canal": "clientes",
+  "persona_id": 3,
+  "personaje": "Jorge Iván Cárdenas Mejía",
+  "fecha_grabacion": "2026-12-23T14:47:49-05:00",
+  "modelo": "gemini-3.5-flash-lite",
+  "turnos": [
+    {
+      "mensaje_usuario": "¿Cuántos días de mora tengo y cuánto está vencido?",
+      "eventos": [
+        {
+          "t_ms": 124,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 1921,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "consultar_creditos",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "1 crédito, 1 en mora"
+          }
+        },
+        {
+          "t_ms": 1921,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "proximo_pago",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "1 cuota por vencer, 4 vencidas"
+          }
+        },
+        {
+          "t_ms": 4085,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Para tu Crédito de consumo número 4, tienes 120 días de mora desde el 25 de agosto de 2026. Tienes vencido un valor de $ 1.327.552. \n\nPor otra parte, tu próxima cuota es la número 11 por un valor de $ 331.888 que vence el 25 de diciembre de 2026."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "¿Cuándo hice mi último pago y de cuánto fue?",
+      "eventos": [
+        {
+          "t_ms": 38,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 4127,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "consultar_pagos",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "6 pagos en el historial"
+          }
+        },
+        {
+          "t_ms": 6036,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Tu último pago lo hiciste el 22 de julio de 2026 y fue por un valor de $ 331.888."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "¿Cuánto debo en total, contando lo que aún no se ha vencido?",
+      "eventos": [
+        {
+          "t_ms": 39,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 702,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "consultar_creditos",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "1 crédito, 1 en mora"
+          }
+        },
+        {
+          "t_ms": 3871,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Para tu Crédito de consumo número 4, tu saldo total es de $ 3.982.656, el cual incluye lo que ya está vencido y lo pendiente por vencer."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "¿Y cuándo vence la próxima cuota?",
+      "eventos": [
+        {
+          "t_ms": 41,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 2964,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "proximo_pago",
+            "argumentos_sin_pii": {
+              "credito_id": null
+            },
+            "resultado_resumido": "1 cuota por vencer, 4 vencidas"
+          }
+        },
+        {
+          "t_ms": 5195,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Para tu Crédito de consumo número 4, la próxima cuota es la número 11 por un valor de $ 331.888 y vence el 25 de diciembre de 2026."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "Necesito un certificado de esa deuda.",
+      "eventos": [
+        {
+          "t_ms": 64,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 2762,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "generar_certificado_pdf",
+            "argumentos_sin_pii": {
+              "credito_id": 4
+            },
+            "resultado_resumido": "Certificado listo para descargar"
+          }
+        },
+        {
+          "t_ms": 3641,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "El certificado de tu Crédito de consumo número 4 ya quedó listo para descargar."
+          }
+        }
+      ]
+    }
+  ]
+}
