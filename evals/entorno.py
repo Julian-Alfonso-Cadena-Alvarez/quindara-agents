@@ -10,6 +10,7 @@ from datetime import date
 from generator.base import mora_de_personajes
 from generator.personajes import CREDITOS_PERSONAJES
 from quindara.config import hoy
+from quindara.db.conexion import conectar
 from quindara.privacidad import configurar_logging
 
 # Un turno con herramienta son dos llamadas al modelo o más, y la capa gratis limita las llamadas
@@ -23,6 +24,13 @@ def preparar_consola() -> None:
         if isinstance(salida, io.TextIOWrapper):
             salida.reconfigure(encoding="utf-8")
     configurar_logging(logging.WARNING)
+
+
+def exigir_lineamientos(conninfo: str) -> None:
+    """`LookupError` si faltan: el agente diría que no sabe y se gastaría cupo para nada."""
+    with conectar(conninfo) as conn:
+        if conn.execute("SELECT 1 FROM documentos LIMIT 1").fetchone() is None:
+            raise LookupError("No hay lineamientos indexados: `make index`")
 
 
 def avisos_de_datos(conninfo: str, fecha: date) -> list[str]:

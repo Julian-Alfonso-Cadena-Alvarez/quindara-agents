@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict
 from typing import Literal
+
+from quindara.agents.comun import Fuente
 
 
 def _evento(nombre: str, datos: Mapping[str, object]) -> bytes:
@@ -32,8 +35,12 @@ def herramienta(
     )
 
 
-def respuesta(texto: str) -> bytes:
-    return _evento("respuesta", {"texto": texto})
+def respuesta(texto: str, fuentes: Sequence[Fuente] = ()) -> bytes:
+    """`fuentes` solo va si hay alguna."""
+    datos: dict[str, object] = {"texto": texto}
+    if fuentes:
+        datos["fuentes"] = [asdict(fuente) for fuente in fuentes]
+    return _evento("respuesta", datos)
 
 
 def sin_cupo(motivo: Literal["codigo_vencido", "tope_diario", "proveedor"]) -> bytes:

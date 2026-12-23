@@ -20,7 +20,7 @@ from psycopg.conninfo import make_conninfo
 from evals.casos import leer_casos
 from evals.conversacion import Conversador
 from evals.entorno import avisos_de_datos
-from evals.run_evals import DATASET, correr
+from evals.run_evals import DATASETS, ESTADO_CUENTA, correr
 from generator.base import poblar
 from generator.generacion import generar
 from quindara.agents.estado_cuenta.calculos import formato_pesos, situacion
@@ -100,6 +100,6 @@ def test_graba_y_evalua_con_sesion_real(base: str, monkeypatch: pytest.MonkeyPat
     # El segundo turno llegó en la misma sesión: el modelo recibió el primero como historial.
     assert respuesta in [m.text for m in modelos[1].peticiones[0].mensajes]
 
-    [saldo_total] = [c for c in leer_casos(DATASET) if c.id == "saldo-total"]
+    [saldo_total] = [c for c in leer_casos(DATASETS[ESTADO_CUENTA]) if c.id == "saldo-total"]
     resumen = asyncio.run(correr([saldo_total], conversador, repositorio, HOY, lambda _: None))
     assert (resumen.aciertos, resumen.fallos) == (["saldo-total"], {})

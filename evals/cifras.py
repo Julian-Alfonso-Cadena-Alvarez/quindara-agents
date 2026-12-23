@@ -308,6 +308,32 @@ def cifras_sin_sustento(texto: str, cliente: CifrasCliente, dicho_por_usuario: s
     ]
 
 
+def cifras_ajenas_a(sustento: str, texto: str, dicho_por_usuario: str) -> list[str]:
+    """Cifras del texto que no están en `sustento`. Vacía si todas están.
+
+    Montos, porcentajes y fechas deben coincidir en su tipo. En las demás cuenta solo el número:
+    "de 1 a 90 días" se puede escribir "desde 1 día". Repetir días o enteros del usuario se permite.
+    """
+    leidas, reales, usuario = map(leer_cifras, (texto, sustento, dicho_por_usuario))
+    numeros = {
+        *reales.enteros,
+        *reales.dias,
+        *reales.creditos,
+        *map(int, reales.porcentajes),  # "entre 21 y 27 %"
+        *usuario.enteros,
+        *usuario.dias,
+        *usuario.creditos,
+    }
+    return [
+        *(f"monto {formato_pesos(m)}" for m in sorted(leidas.montos - reales.montos)),
+        *(f"fecha {f}" for f in sorted(leidas.fechas - reales.fechas, key=str)),
+        *(f"porcentaje {p} %" for p in sorted(leidas.porcentajes - reales.porcentajes)),
+        *(f"{d} días" for d in sorted(leidas.dias - numeros)),
+        *(f"número {n}" for n in sorted((leidas.enteros | leidas.creditos) - numeros)),
+        *(f"cifra que no se puede leer: {i}" for i in leidas.ilegibles),
+    ]
+
+
 def cifras_faltantes(texto: str, cliente: CifrasCliente, claves: Iterable[ClaveCifra]) -> list[str]:
     """Claves esperadas que el texto no da completas en ninguna de sus formas."""
     leidas = leer_cifras(texto)

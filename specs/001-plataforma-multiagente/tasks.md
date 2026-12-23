@@ -43,8 +43,8 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 
 ## Phase 4: User Story 2 - Orquestador y Atención al cliente (P2)
 
-- [ ] T020 [P] [US2] Políticas ficticias en `data/docs/` e indexado con embeddings
-- [ ] T021 [US2] Agente de Atención al cliente con RAG y `crear_pqrs`
+- [X] T020 [P] [US2] Políticas ficticias en `data/docs/` e indexado con embeddings
+- [X] T021 [US2] Agente de Atención al cliente con RAG y `crear_pqrs`
 - [ ] T022 [US2] Enrutador y handoff en `src/quindara/orchestrator/`
 - [ ] T023 [US2] 60 preguntas de enrutamiento en `evals/datasets/routing.jsonl`
 - [ ] T024 [US2] Tarjetas de agentes en la página

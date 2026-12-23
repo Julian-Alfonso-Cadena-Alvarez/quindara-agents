@@ -2,7 +2,7 @@
 # sintaxis de shell. Los mensajes usan $(info) y no llevan tildes, que cmd puede mostrar mal.
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up down migrate seed dev api web test eval record
+.PHONY: help setup up down migrate seed index dev api web test eval record
 
 # Argumentos opcionales de eval y record, por ejemplo: make eval ARGS="mora-45 --pausa 30"
 ARGS ?=
@@ -13,11 +13,12 @@ help:
 	$(info down     Detiene los contenedores; los datos se conservan)
 	$(info migrate  Aplica las migraciones pendientes)
 	$(info seed     Borra los datos actuales y los genera de nuevo con la fecha de hoy)
+	$(info index    Indexa los lineamientos de data/docs con el modelo de embeddings configurado)
 	$(info dev      API en :8000 y web en :5173; Ctrl-C detiene ambas)
 	$(info api      Solo la API)
 	$(info web      Solo la web)
 	$(info test     Lint, formato, tipos y pruebas de backend y frontend)
-	$(info eval     Casos de evaluacion con el modelo configurado (ARGS="id --pausa 30"))
+	$(info eval     Casos de evaluacion con el modelo configurado (ARGS="id --agente atencion_cliente --pausa 30"))
 	$(info record   Graba la demo con el modelo configurado (ARGS="id --pausa 30"))
 	@cd .
 
@@ -37,6 +38,9 @@ migrate:
 seed:
 	$(info AVISO: se borran los datos actuales de la base y se generan de nuevo.)
 	uv run python data/generator/generar.py
+
+index:
+	uv run python -m quindara.rag.indexar
 
 # Las dos a la vez, sin un make intermedio que retenga el Ctrl-C.
 ifneq ($(filter dev,$(MAKECMDGOALS)),)

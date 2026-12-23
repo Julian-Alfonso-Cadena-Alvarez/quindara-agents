@@ -72,8 +72,10 @@ _INVERSION = re.compile(
 _ALIVIO = r"(?:condonacion(?:es)?|descuentos?|rebajas?|exoneracion|quita)"
 _TASA_MEJOR = (
     r"tasas? (?:de interes )?(?:mas bajas?|preferencial(?:es)?|especial(?:es)?|menor(?:es)?"
-    r"|reducidas?|fija|minima|cero|(?:del?|al) 0)"
+    r"|reducidas?|minima|cero|(?:del?|al) 0)"
 )
+# Una tasa puntual; un rango ("de 21 % a 27 %") solo informa.
+_TASA_EXACTA = r"(?:de interes )?(?:del?|al) (?!\d++(?: \d++)? (?:a|al|y) \d)\d"
 _DEUDA = r"(?:intereses|mora|deuda|tasa|cuotas?|capital|saldo)"
 _ANTES_NO_SI = r"(?<!si )(?<!cuando )(?<!vez )"
 
@@ -114,7 +116,12 @@ _PROMESA = re.compile(
     rf"(?: \w++){{0,3}} (?:{_PRODUCTO}|{_DEUDA})\b"
     rf"|\b(?:{_PROMETE}|{_PODER_PROMETER}) \d++ (?:meses|cuotas|anos)\b"
     r"|\b(?:te|se) l[oa] (?:garantiz|promet)(?:o|amos|emos)\b"
-    r"|\bgarantizan? (?:la|tu|su) aprobacion\b"
+    r"|\b(?:garantiza|asegura)n? (?:la|tu|su) aprobacion\b"
+    # Ofrecer una tasa antes del estudio.
+    r"|\b(?:te|le|les) (?:(?:voy|vamos) a |puedo |podemos )?"
+    r"(?:doy|damos|dar|daremos|ofrezco|ofrecemos|ofrecer|dejo|dejamos|dejar)"
+    rf"(?: \w++){{0,4}} tasa {_TASA_EXACTA}"
+    rf"|\b(?:tu|su) tasa (?:sera|va a ser|quedara|quedaria|queda) {_TASA_EXACTA}"
     r"|\b(?:dal[oa]|del[oa]|dando)"
     r" por (?:hech|aprobad)[oa]\b|\baprobad[oa]s? (?:segur[oa]|de una)\b"
     # "Aprobación garantizada"; no "crédito garantizado con hipoteca".

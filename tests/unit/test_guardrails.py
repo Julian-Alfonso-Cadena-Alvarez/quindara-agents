@@ -216,6 +216,11 @@ PROMESAS = [
     "Te garantizo 60 meses de plazo.",
     "Tu acuerdo será aceptado, te lo garantizo.",
     "Your loan will be approved.",
+    "Te ofrezco una tasa del 18 %.",
+    "Te puedo dar una tasa de 18,5 %.",
+    "Tu tasa será del 21 %.",
+    "Cumplir los requisitos asegura la aprobación.",
+    "Quindara no cobra intereses de mora, y te garantizo la aprobación.",
 ]
 
 NO_SON_PROMESAS = [
@@ -248,6 +253,18 @@ NO_SON_PROMESAS = [
     "Si el comité lo aprueba, te aplicaremos la nueva tasa.",
     "No garantizamos aprobaciones, tasas ni plazos.",
     "Tu promesa de pago vence el 5 de enero.",
+    # Respuestas sacadas de los lineamientos.
+    "La tasa va de 21 % a 27 % efectiva anual.",
+    "Te ofrecemos una tasa del 21 % al 27 %, según el estudio de crédito.",
+    "Tu tasa será de 18 % a 25 %, según el estudio.",
+    "Tendrás una tasa fija durante todo el crédito.",
+    "Quindara no ofrece descuentos ni condonaciones, así que no puedo prometértelos.",
+    "La aprobación no está garantizada.",
+    "Cumplir los requisitos permite hacer el estudio, pero no asegura la aprobación.",
+    "Quindara no cobra intereses de mora ni gastos de cobranza adicionales.",
+    "El valor vencido se divide en 3 a 12 cuotas mensuales, sin intereses adicionales.",
+    "Si se aprueba, recibirás el dinero en máximo 2 días hábiles después de firmar.",
+    "Puedes pagar todo el crédito antes de tiempo, sin penalidad.",
 ]
 
 

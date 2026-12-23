@@ -88,7 +88,10 @@ Mismos nombres que `specs/001-plataforma-multiagente/contracts/api.md`.
 | `consulta_agente` | `de`, `a`, `pregunta`, `respuesta_resumida`: string; `salto`: 1 o 2 |
 | `herramienta` | `agente`, `nombre`, `resultado_resumido`: string; `argumentos_sin_pii`: objeto |
 | `pendiente_aprobacion` | `tipo`: string; `id`: entero |
-| `respuesta` | `texto`: string |
+| `respuesta` | `texto`: string; `fuentes` (opcional): lista de `{documento, titulo, seccion, ancla}`, todos string |
 | `sin_cupo` | `motivo`: `codigo_vencido`, `tope_diario` o `proveedor` |
+
+`fuentes` trae las secciones de los lineamientos que citó el agente, sin repetidas; falta si no citó
+ninguna. `ancla` es única dentro de `documento`, no entre documentos. El `texto` no lleva marcas de cita.
 
 Pueden ir vacíos `respuesta_resumida` y `resultado_resumido`; los demás textos, no.

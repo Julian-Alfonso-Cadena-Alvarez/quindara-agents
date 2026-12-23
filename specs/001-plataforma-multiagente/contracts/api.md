@@ -21,5 +21,11 @@ guardrails o un fallo interno llegan como `respuesta` con un texto fijo.
 | consulta_agente | de, a, pregunta, respuesta_resumida, salto (1 o 2) |
 | herramienta | agente, nombre, argumentos_sin_pii, resultado_resumido |
 | pendiente_aprobacion | tipo, id |
-| respuesta | texto |
+| respuesta | texto, fuentes (opcional) |
 | sin_cupo | motivo (codigo_vencido, tope_diario, proveedor) |
+
+`fuentes` es una lista sin repetidos de `{documento, titulo, seccion, ancla}`: las secciones de los
+lineamientos que citó el agente, en el orden en que las usó. `documento` es el nombre del archivo sin
+número ni extensión, `titulo` y `seccion` son los títulos que se muestran, y `ancla` solo es única dentro
+de su documento. Solo aparecen secciones que la búsqueda devolvió en ese turno. El campo falta si no se
+citó ninguna, y Estado de cuenta nunca lo envía.
