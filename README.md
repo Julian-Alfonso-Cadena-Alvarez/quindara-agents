@@ -1,10 +1,13 @@
 # Quindara Agents
 
+**Demo: https://quindara-agents.pages.dev**
+
+Reproduce una conversación real con el agente y muestra, paso a paso, qué consultó antes de responder. No
+hay que instalar nada ni registrarse.
+
 Plataforma multi-agente de IA para **Quindara Financiera**, una financiera ficticia: un orquestador y
 cuatro agentes (Atención al cliente, Estado de cuenta, Cobranza y Talento Humano) que se piden
 información entre sí, con una página web que los reúne.
-
-> **Demo:** la URL pública llega con la fase 1. El reclutador podrá ver todo sin clonar ni instalar nada.
 
 ## Qué va a demostrar
 
