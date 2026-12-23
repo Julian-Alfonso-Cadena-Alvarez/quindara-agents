@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "id": "estado-cuenta-al-dia",
+  "titulo": "Cuánto debo y cuándo pago",
+  "canal": "clientes",
+  "persona_id": 1,
+  "personaje": "Mariana Quintero Salazar",
+  "fecha_grabacion": "2026-12-23T13:47:12-05:00",
+  "modelo": "gemini-3.5-flash-lite",
+  "turnos": [
+    {
+      "mensaje_usuario": "¿Cuánto debo y cuándo pago?",
+      "eventos": [
+        {
+          "t_ms": 90,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 1274,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "consultar_creditos",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "2 créditos, 0 en mora"
+          }
+        },
+        {
+          "t_ms": 1274,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "proximo_pago",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "2 cuotas por vencer, 0 vencidas"
+          }
+        },
+        {
+          "t_ms": 2976,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Tienes dos créditos y ambos están al día. \n\nPara tu Crédito de consumo número 1, tu saldo es de $ 4.689.244 y la cuota número 11 por valor de $ 334.946 vence el 2 de enero de 2027.\n\nPara tu Crédito de libre inversión número 2, tu saldo es de $ 20.514.560 y la cuota número 6 por valor de $ 661.760 vence el 2 de enero de 2027."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "Gracias. Necesito el certificado de deuda del crédito de consumo.",
+      "eventos": [
+        {
+          "t_ms": 83,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "estado_cuenta"
+          }
+        },
+        {
+          "t_ms": 7476,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "consultar_creditos",
+            "argumentos_sin_pii": {},
+            "resultado_resumido": "2 créditos, 0 en mora"
+          }
+        },
+        {
+          "t_ms": 8806,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "estado_cuenta",
+            "nombre": "generar_certificado_pdf",
+            "argumentos_sin_pii": {
+              "credito_id": 1
+            },
+            "resultado_resumido": "Certificado listo para descargar"
+          }
+        },
+        {
+          "t_ms": 9534,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "El certificado de deuda de tu Crédito de consumo ha quedado listo para descargar."
+          }
+        }
+      ]
+    }
+  ]
+}

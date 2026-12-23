@@ -12,7 +12,7 @@ Foundational y MVP del agente de Estado de cuenta).
   pregunta con tu recomendación.
 - **Sin push ni publicación** (GitHub, Cloudflare, Render, etc.) sin un sí explícito del usuario.
 - **Un commit por tarea**, solo cuando está probada y validada. Mensaje: `feat(TXXX): …` y la línea
-  `Co-Authored-By: Claude Code <noreply@anthropic.com>`. Los subagentes no hacen commit: lo hace
+  `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. Los subagentes no hacen commit: lo hace
   el orquestador tras revisar.
 - Marca la tarea como `[X]` en `tasks.md` con Bash/sed. **No edites archivos de texto con
   PowerShell 5.1** (`Get-Content`/`Set-Content` dañan tildes y agregan BOM).
@@ -56,6 +56,7 @@ Foundational y MVP del agente de Estado de cuenta).
 | 2026-12-21 | Página (T016) | Diagrama "Recorrido de la pregunta" al lado del chat (boceto A), personajes compactos, barra de progreso, montos y fechas en negrita; mostrar capturas antes del commit |
 | 2026-12-21 | Grabación y evaluación (T017/T018) | 20 s de pausa entre turnos (revisar el límite real en AI Studio); `make record` graba solo a la clienta al día; el usuario ve la conversación antes de publicar |
 | 2026-12-21 | Publicación (T019) | `cloudflare/wrangler-action` por SHA; `wrangler` fijo en `infra/cloudflare/` con scripts bloqueados; no se publica sin grabaciones |
+| 2026-12-23 | Modelo por defecto | **`gemini-3.5-flash-lite` por ahora** (reemplaza a `gemini-3.8-flash`, saturado ese día: 1 de 11 llamadas). Evaluación real: 10 de 10. Cambiar de modelo exige repetir `make eval` |
 | 2026-12-21 | Docker (T004) | `pgvector/pgvector:pg16` en 5432 con volumen con nombre y credenciales desde `.env`; `jaegertracing/jaeger:2.23.0` (v2, fija) con UI 16686 y OTLP 4317/4318 |
 
 ## Comandos de validación

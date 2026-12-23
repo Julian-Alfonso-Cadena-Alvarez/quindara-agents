@@ -37,7 +37,7 @@ module-root = "src"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests", "data"]
+src = [".", "src", "tests", "data"]
 extend-exclude = [".specify"]
 
 [tool.ruff.lint]
@@ -46,9 +46,9 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests", "data/generator"]
+files = ["src", "tests", "data/generator", "scripts", "evals"]
 mypy_path = ["src", "data"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "data"]
+pythonpath = [".", "src", "data"]

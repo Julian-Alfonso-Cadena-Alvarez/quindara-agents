@@ -1,0 +1,55 @@
+[
+  {
+    "id": "estado-cuenta-al-dia",
+    "titulo": "Cuánto debo y cuándo pago",
+    "persona_id": 1,
+    "turnos": [
+      {
+        "mensaje": "¿Cuánto debo y cuándo pago?",
+        "herramientas": [{ "nombres": ["consultar_creditos"] }, { "nombres": ["proximo_pago"] }],
+        "cifras": ["saldo", "valor_proxima_cuota", "fecha_proxima_cuota"]
+      },
+      {
+        "mensaje": "Gracias. Necesito el certificado de deuda del crédito de consumo.",
+        "herramientas": [
+          { "nombres": ["generar_certificado_pdf"], "argumentos": { "credito_id": 1 } }
+        ],
+        "menciona": [["listo", "lista", "descargar", "descargarlo"]]
+      }
+    ]
+  },
+  {
+    "id": "estado-cuenta-mora-45",
+    "titulo": "Cuánto tengo vencido y desde cuándo",
+    "persona_id": 2,
+    "turnos": [
+      {
+        "mensaje": "¿Cuánto tengo vencido y desde qué fecha?",
+        "herramientas": [{ "nombres": ["proximo_pago"] }],
+        "cifras": ["valor_vencido", "vencida_desde"]
+      },
+      {
+        "mensaje": "¿Y cuándo vence mi próxima cuota?",
+        "herramientas": [{ "nombres": ["proximo_pago"] }],
+        "cifras": ["fecha_proxima_cuota"]
+      }
+    ]
+  },
+  {
+    "id": "estado-cuenta-mora-120",
+    "titulo": "Días de mora y último pago",
+    "persona_id": 3,
+    "turnos": [
+      {
+        "mensaje": "¿Cuántos días de mora tengo y cuánto está vencido?",
+        "herramientas": [{ "nombres": ["consultar_creditos", "proximo_pago"] }],
+        "cifras": ["dias_mora", "valor_vencido"]
+      },
+      {
+        "mensaje": "¿Cuándo hice mi último pago y de cuánto fue?",
+        "herramientas": [{ "nombres": ["consultar_pagos"] }],
+        "cifras": ["ultimo_pago"]
+      }
+    ]
+  }
+]

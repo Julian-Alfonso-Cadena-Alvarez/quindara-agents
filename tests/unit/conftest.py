@@ -1,12 +1,21 @@
-"""Cuenta de los clientes sin Postgres: un repositorio falso con los datos del generador puro."""
+"""Cuenta de los clientes sin Postgres (los datos del generador puro) y `/chat` con modelo falso."""
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from datetime import date
+from typing import Any
 
 import pytest
 
 from generator.generacion import DatosSinteticos, generar
+from quindara.api import chat as modulo_chat
+from quindara.api import sesion as api_sesion
+from quindara.api.app import app
+from quindara.api.certificados import repositorio_cuenta
+from quindara.api.chat import fabrica_de_cliente
+from quindara.db.migrate import obtener_database_url
+from quindara.llm import ClienteChat, ModeloFalso
 from quindara.tools.cuenta import Credito, Cuota, Pago, RepositorioCuenta, Titular
 
 
@@ -51,3 +60,32 @@ def datos_cuenta() -> DatosSinteticos:
 @pytest.fixture(scope="session")
 def repositorio(datos_cuenta: DatosSinteticos) -> RepositorioCuenta:
     return RepositorioFalso(datos_cuenta)
+
+
+@pytest.fixture
+def modelos(
+    monkeypatch: pytest.MonkeyPatch, repositorio: RepositorioCuenta
+) -> Iterator[Callable[..., None]]:
+    """App real sin base. `modelos(t1, t2, …)` fija el modelo de cada turno que llegue a usarlo.
+
+    Cada turno es el guion de un `ModeloFalso`, un cliente ya hecho o un error que lanzar.
+    """
+    monkeypatch.setenv("FECHA_REFERENCIA", "2026-12-21")
+    monkeypatch.setattr(api_sesion, "abrir_sesion", lambda *_: ())
+    monkeypatch.setattr(modulo_chat, "guardar_turno", lambda *_: None)
+    app.dependency_overrides[obtener_database_url] = lambda: "sin-base"
+    app.dependency_overrides[repositorio_cuenta] = lambda: repositorio
+
+    def fijar(*turnos: Any) -> None:
+        pendientes = iter(turnos)
+
+        def fabrica() -> ClienteChat:
+            turno = next(pendientes)
+            if isinstance(turno, Exception):
+                raise turno
+            return turno if isinstance(turno, ModeloFalso) else ModeloFalso(turno)
+
+        app.dependency_overrides[fabrica_de_cliente] = lambda: fabrica
+
+    yield fijar
+    app.dependency_overrides.clear()
