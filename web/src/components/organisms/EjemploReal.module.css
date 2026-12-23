@@ -1,0 +1,29 @@
+.ejemplo {
+  display: grid;
+  align-content: center;
+  gap: var(--espacio-4);
+}
+
+.nota {
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+}
+
+.consulta {
+  justify-self: start;
+  padding: var(--espacio-2) var(--espacio-3);
+  border: var(--trazo-fuerte) solid var(--color-consulta-tinta);
+  border-radius: var(--radio-m);
+  background: var(--color-consulta);
+  color: var(--color-consulta-tinta);
+}
+
+.ficha {
+  padding: var(--espacio-3) var(--espacio-4);
+  background: var(--color-hoja);
+}
+
+.rotulo {
+  font-family: var(--fuente-rotulo);
+  font-weight: var(--peso-medio);
+}

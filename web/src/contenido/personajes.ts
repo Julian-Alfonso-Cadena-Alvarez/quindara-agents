@@ -1,3 +1,5 @@
+import type { ResumenGrabacion } from '../api/grabacion.ts'
+
 /** Clientes de la demo. Mismos datos que `src/quindara/personajes.py`, la fuente de su identidad. */
 export interface Personaje {
   readonly clave: string
@@ -30,3 +32,8 @@ export const PERSONAJES: readonly Personaje[] = [
     situacion: '120 días de mora',
   },
 ]
+
+/** Una grabación nombra a su personaje por el nombre o por la clave de `personajes.py`. */
+export function esDe({ personaje }: ResumenGrabacion, { nombre, clave }: Personaje): boolean {
+  return personaje === nombre || personaje === clave
+}

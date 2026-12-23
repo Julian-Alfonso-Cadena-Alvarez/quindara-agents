@@ -18,6 +18,9 @@ export interface Turno {
   chat: EventoChat[]
 }
 
+/** Ancla de una pregunta en la página. */
+export const idPregunta = (numero: number) => `pregunta-${numero}`
+
 /** Agrupa los pasos de una fuente por turno, sin cambiar su orden. */
 export function agruparPorTurno(pasos: readonly Paso[]): Turno[] {
   const turnos: Turno[] = []

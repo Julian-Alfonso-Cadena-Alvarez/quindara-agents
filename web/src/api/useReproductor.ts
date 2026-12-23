@@ -52,6 +52,7 @@ export function useReproductor(
     esperaMaximaMs = OPCIONES_POR_DEFECTO.esperaMaximaMs,
     pausaEntreTurnosMs = OPCIONES_POR_DEFECTO.pausaEntreTurnosMs,
     escribir = OPCIONES_POR_DEFECTO.escribir,
+    preguntaInicial = OPCIONES_POR_DEFECTO.preguntaInicial,
   }: OpcionesUseReproductor = {},
 ): ResultadoReproductor {
   const [cargado, setCargado] = useState<Cargado | null>(null)
@@ -70,6 +71,7 @@ export function useReproductor(
           esperaMaximaMs,
           pausaEntreTurnosMs,
           escribir,
+          preguntaInicial,
         })
         setCargado({ id: idActual, grabacion, reproductor })
         if (autoInicio) reproductor.iniciar()
@@ -86,7 +88,7 @@ export function useReproductor(
       reproductor?.cancelar()
       setCargado(null)
     }
-  }, [id, autoInicio, velocidad, esperaMaximaMs, pausaEntreTurnosMs, escribir])
+  }, [id, autoInicio, velocidad, esperaMaximaMs, pausaEntreTurnosMs, escribir, preguntaInicial])
 
   const actual = cargado !== null && cargado.id === id ? cargado : null
   const reproductor = actual !== null && 'reproductor' in actual ? actual.reproductor : null

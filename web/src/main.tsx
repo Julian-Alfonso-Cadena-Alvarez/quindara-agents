@@ -3,10 +3,13 @@ import { createRoot } from 'react-dom/client'
 
 import './estilos/variables.css'
 import './estilos/base.css'
-import { Demo } from './pages/Demo.tsx'
+import { App } from './pages/App.tsx'
+
+// Cada página decide dónde empieza; el navegador no la mueve al volver atrás.
+window.history.scrollRestoration = 'manual'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Demo />
+    <App />
   </StrictMode>,
 )

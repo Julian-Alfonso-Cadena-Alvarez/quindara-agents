@@ -1,0 +1,17 @@
+.dato {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  padding-block: var(--espacio-1);
+  border-bottom: var(--trazo) solid var(--color-linea);
+}
+
+.nombre {
+  flex: none;
+  color: var(--color-tinta-suave);
+}
+
+.valor {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

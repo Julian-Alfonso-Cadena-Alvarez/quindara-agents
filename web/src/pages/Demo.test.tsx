@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import fixture from '../api/__fixtures__/prueba-dos-turnos.json'
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
+import { contexto } from '../pruebas/contexto.ts'
 import { flujoAbierto, sse } from '../pruebas/flujo.ts'
 
 const API = 'http://localhost:8000'
@@ -57,6 +58,7 @@ const enMovimiento = () =>
   document.querySelectorAll('[data-de], [class*="dibujar"], [class*="encender"]').length
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/demo')
   rutas = {
     '/recordings/index.json': () => Response.json([resumen]),
     [`/recordings/${fixture.id}.json`]: () => Response.json(grabacion),
@@ -150,6 +152,72 @@ describe('Demo grabada', () => {
     await userEvent.click(screen.getByRole('radio', { name: /Jorge Iván · 120 días de mora/ }))
     expect(await screen.findByText('Soy Jorge')).toBeInTheDocument()
     expect(screen.queryByText('Pregunta uno')).toBeNull()
+  })
+
+  describe('dirección', () => {
+    beforeEach(() => {
+      const otra = { ...resumen, id: 'otra', personaje: andres.nombre }
+      rutas['/recordings/index.json'] = () => Response.json([resumen, otra])
+      rutas['/recordings/otra.json'] = () => Response.json({ ...grabacion, ...otra })
+    })
+    const elegida = () => screen.findByRole('radio', { checked: true })
+
+    it('abre a la persona pedida y al elegir otra cambia sin agregar historial', async () => {
+      window.history.replaceState(null, '', '/demo?persona=2')
+      const pasos = window.history.length
+      await abrir()
+      expect(await elegida()).toHaveAccessibleName(new RegExp(andres.nombre))
+      await userEvent.click(screen.getByRole('radio', { name: new RegExp(mariana.nombre) }))
+      expect(window.location.search).toBe('?persona=1')
+      expect(window.history.length).toBe(pasos)
+      expect(await elegida()).toHaveAccessibleName(new RegExp(mariana.nombre))
+    })
+
+    it.each(['?persona=9', '?persona=abc', '?persona=-2', '?persona=', '?persona=3'])(
+      'con %s muestra a la persona por defecto, desde el comienzo',
+      async (busqueda) => {
+        window.history.replaceState(null, '', `/demo${busqueda}&pregunta=2`)
+        await abrir()
+        expect(await elegida()).toHaveAccessibleName(new RegExp(mariana.nombre))
+        expect(await screen.findByText(/^Paso [12] de 8$/)).toBeInTheDocument()
+      },
+    )
+
+    it('empieza en la pregunta pedida, con las anteriores completas; reiniciar va al comienzo', async () => {
+      window.history.replaceState(null, '', '/demo?persona=2&pregunta=2')
+      await abrir({ ancha: true })
+      expect(await screen.findByText(progreso(6))).toBeInTheDocument()
+      expect(screen.getByText('Respuesta uno')).toBeInTheDocument()
+      expect(enMovimiento()).toBe(0)
+      act(() => boton('Reiniciar').click())
+      expect(screen.getByText(progreso(1))).toBeInTheDocument()
+    })
+
+    it('una pregunta que no existe empieza por la primera', async () => {
+      window.history.replaceState(null, '', '/demo?persona=2&pregunta=40')
+      await abrir()
+      expect(await screen.findByText(progreso(1))).toBeInTheDocument()
+    })
+  })
+
+  describe('ficha', () => {
+    it('sin contexto no aparece', async () => {
+      await abrir()
+      await screen.findByText('Pregunta uno')
+      expect(document.querySelector('details')).toBeNull()
+    })
+
+    it('está plegada y al abrirla pausa la conversación', async () => {
+      rutas[`/recordings/${fixture.id}.json`] = () => Response.json({ ...grabacion, contexto })
+      await abrir()
+      await screen.findByText('Pregunta uno')
+      const ficha = document.querySelector('details')!
+      expect(ficha.open).toBe(false)
+      expect(boton('Pausar')).toBeInTheDocument()
+      await userEvent.click(screen.getByText(TEXTOS.ficha.abrir))
+      expect(ficha.open).toBe(true)
+      expect(await screen.findByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    })
   })
 
   it('no ofrece descargar el certificado', async () => {

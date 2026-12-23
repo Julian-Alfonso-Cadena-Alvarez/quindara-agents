@@ -14,6 +14,11 @@ export interface OpcionesReproductor {
   pausaEntreTurnosMs?: number
   /** `false`: cada texto aparece completo, pero dura lo mismo para que alcance a leerse. */
   escribir?: boolean
+  /**
+   * Pregunta con la que empieza la primera vez, desde 1: las anteriores aparecen completas. Si no
+   * existe, empieza desde el principio. Reiniciar siempre vuelve a la primera.
+   */
+  preguntaInicial?: number
   /** Tiempos de la escritura y tope de las esperas de un turno. */
   ritmo?: typeof RITMO
 }
@@ -23,6 +28,7 @@ export const OPCIONES_POR_DEFECTO: Required<OpcionesReproductor> = {
   esperaMaximaMs: RITMO.esperaMaximaMs,
   pausaEntreTurnosMs: RITMO.pausaEntreTurnosMs,
   escribir: true,
+  preguntaInicial: 1,
   ritmo: RITMO,
 }
 
@@ -97,13 +103,15 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
   readonly #oyentes = new Set<() => void>()
   readonly #escribir: boolean
   readonly #espera: Temporizador
+  /** Lo que ya está a la vista al empezar por primera vez. */
+  #previos: readonly Paso[]
   #estado: EstadoReproductor
   /** Mientras existe, no corre la espera. */
   #escritor: Escritor | undefined
   #signal: AbortSignal | undefined
 
   constructor(grabacion: Grabacion, opciones: OpcionesReproductor = {}) {
-    const { velocidad, esperaMaximaMs, pausaEntreTurnosMs, escribir, ritmo } = {
+    const { velocidad, esperaMaximaMs, pausaEntreTurnosMs, escribir, preguntaInicial, ritmo } = {
       ...OPCIONES_POR_DEFECTO,
       ...opciones,
     }
@@ -114,6 +122,8 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
       ritmo,
     )
     this.#escribir = escribir
+    const inicio = this.#programa.findIndex(({ paso }) => paso.turno === preguntaInicial - 1)
+    this.#previos = this.#programa.slice(0, Math.max(inicio, 0)).map(({ paso }) => paso)
     this.#espera = new Temporizador(exigirVelocidad(velocidad))
     this.#estado = {
       fase: 'inactivo',
@@ -148,7 +158,9 @@ export class Reproductor implements FuenteEventos<EstadoReproductor> {
       return
     }
     signal?.addEventListener('abort', this.cancelar)
-    this.#avanzar([])
+    const previos = this.#previos
+    this.#previos = []
+    this.#avanzar(previos)
   }
 
   /** Vuelve a empezar desde cero con la misma señal de cancelación. */

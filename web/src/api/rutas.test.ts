@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest'
+
+import { enlaceDemo, enteroDe, paginaDe } from './rutas.ts'
+
+describe('rutas', () => {
+  it.each([
+    ['/', 'inicio'],
+    ['/demo', 'demo'],
+    ['/demo/', 'demo'],
+    ['/Demo', null],
+    ['/demo/otra', null],
+    ['/recordings/a.json', null],
+  ])('%s es %s', (ruta, pagina) => expect(paginaDe(ruta)).toBe(pagina))
+
+  it('arma el enlace a una persona y a una pregunta', () => {
+    expect(enlaceDemo(2)).toBe('/demo?persona=2')
+    expect(enlaceDemo(2, 4)).toBe('/demo?persona=2&pregunta=4')
+  })
+
+  it('solo acepta enteros positivos', () => {
+    const leer = (valor: string) => enteroDe(new URLSearchParams({ n: valor }), 'n')
+    expect(leer('12')).toBe(12)
+    for (const malo of ['', '0', '-1', '1.5', '1e3', ' 1', 'x']) expect(leer(malo)).toBeNull()
+    expect(enteroDe(new URLSearchParams(), 'n')).toBeNull()
+  })
+})

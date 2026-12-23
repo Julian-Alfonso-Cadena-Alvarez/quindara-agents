@@ -1,0 +1,20 @@
+.parrafo {
+  max-width: var(--largo-linea);
+}
+
+.subtitulo {
+  font-size: var(--texto-l);
+}
+
+.pasos {
+  display: grid;
+  gap: var(--espacio-2);
+  max-width: var(--largo-linea);
+  padding-left: var(--espacio-5);
+  list-style: decimal;
+}
+
+.enlaces {
+  display: grid;
+  gap: var(--espacio-2);
+}

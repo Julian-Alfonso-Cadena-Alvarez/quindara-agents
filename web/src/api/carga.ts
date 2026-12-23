@@ -7,11 +7,13 @@ import {
   validarIndice,
 } from './validacion.ts'
 
+/** Dirección pública de un archivo de `recordings/`. */
+export const urlArchivo = (archivo: string) => `${import.meta.env.BASE_URL}recordings/${archivo}`
+
 async function pedirJson(archivo: string, signal?: AbortSignal): Promise<unknown> {
-  const url = `${import.meta.env.BASE_URL}recordings/${archivo}`
   let respuesta: Response
   try {
-    respuesta = await fetch(url, { signal })
+    respuesta = await fetch(urlArchivo(archivo), { signal })
   } catch (causa) {
     // Una cancelación no es un fallo: se propaga tal cual.
     signal?.throwIfAborted()

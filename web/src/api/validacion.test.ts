@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import indicePublicado from '../../public/recordings/index.json'
+import alDia from '../../public/recordings/estado-cuenta-al-dia.json'
+import mora120 from '../../public/recordings/estado-cuenta-mora-120.json'
+import mora45 from '../../public/recordings/estado-cuenta-mora-45.json'
+import { contexto } from '../pruebas/contexto.ts'
 import fixture from './__fixtures__/prueba-dos-turnos.json'
 import { ErrorGrabacion, validarEvento, validarGrabacion, validarIndice } from './validacion.ts'
 
@@ -60,6 +64,55 @@ describe('validarGrabacion', () => {
     const [primero, segundo] = fixture.turnos[0].eventos
     const turnos = [{ mensaje_usuario: 'x', eventos: [segundo, primero] }]
     expect(() => validarGrabacion({ ...fixture, turnos })).toThrow('turnos[0].eventos[1].t_ms')
+  })
+})
+
+describe('contexto', () => {
+  const con = (cambio: unknown) => ({ ...fixture, contexto: cambio })
+  const [credito] = contexto.creditos
+  const conCredito = (cambio: object) =>
+    con({ ...contexto, creditos: [{ ...credito, ...cambio }] })
+
+  it('puede faltar o ser null', () => {
+    expect(validarGrabacion(fixture).contexto).toBeUndefined()
+    expect(validarGrabacion(con(null)).contexto).toBeUndefined()
+  })
+
+  it('acepta una ficha completa y las publicadas sin alterarlas', () => {
+    expect(validarGrabacion(con(contexto)).contexto).toEqual(contexto)
+    for (const publicada of [alDia, mora45, mora120]) {
+      expect(validarGrabacion(publicada)).toEqual(publicada)
+    }
+  })
+
+  it.each([
+    ['un texto', con('x'), 'contexto'],
+    ['sin créditos', con({ ...contexto, creditos: [] }), 'contexto.creditos'],
+    ['un saldo numérico', con({ ...contexto, saldo_total: 5 }), 'contexto.saldo_total'],
+    ['mora negativa', con({ ...contexto, dias_mora: -1 }), 'contexto.dias_mora'],
+    ['un día con hora', con({ ...contexto, fecha_datos: '2026-12-23T00:00' }), 'contexto.fecha_datos'],
+    ['un día imposible', con({ ...contexto, fecha_datos: '2026-02-31' }), 'contexto.fecha_datos'],
+    ['otro estado', conCredito({ estado: 'otro' }), 'contexto.creditos[0].estado'],
+    ['cuotas con decimales', conCredito({ cuotas_pagadas: 1.5 }), 'contexto.creditos[0].cuotas_pagadas'],
+    ['vencida_desde ausente', conCredito({ vencida_desde: undefined }), 'contexto.creditos[0].vencida_desde'],
+    [
+      'una próxima cuota incompleta',
+      conCredito({ proxima_cuota: { numero: 1, vence: '2027-01-02' } }),
+      'contexto.creditos[0].proxima_cuota.valor',
+    ],
+    [
+      'cuatro pagos',
+      con({ ...contexto, ultimos_pagos: Array(4).fill(contexto.ultimos_pagos[0]) }),
+      'contexto.ultimos_pagos',
+    ],
+    [
+      'un pago sin canal',
+      con({ ...contexto, ultimos_pagos: [{ ...contexto.ultimos_pagos[0], canal: '' }] }),
+      'contexto.ultimos_pagos[0].canal',
+    ],
+  ])('rechaza %s y nombra el campo', (_caso, valor, ruta) => {
+    expect(() => validarGrabacion(valor)).toThrow(ErrorGrabacion)
+    expect(() => validarGrabacion(valor)).toThrow(`"${ruta}"`)
   })
 })
 

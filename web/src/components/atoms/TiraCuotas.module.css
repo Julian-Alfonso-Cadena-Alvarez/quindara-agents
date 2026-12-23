@@ -1,0 +1,25 @@
+.tira {
+  display: flex;
+  gap: var(--trazo-fuerte);
+  height: var(--alto-cuota);
+}
+
+.pagada,
+.vencida,
+.porVencer {
+  flex: 1 1 0;
+  border: var(--trazo) solid var(--color-acento);
+}
+
+.pagada {
+  background: var(--color-acento);
+}
+
+.vencida {
+  border-color: var(--color-vencida);
+  background: var(--color-vencida);
+}
+
+.porVencer {
+  border-color: var(--color-borde-control);
+}

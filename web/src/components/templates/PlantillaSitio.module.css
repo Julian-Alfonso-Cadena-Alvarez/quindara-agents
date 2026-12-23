@@ -1,0 +1,38 @@
+.pagina {
+  display: grid;
+  gap: var(--espacio-3);
+  max-width: var(--ancho-pagina);
+  margin: 0 auto;
+  padding: var(--espacio-2) var(--espacio-4) var(--espacio-4);
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+}
+
+.marca {
+  font-family: var(--fuente-rotulo);
+  font-size: var(--texto-l);
+  font-weight: var(--peso-medio);
+}
+
+.identidad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--espacio-4);
+}
+
+.aclaracion {
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+}
+
+@media (min-width: 48rem) {
+  .pagina {
+    padding: var(--espacio-2) var(--espacio-5) var(--espacio-5);
+  }
+}

@@ -2,7 +2,9 @@ import { lazy, Suspense, useState } from 'react'
 
 import type { MotivoSinCupo } from '../api/eventos.ts'
 import type { ResumenGrabacion } from '../api/grabacion.ts'
+import { enlaceDemo, enteroDe, reemplazar, useRuta } from '../api/rutas.ts'
 import { useIndice, type EstadoIndice } from '../api/useIndice.ts'
+import { usePagina } from '../api/usePagina.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
 import { Esperando } from '../components/atoms/Esperando.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
@@ -12,7 +14,7 @@ import { Cabecera } from '../components/organisms/Cabecera.tsx'
 import { GrupoOpciones } from '../components/organisms/GrupoOpciones.tsx'
 import { HojaMensaje } from '../components/templates/HojaMensaje.tsx'
 import { PlantillaDemo } from '../components/templates/PlantillaDemo.tsx'
-import { PERSONAJES, type Personaje } from '../contenido/personajes.ts'
+import { esDe, PERSONAJES, type Personaje } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
 import { DemoGrabada } from './DemoGrabada.tsx'
 
@@ -21,15 +23,18 @@ const DemoEnVivo = import.meta.env.VITE_API_URL ? lazy(() => import('./DemoEnViv
 
 type Modo = 'grabada' | 'en_vivo'
 
-/** Una grabación nombra a su personaje por el nombre o por la clave de `personajes.py`. */
-function grabacionesDe(indice: EstadoIndice, { nombre, clave }: Personaje): ResumenGrabacion[] {
+function grabacionesDe(indice: EstadoIndice, personaje: Personaje): ResumenGrabacion[] {
   if (indice.carga !== 'lista') return []
-  return indice.grabaciones.filter(({ personaje }) => personaje === nombre || personaje === clave)
+  return indice.grabaciones.filter((resumen) => esDe(resumen, personaje))
 }
 
+/** La persona y la pregunta vienen en la dirección: `/demo?persona=2&pregunta=4`. */
 export function Demo() {
+  usePagina(TEXTOS.tituloDemo)
+  const { parametros } = useRuta()
+  const pedida = enteroDe(parametros, 'persona')
+  const elegido = PERSONAJES.find((p) => p.personaId === pedida) ?? PERSONAJES[0]
   const { indice, reintentar } = useIndice()
-  const [elegido, setElegido] = useState(PERSONAJES[0])
   const [modo, setModo] = useState<Modo>('grabada')
   const [sinCupo, setSinCupo] = useState<MotivoSinCupo | null>(null)
 
@@ -39,6 +44,8 @@ export function Demo() {
     ? PERSONAJES
     : PERSONAJES.filter((p) => grabacionesDe(indice, p).length > 0)
   const personaje = personajes.includes(elegido) ? elegido : (personajes[0] ?? null)
+  // Si se muestra a otra persona, la pregunta pedida no es de su conversación.
+  const pregunta = personaje?.personaId === pedida ? enteroDe(parametros, 'pregunta') : null
   const resumen = (p: Personaje) => TEXTOS.personajes.resumen(p.nombreCorto, p.situacion)
 
   return (
@@ -55,7 +62,7 @@ export function Demo() {
                 completo: `(${p.nombre})`,
               }))}
               elegida={personaje.personaId}
-              onElegir={(id) => setElegido(PERSONAJES.find((p) => p.personaId === id) ?? elegido)}
+              onElegir={(id) => reemplazar(enlaceDemo(id))}
             />
           )}
           {personajes.length === 1 && (
@@ -99,9 +106,10 @@ export function Demo() {
         </Suspense>
       ) : (
         <ContenidoGrabado
-          key={personaje?.personaId}
+          key={`${personaje?.personaId} ${pregunta}`}
           indice={indice}
           personaje={personaje}
+          pregunta={pregunta ?? undefined}
           onReintentar={reintentar}
         />
       )}
@@ -121,10 +129,12 @@ interface PropsContenido {
   indice: EstadoIndice
   /** `null` si ningún personaje tiene grabación. */
   personaje: Personaje | null
+  /** Con la que empieza la conversación. */
+  pregunta?: number
   onReintentar: () => void
 }
 
-function ContenidoGrabado({ indice, personaje, onReintentar }: PropsContenido) {
+function ContenidoGrabado({ indice, personaje, pregunta, onReintentar }: PropsContenido) {
   if (indice.carga === 'cargando') return <Cargando />
   if (indice.carga === 'error') {
     return (
@@ -142,6 +152,11 @@ function ContenidoGrabado({ indice, personaje, onReintentar }: PropsContenido) {
   if (personaje === null) {
     return <EstadoVacio titulo={TEXTOS.grabacion.vaciaTitulo}>{TEXTOS.grabacion.vacia}</EstadoVacio>
   }
-  const grabaciones = grabacionesDe(indice, personaje)
-  return <DemoGrabada grabaciones={grabaciones} usuario={personaje.nombreCorto} />
+  return (
+    <DemoGrabada
+      grabaciones={grabacionesDe(indice, personaje)}
+      personaje={personaje}
+      pregunta={pregunta}
+    />
+  )
 }

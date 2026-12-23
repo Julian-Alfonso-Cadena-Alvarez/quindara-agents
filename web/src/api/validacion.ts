@@ -1,6 +1,9 @@
 import { MOTIVOS_SIN_CUPO, type EventoAgente } from './eventos.ts'
 import {
   CANALES,
+  ESTADOS_CREDITO,
+  type Contexto,
+  type CreditoContexto,
   type EventoGrabado,
   type Grabacion,
   type ResumenGrabacion,
@@ -57,6 +60,12 @@ function entero(valor: unknown, ruta: string): number {
   return valor
 }
 
+function cantidad(valor: unknown, ruta: string): number {
+  const numero = entero(valor, ruta)
+  if (numero < 0) fallar(ruta, 'un número entero que no sea negativo')
+  return numero
+}
+
 function unoDe<const T extends string | number>(
   valor: unknown,
   opciones: readonly T[],
@@ -88,6 +97,17 @@ function fechaConZona(valor: unknown, ruta: string): string {
     fallar(ruta, 'una fecha ISO 8601 con zona horaria')
   }
   return valor
+}
+
+const DIA = /^\d{4}-\d{2}-\d{2}$/
+
+/** Un día sin hora. Rechaza los que no existen, como el 31 de febrero. */
+function dia(valor: unknown, ruta: string): string {
+  if (typeof valor === 'string' && DIA.test(valor)) {
+    const fecha = new Date(`${valor}T00:00:00Z`)
+    if (!Number.isNaN(fecha.getTime()) && fecha.toISOString().startsWith(valor)) return valor
+  }
+  return fallar(ruta, 'una fecha AAAA-MM-DD')
 }
 
 /** Valida un evento suelto. Sirve igual para una grabación y para un mensaje SSE. */
@@ -153,6 +173,61 @@ function validarTurno(valor: unknown, ruta: string): TurnoGrabado {
   return { mensaje_usuario: texto(turno.mensaje_usuario, `${ruta}.mensaje_usuario`), eventos }
 }
 
+function validarCredito(valor: unknown, ruta: string): CreditoContexto {
+  const c = objeto(valor, ruta)
+  const proxima =
+    c.proxima_cuota === null ? null : objeto(c.proxima_cuota, `${ruta}.proxima_cuota`)
+  return {
+    credito_id: entero(c.credito_id, `${ruta}.credito_id`),
+    producto: texto(c.producto, `${ruta}.producto`),
+    estado: unoDe(c.estado, ESTADOS_CREDITO, `${ruta}.estado`),
+    monto: texto(c.monto, `${ruta}.monto`),
+    tasa: texto(c.tasa, `${ruta}.tasa`),
+    plazo_meses: cantidad(c.plazo_meses, `${ruta}.plazo_meses`),
+    cuotas_pagadas: cantidad(c.cuotas_pagadas, `${ruta}.cuotas_pagadas`),
+    cuotas_vencidas: cantidad(c.cuotas_vencidas, `${ruta}.cuotas_vencidas`),
+    cuotas_por_vencer: cantidad(c.cuotas_por_vencer, `${ruta}.cuotas_por_vencer`),
+    saldo: texto(c.saldo, `${ruta}.saldo`),
+    valor_vencido: texto(c.valor_vencido, `${ruta}.valor_vencido`),
+    vencida_desde: c.vencida_desde === null ? null : dia(c.vencida_desde, `${ruta}.vencida_desde`),
+    dias_mora: cantidad(c.dias_mora, `${ruta}.dias_mora`),
+    proxima_cuota: proxima && {
+      numero: cantidad(proxima.numero, `${ruta}.proxima_cuota.numero`),
+      vence: dia(proxima.vence, `${ruta}.proxima_cuota.vence`),
+      valor: texto(proxima.valor, `${ruta}.proxima_cuota.valor`),
+    },
+  }
+}
+
+const PAGOS_MAXIMOS = 3
+
+function validarContexto(valor: unknown): Contexto {
+  const c = objeto(valor, 'contexto')
+  const pagos = lista(c.ultimos_pagos, 'contexto.ultimos_pagos')
+  if (pagos.length > PAGOS_MAXIMOS) {
+    fallar('contexto.ultimos_pagos', `una lista de máximo ${PAGOS_MAXIMOS} elementos`)
+  }
+  return {
+    fecha_datos: dia(c.fecha_datos, 'contexto.fecha_datos'),
+    saldo_total: texto(c.saldo_total, 'contexto.saldo_total'),
+    valor_vencido_total: texto(c.valor_vencido_total, 'contexto.valor_vencido_total'),
+    dias_mora: cantidad(c.dias_mora, 'contexto.dias_mora'),
+    creditos: listaConElementos(c.creditos, 'contexto.creditos').map((credito, i) =>
+      validarCredito(credito, `contexto.creditos[${i}]`),
+    ),
+    ultimos_pagos: pagos.map((crudo, i) => {
+      const ruta = `contexto.ultimos_pagos[${i}]`
+      const pago = objeto(crudo, ruta)
+      return {
+        credito_id: entero(pago.credito_id, `${ruta}.credito_id`),
+        fecha: dia(pago.fecha, `${ruta}.fecha`),
+        valor: texto(pago.valor, `${ruta}.valor`),
+        canal: texto(pago.canal, `${ruta}.canal`),
+      }
+    }),
+  }
+}
+
 function validarResumen(o: Objeto, prefijo: string): ResumenGrabacion {
   return {
     id: validarId(o.id, `${prefijo}id`),
@@ -171,6 +246,8 @@ export function validarGrabacion(valor: unknown): Grabacion {
     canal: unoDe(g.canal, CANALES, 'canal'),
     persona_id: entero(g.persona_id, 'persona_id'),
     modelo: texto(g.modelo, 'modelo'),
+    // Opcional: una grabación sin ficha se reproduce igual.
+    contexto: g.contexto == null ? undefined : validarContexto(g.contexto),
     turnos: listaConElementos(g.turnos, 'turnos').map((t, i) => validarTurno(t, `turnos[${i}]`)),
   }
 }

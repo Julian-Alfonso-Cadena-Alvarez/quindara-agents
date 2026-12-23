@@ -1,0 +1,20 @@
+.lista {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+.nombre {
+  font-weight: var(--peso-medio);
+}
+
+.texto {
+  max-width: var(--largo-linea);
+}
+
+@media (min-width: 48rem) {
+  .dato {
+    display: grid;
+    grid-template-columns: var(--ancho-rotulo) minmax(0, 1fr);
+    gap: var(--espacio-5);
+  }
+}
