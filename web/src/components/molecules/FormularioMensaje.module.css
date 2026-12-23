@@ -1,0 +1,25 @@
+.formulario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--espacio-2);
+}
+
+.campo {
+  display: grid;
+  flex: 1 1 var(--ancho-campo);
+  gap: var(--espacio-1);
+  min-width: 0;
+  font-weight: var(--peso-medio);
+}
+
+.texto {
+  width: 100%;
+  max-height: var(--alto-texto-maximo);
+  padding: var(--espacio-2) var(--espacio-3);
+  border: var(--trazo) solid var(--color-borde-control);
+  border-radius: var(--radio-s);
+  background: var(--color-hoja);
+  font-weight: var(--peso-normal);
+  resize: vertical;
+}

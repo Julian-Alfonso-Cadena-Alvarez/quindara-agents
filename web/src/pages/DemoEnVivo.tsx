@@ -1,0 +1,123 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+import { creditoDelCertificado, descargarCertificado } from '../api/certificado.ts'
+import { ErrorEnVivo } from '../api/clienteEnVivo.ts'
+import type { MotivoSinCupo } from '../api/eventos.ts'
+import type { Fase } from '../api/fuente.ts'
+import { agruparPorTurno, type Turno } from '../api/turnos.ts'
+import { useConversacionEnVivo } from '../api/useConversacionEnVivo.ts'
+import { Boton } from '../components/atoms/Boton.tsx'
+import { Aviso } from '../components/molecules/Aviso.tsx'
+import { FormularioMensaje } from '../components/molecules/FormularioMensaje.tsx'
+import { Conversacion } from '../components/organisms/Conversacion.tsx'
+import type { Personaje } from '../contenido/personajes.ts'
+import { TEXTOS } from '../contenido/textos.ts'
+
+interface Props {
+  apiUrl: string
+  personaje: Personaje
+  onSinCupo: (motivo: MotivoSinCupo) => void
+}
+
+const textos = TEXTOS.enVivo
+
+function anuncio(fase: Fase, turno: Turno | undefined): string {
+  if (fase === 'en_curso') return TEXTOS.anuncios.esperando
+  const respuesta = turno?.chat.findLast((e) => e.evento === 'respuesta')
+  return fase === 'terminado' && respuesta ? TEXTOS.anuncios.respondio(respuesta.datos.texto) : ''
+}
+
+/** Chat con la API local. La página lo monta de nuevo por cada personaje. */
+export default function DemoEnVivo({ apiUrl, personaje, onSinCupo }: Props) {
+  const { estado, cliente } = useConversacionEnVivo(apiUrl, personaje.personaId)
+  const turnos = useMemo(() => agruparPorTurno(estado.pasos), [estado.pasos])
+  const ultimo = turnos.at(-1)
+  const { fase, error, sessionId } = estado
+
+  const motivo = ultimo?.chat.find((e) => e.evento === 'sin_cupo')?.datos.motivo
+  useEffect(() => {
+    if (motivo !== undefined) onSinCupo(motivo)
+  }, [motivo, onSinCupo])
+
+  return (
+    <Conversacion
+      titulo={textos.titulo(personaje.nombreCorto)}
+      usuario={personaje.nombreCorto}
+      turnos={turnos}
+      enCurso={fase === 'en_curso'}
+      corrida={sessionId}
+      anuncio={anuncio(fase, ultimo)}
+      datos={
+        turnos.length > 0 && (
+          <div>
+            <Boton onClick={cliente.reiniciar}>{textos.nueva}</Boton>
+          </div>
+        )
+      }
+      inicio={textos.inicio}
+      aviso={
+        error ? (
+          <Aviso
+            urgente
+            titulo={
+              error instanceof ErrorEnVivo && error.causa === 'api_apagada'
+                ? textos.apagadaTitulo
+                : textos.errorTitulo
+            }
+          >
+            {error.message}
+          </Aviso>
+        ) : (
+          fase === 'cancelado' && turnos.length > 0 && <p role="status">{textos.cancelado}</p>
+        )
+      }
+      extra={(herramienta) => {
+        const creditoId = creditoDelCertificado(herramienta)
+        return creditoId === null ? null : (
+          <DescargaCertificado apiUrl={apiUrl} creditoId={creditoId} sessionId={sessionId} />
+        )
+      }}
+      pie={
+        <FormularioMensaje
+          esperando={fase === 'en_curso'}
+          onEnviar={(mensaje) => void cliente.enviar(mensaje)}
+          onDetener={cliente.cancelar}
+        />
+      }
+    />
+  )
+}
+
+interface PropsDescarga {
+  apiUrl: string
+  creditoId: number
+  sessionId: string
+}
+
+function DescargaCertificado({ apiUrl, creditoId, sessionId }: PropsDescarga) {
+  const [activa, setActiva] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const control = useRef<AbortController | null>(null)
+  useEffect(() => () => control.current?.abort(), [])
+
+  const descargar = async () => {
+    const { signal } = (control.current = new AbortController())
+    setActiva(true)
+    setError(null)
+    try {
+      await descargarCertificado(apiUrl, creditoId, sessionId, signal)
+    } catch (causa) {
+      if (!signal.aborted) setError(causa instanceof Error ? causa.message : String(causa))
+    }
+    if (!signal.aborted) setActiva(false)
+  }
+
+  return (
+    <>
+      <Boton onClick={() => void descargar()} inactivo={activa}>
+        {activa ? textos.descargando : textos.descargar}
+      </Boton>
+      {error && <p role="alert">{error}</p>}
+    </>
+  )
+}

@@ -1,0 +1,275 @@
+"""Graba conversaciones de la demo con el modelo configurado (formato: docs/formato-grabaciones.md).
+
+Uso: `uv run python scripts/record.py [id ...] [--salida CARPETA] [--pausa SEGUNDOS]`
+
+Los guiones están en `scripts/guiones.json`; sin ids se graba solo el primero. Usa la app real y la
+base local (`make up seed`). Cada grabación se guarda solo si todos sus turnos cumplen el guion y
+todas sus cifras existen en los datos del cliente; si no, muestra el motivo y no la escribe.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import os
+import re
+import sys
+from collections.abc import Sequence
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any, Literal
+
+import psycopg
+from pydantic import AwareDatetime, BaseModel, TypeAdapter
+
+RAIZ = Path(__file__).resolve().parents[1]
+if __package__ in (None, ""):
+    # Ejecutado como script: la raíz y `data/` van al path para importar `evals` y `generator`.
+    sys.path[:0] = [str(RAIZ), str(RAIZ / "data")]
+
+from evals.casos import (  # noqa: E402
+    CANAL,
+    Caso,
+    Identificador,
+    Texto,
+    TurnoFallido,
+    correr_caso,
+)
+from evals.cifras import cifras_del_cliente  # noqa: E402
+from evals.conversacion import Conversador  # noqa: E402
+from evals.entorno import PAUSA_S, avisos_de_datos, preparar_consola  # noqa: E402
+from quindara.api.app import app  # noqa: E402
+from quindara.config import (  # noqa: E402
+    ZONA,
+    ConfigLLM,
+    ErrorConfiguracion,
+    cargar_config_llm,
+    fecha_referencia_desde_entorno,
+)
+from quindara.db.migrate import obtener_database_url  # noqa: E402
+from quindara.personajes import PERSONAJES  # noqa: E402
+from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres  # noqa: E402
+
+GUIONES = RAIZ / "scripts" / "guiones.json"
+WEB = RAIZ / "web"
+PUBLICAS = WEB / "public" / "recordings"
+
+# Además de la clave configurada: formas conocidas de una credencial.
+_CREDENCIAL = re.compile(r"AIza[\w-]{20,}|\bsk-[\w-]{16,}|\bBearer\s+\S{16,}")
+
+
+class GrabacionRechazada(Exception):
+    """La grabación no se puede guardar. El mensaje dice por qué."""
+
+
+# --- Formato ---
+
+
+class Guion(Caso):
+    titulo: Texto
+
+
+class EventoGrabado(BaseModel):
+    t_ms: int
+    evento: str
+    datos: dict[str, Any]
+
+
+class TurnoGrabado(BaseModel):
+    mensaje_usuario: str
+    eventos: list[EventoGrabado]
+
+
+class EntradaIndice(BaseModel):
+    id: Identificador
+    titulo: Texto
+    personaje: Texto
+    fecha_grabacion: AwareDatetime
+
+
+class Grabacion(BaseModel):
+    version: Literal[1] = 1
+    id: Identificador
+    titulo: Texto
+    canal: Literal["clientes", "interno"]
+    persona_id: int
+    personaje: Texto
+    fecha_grabacion: AwareDatetime
+    modelo: Texto
+    turnos: list[TurnoGrabado]
+
+
+_GUIONES = TypeAdapter(list[Guion])
+_INDICE = TypeAdapter(list[EntradaIndice])
+
+
+def leer_guiones(ruta: Path = GUIONES) -> list[Guion]:
+    guiones = _GUIONES.validate_json(ruta.read_bytes())
+    if len({g.id for g in guiones}) != len(guiones):
+        raise ValueError(f"{ruta.name}: hay ids repetidos")
+    return guiones
+
+
+# --- Grabar ---
+
+
+async def grabar(
+    guion: Guion,
+    conversador: Conversador,
+    repositorio: RepositorioCuenta,
+    hoy: date,
+    config: ConfigLLM,
+) -> Grabacion:
+    """Corre el guion y devuelve la grabación, o `GrabacionRechazada` si algún turno no cumple."""
+    cliente = cifras_del_cliente(repositorio, guion.persona_id, hoy)
+    fecha = datetime.now(ZONA).replace(microsecond=0)
+    try:
+        session_id, turnos = await correr_caso(guion, conversador, cliente)
+    except TurnoFallido as fallo:
+        raise GrabacionRechazada(str(fallo)) from None
+    grabacion = Grabacion(
+        id=guion.id,
+        titulo=guion.titulo,
+        canal=CANAL,
+        persona_id=guion.persona_id,
+        personaje=next(
+            p.nombre for p in PERSONAJES if (p.canal, p.persona_id) == (CANAL, guion.persona_id)
+        ),
+        fecha_grabacion=fecha,
+        modelo="modelo-falso" if config.proveedor == "falso" else config.modelo,
+        turnos=[
+            TurnoGrabado(
+                mensaje_usuario=esperado.mensaje,
+                eventos=[
+                    EventoGrabado(t_ms=e.t_ms, evento=e.evento, datos=e.datos) for e in eventos
+                ],
+            )
+            for esperado, eventos in zip(guion.turnos, turnos, strict=True)
+        ],
+    )
+    contenido = _a_json(grabacion)
+    if (
+        session_id in contenido.lower()
+        or (config.api_key and config.api_key in contenido)
+        or _CREDENCIAL.search(contenido)
+    ):
+        raise GrabacionRechazada("la conversación contiene el session_id o una credencial")
+    return grabacion
+
+
+# --- Guardar ---
+
+
+def exigir_destino(salida: Path, config: ConfigLLM) -> None:
+    """El modelo falso no puede escribir dentro de `web/`, donde se publicaría."""
+    if config.proveedor == "falso" and salida.resolve().is_relative_to(WEB.resolve()):
+        raise GrabacionRechazada(
+            "LLM_PROVIDER=falso no puede grabar dentro de web/: usa --salida con otra carpeta"
+        )
+
+
+def leer_indice(salida: Path) -> list[EntradaIndice]:
+    """Índice actual sin las entradas cuyo archivo no existe; vacío si aún no hay índice."""
+    ruta = salida / "index.json"
+    if not ruta.exists():
+        return []
+    try:
+        entradas = _INDICE.validate_json(ruta.read_bytes())
+    except ValueError:
+        raise GrabacionRechazada(f"{ruta} no es un índice válido; corrígelo o bórralo") from None
+    return [e for e in entradas if (salida / f"{e.id}.json").is_file()]
+
+
+def guardar(grabacion: Grabacion, salida: Path, config: ConfigLLM, orden: Sequence[str]) -> Path:
+    """Escribe la grabación y después el índice, cada uno de forma atómica.
+
+    En ese orden, si algo falla en medio, el índice nunca nombra un archivo que no existe. Las
+    entradas quedan como en `orden` (el de los guiones) y las que no estén ahí, al final.
+    """
+    exigir_destino(salida, config)
+    entradas = [e for e in leer_indice(salida) if e.id != grabacion.id]
+    entradas.append(EntradaIndice.model_validate(grabacion.model_dump()))
+    posicion = {id_: i for i, id_ in enumerate(orden)}
+    entradas.sort(key=lambda e: posicion.get(e.id, len(posicion)))
+
+    salida.mkdir(parents=True, exist_ok=True)
+    ruta = salida / f"{grabacion.id}.json"
+    _escribir(ruta, _a_json(grabacion))
+    _escribir(salida / "index.json", _INDICE.dump_json(entradas, indent=2).decode())
+    return ruta
+
+
+def _a_json(grabacion: Grabacion) -> str:
+    return grabacion.model_dump_json(indent=2)
+
+
+def _escribir(ruta: Path, contenido: str) -> None:
+    temporal = ruta.with_name(f".{ruta.name}.tmp")
+    try:
+        temporal.write_text(contenido + "\n", encoding="utf-8", newline="\n")
+        os.replace(temporal, ruta)
+    finally:
+        temporal.unlink(missing_ok=True)
+
+
+# --- Línea de comandos ---
+
+
+async def _grabar_todos(
+    elegidos: Sequence[Guion], salida: Path, pausa: float, config: ConfigLLM, orden: Sequence[str]
+) -> None:
+    conninfo, fecha = obtener_database_url(), fecha_referencia_desde_entorno()
+    for aviso in avisos_de_datos(conninfo, fecha):
+        print(f"AVISO: {aviso}", file=sys.stderr)
+    repositorio = RepositorioCuentaPostgres(conninfo)
+    conversador = Conversador(app, pausa)
+    for guion in elegidos:
+        print(f"Grabando {guion.id} ({len(guion.turnos)} turnos)...", flush=True)
+        try:
+            grabacion = await grabar(guion, conversador, repositorio, fecha, config)
+        except GrabacionRechazada as error:
+            raise GrabacionRechazada(f"No se guardó {guion.id}:\n{error}") from None
+        print(f"Guardada en {guardar(grabacion, salida, config, orden)}")
+        for turno in grabacion.turnos:
+            print(f"  > {turno.mensaje_usuario}")
+            print(f"  < {turno.eventos[-1].datos.get('texto', '')}")
+
+
+def main(argumentos: Sequence[str] | None = None) -> int:
+    preparar_consola()
+    guiones = leer_guiones()
+    orden = [g.id for g in guiones]
+    parser = argparse.ArgumentParser(description="Graba conversaciones de la demo.")
+    parser.add_argument(
+        "ids", nargs="*", help=f"guiones a grabar; sin ids, solo el primero: {', '.join(orden)}"
+    )
+    parser.add_argument("--salida", type=Path, default=PUBLICAS, help="carpeta (%(default)s)")
+    parser.add_argument(
+        "--pausa", type=float, default=PAUSA_S, help="segundos entre turnos (%(default)s)"
+    )
+    args = parser.parse_args(argumentos)
+    desconocidos = set(args.ids) - set(orden)
+    if desconocidos:
+        parser.error(f"guiones desconocidos: {', '.join(sorted(desconocidos))}")
+    elegidos = [g for g in guiones if g.id in args.ids] or guiones[:1]
+    try:
+        config = cargar_config_llm()
+        # Antes de llamar al modelo, para no gastar cupo en algo que no se podrá guardar.
+        exigir_destino(args.salida, config)
+        leer_indice(args.salida)
+        asyncio.run(_grabar_todos(elegidos, args.salida, args.pausa, config, orden))
+        return 0
+    except GrabacionRechazada as error:
+        print(error, file=sys.stderr)
+        return 1
+    except psycopg.Error as error:
+        print(f"No se pudo usar la base ({type(error).__name__}): `make up seed`", file=sys.stderr)
+    except (ErrorConfiguracion, LookupError, RuntimeError) as error:
+        print(error, file=sys.stderr)
+    except KeyboardInterrupt:
+        print("Interrumpido: no se guardó la grabación en curso", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

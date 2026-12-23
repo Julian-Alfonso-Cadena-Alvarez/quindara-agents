@@ -1,0 +1,187 @@
+import { MOTIVOS_SIN_CUPO, type EventoAgente } from './eventos.ts'
+import {
+  CANALES,
+  type EventoGrabado,
+  type Grabacion,
+  type ResumenGrabacion,
+  type TurnoGrabado,
+} from './grabacion.ts'
+
+/** Una grabación no se pudo cargar o no cumple el formato. El mensaje se puede mostrar. */
+export class ErrorGrabacion extends Error {
+  override name: string = 'ErrorGrabacion'
+}
+
+/** El archivo no se pudo descargar: reintentar puede servir. */
+export class ErrorDescarga extends ErrorGrabacion {
+  override name = 'ErrorDescarga'
+}
+
+type Objeto = Record<string, unknown>
+
+function fallar(ruta: string, esperado: string): never {
+  throw new ErrorGrabacion(`Grabación inválida: "${ruta}" debe ser ${esperado}.`)
+}
+
+function objeto(valor: unknown, ruta: string): Objeto {
+  if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) {
+    fallar(ruta, 'un objeto')
+  }
+  return valor as Objeto
+}
+
+function lista(valor: unknown, ruta: string): unknown[] {
+  if (!Array.isArray(valor)) fallar(ruta, 'una lista')
+  return valor
+}
+
+function listaConElementos(valor: unknown, ruta: string): unknown[] {
+  const elementos = lista(valor, ruta)
+  if (elementos.length === 0) fallar(ruta, 'una lista con al menos un elemento')
+  return elementos
+}
+
+function texto(valor: unknown, ruta: string): string {
+  if (typeof valor !== 'string' || valor.trim() === '') fallar(ruta, 'un texto no vacío')
+  return valor
+}
+
+/** Acepta el texto vacío: por ejemplo, el resumen de una herramienta sin resultados. */
+function textoOVacio(valor: unknown, ruta: string): string {
+  if (typeof valor !== 'string') fallar(ruta, 'un texto')
+  return valor
+}
+
+function entero(valor: unknown, ruta: string): number {
+  if (typeof valor !== 'number' || !Number.isSafeInteger(valor)) fallar(ruta, 'un número entero')
+  return valor
+}
+
+function unoDe<const T extends string | number>(
+  valor: unknown,
+  opciones: readonly T[],
+  ruta: string,
+): T {
+  const opcion = opciones.find((candidata) => candidata === valor)
+  if (opcion === undefined) fallar(ruta, `uno de estos valores: ${opciones.join(', ')}`)
+  return opcion
+}
+
+const FORMATO_ID = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/
+
+/** El id también es el nombre del archivo, así que no puede llevar rutas ni caracteres especiales. */
+export function validarId(valor: unknown, ruta = 'id'): string {
+  if (typeof valor !== 'string' || !FORMATO_ID.test(valor)) {
+    fallar(ruta, 'un identificador en minúsculas, números, "-" o "_"')
+  }
+  return valor
+}
+
+const FECHA_CON_ZONA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/
+
+function fechaConZona(valor: unknown, ruta: string): string {
+  if (
+    typeof valor !== 'string' ||
+    !FECHA_CON_ZONA.test(valor) ||
+    Number.isNaN(Date.parse(valor))
+  ) {
+    fallar(ruta, 'una fecha ISO 8601 con zona horaria')
+  }
+  return valor
+}
+
+/** Valida un evento suelto. Sirve igual para una grabación y para un mensaje SSE. */
+export function validarEvento(nombre: unknown, datos: unknown, ruta = 'evento'): EventoAgente {
+  const r = `${ruta}.datos`
+  const d = objeto(datos, r)
+  switch (nombre) {
+    case 'agente_activo':
+      return { evento: nombre, datos: { agente: texto(d.agente, `${r}.agente`) } }
+    case 'consulta_agente':
+      return {
+        evento: nombre,
+        datos: {
+          de: texto(d.de, `${r}.de`),
+          a: texto(d.a, `${r}.a`),
+          pregunta: texto(d.pregunta, `${r}.pregunta`),
+          respuesta_resumida: textoOVacio(d.respuesta_resumida, `${r}.respuesta_resumida`),
+          salto: unoDe(d.salto, [1, 2], `${r}.salto`),
+        },
+      }
+    case 'herramienta':
+      return {
+        evento: nombre,
+        datos: {
+          agente: texto(d.agente, `${r}.agente`),
+          nombre: texto(d.nombre, `${r}.nombre`),
+          argumentos_sin_pii: objeto(d.argumentos_sin_pii, `${r}.argumentos_sin_pii`),
+          resultado_resumido: textoOVacio(d.resultado_resumido, `${r}.resultado_resumido`),
+        },
+      }
+    case 'pendiente_aprobacion':
+      return {
+        evento: nombre,
+        datos: { tipo: texto(d.tipo, `${r}.tipo`), id: entero(d.id, `${r}.id`) },
+      }
+    case 'respuesta':
+      return { evento: nombre, datos: { texto: texto(d.texto, `${r}.texto`) } }
+    case 'sin_cupo':
+      return {
+        evento: nombre,
+        datos: { motivo: unoDe(d.motivo, MOTIVOS_SIN_CUPO, `${r}.motivo`) },
+      }
+    default:
+      return fallar(`${ruta}.evento`, 'uno de los eventos del contrato')
+  }
+}
+
+function validarTurno(valor: unknown, ruta: string): TurnoGrabado {
+  const turno = objeto(valor, ruta)
+  let anterior = 0
+  const eventos = listaConElementos(turno.eventos, `${ruta}.eventos`).map(
+    (crudo, i): EventoGrabado => {
+      const rutaEvento = `${ruta}.eventos[${i}]`
+      const evento = objeto(crudo, rutaEvento)
+      const t = evento.t_ms
+      if (typeof t !== 'number' || !Number.isFinite(t) || t < anterior) {
+        fallar(`${rutaEvento}.t_ms`, `un número mayor o igual a ${anterior} (orden cronológico)`)
+      }
+      anterior = t
+      return { t_ms: t, ...validarEvento(evento.evento, evento.datos, rutaEvento) }
+    },
+  )
+  return { mensaje_usuario: texto(turno.mensaje_usuario, `${ruta}.mensaje_usuario`), eventos }
+}
+
+function validarResumen(o: Objeto, prefijo: string): ResumenGrabacion {
+  return {
+    id: validarId(o.id, `${prefijo}id`),
+    titulo: texto(o.titulo, `${prefijo}titulo`),
+    personaje: texto(o.personaje, `${prefijo}personaje`),
+    fecha_grabacion: fechaConZona(o.fecha_grabacion, `${prefijo}fecha_grabacion`),
+  }
+}
+
+/** Convierte un JSON desconocido en `Grabacion` o lanza `ErrorGrabacion` con el campo que falla. */
+export function validarGrabacion(valor: unknown): Grabacion {
+  const g = objeto(valor, 'grabación')
+  return {
+    version: unoDe(g.version, [1], 'version'),
+    ...validarResumen(g, ''),
+    canal: unoDe(g.canal, CANALES, 'canal'),
+    persona_id: entero(g.persona_id, 'persona_id'),
+    modelo: texto(g.modelo, 'modelo'),
+    turnos: listaConElementos(g.turnos, 'turnos').map((t, i) => validarTurno(t, `turnos[${i}]`)),
+  }
+}
+
+/** Valida `index.json`. Una lista vacía es válida: todavía no hay grabaciones. */
+export function validarIndice(valor: unknown): ResumenGrabacion[] {
+  const vistos = new Set<string>()
+  return lista(valor, 'index').map((crudo, i) => {
+    const resumen = validarResumen(objeto(crudo, `index[${i}]`), `index[${i}].`)
+    if (vistos.has(resumen.id)) fallar(`index[${i}].id`, `único ("${resumen.id}" está repetido)`)
+    vistos.add(resumen.id)
+    return resumen
+  })
+}

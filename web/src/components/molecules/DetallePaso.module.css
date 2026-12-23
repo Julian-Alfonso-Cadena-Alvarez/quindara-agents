@@ -1,0 +1,35 @@
+.detalle {
+  display: grid;
+  gap: var(--espacio-1);
+  padding: var(--espacio-3);
+  border: var(--trazo) solid var(--color-borde-control);
+  border-radius: var(--radio-s);
+  background: var(--color-hoja);
+  font-size: var(--texto-s);
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--fuente-rotulo);
+  font-size: var(--texto-m);
+  font-weight: var(--peso-medio);
+  line-height: var(--interlinea-rotulo);
+}
+
+.datos {
+  display: grid;
+}
+
+.dato {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--espacio-2);
+}
+
+.nombre {
+  color: var(--color-tinta-suave);
+}
+
+.codigo {
+  font-family: var(--fuente-codigo);
+}

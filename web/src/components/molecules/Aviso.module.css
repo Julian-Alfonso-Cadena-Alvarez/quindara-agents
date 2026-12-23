@@ -1,0 +1,18 @@
+.aviso {
+  display: grid;
+  justify-items: start;
+  gap: var(--espacio-1);
+  max-width: var(--largo-linea);
+  padding: var(--espacio-3) var(--espacio-4);
+  border-radius: var(--radio-s);
+  background: var(--color-aviso);
+  color: var(--color-aviso-tinta);
+}
+
+.titulo {
+  font-weight: var(--peso-medio);
+}
+
+.accion {
+  margin-top: var(--espacio-2);
+}

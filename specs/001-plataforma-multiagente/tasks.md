@@ -10,34 +10,34 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 
 ## Phase 1: Setup
 
-- [ ] T001 Crear estructura de carpetas según plan.md
-- [ ] T002 Inicializar `pyproject.toml` con uv, ruff y mypy
-- [ ] T003 [P] Crear `web/` con React + Vite + TypeScript
-- [ ] T004 [P] `docker-compose.yml` con Postgres + pgvector y Jaeger
-- [ ] T005 [P] GitHub Actions: lint, tipos y pruebas
+- [X] T001 Crear estructura de carpetas según plan.md
+- [X] T002 Inicializar `pyproject.toml` con uv, ruff y mypy
+- [X] T003 [P] Crear `web/` con React + Vite + TypeScript
+- [X] T004 [P] `docker-compose.yml` con Postgres + pgvector y Jaeger
+- [X] T005 [P] GitHub Actions: lint, tipos y pruebas
 
 ## Phase 2: Foundational
 
-- [ ] T006 Esquema SQL en `data/migrations/`
-- [ ] T007 Generador de datos con semilla fija y personajes de la demo en `data/generator/`
-- [ ] T008 [P] `src/quindara/llm/`: interfaz de proveedor, Gemini y modelo falso
-- [ ] T009 [P] Middleware de sesión que fija `persona_id` y canal
-- [ ] T010 [P] Enmascarado de datos personales en logs
-- [ ] T010b [P] Guardrail de entrada contra inyección de prompt y de salida contra asesoría fuera de política en `src/quindara/guardrails/`
-- [ ] T011 Endpoint `/chat` con SSE y eventos de `contracts/api.md`
-- [ ] T012 Reproductor de grabaciones en `web/src/api/`
+- [X] T006 Esquema SQL en `data/migrations/`
+- [X] T007 Generador de datos con semilla fija y personajes de la demo en `data/generator/`
+- [X] T008 [P] `src/quindara/llm/`: interfaz de proveedor, Gemini y modelo falso
+- [X] T009 [P] Middleware de sesión que fija `persona_id` y canal
+- [X] T010 [P] Enmascarado de datos personales en logs
+- [X] T010b [P] Guardrail de entrada contra inyección de prompt y de salida contra asesoría fuera de política en `src/quindara/guardrails/`
+- [X] T011 Endpoint `/chat` con SSE y eventos de `contracts/api.md`
+- [X] T012 Reproductor de grabaciones en `web/src/api/`
 
 **Checkpoint**: base lista.
 
 ## Phase 3: User Story 1 - Estado de cuenta desde una URL (P1) 🎯 MVP
 
-- [ ] T013 [P] [US1] Pruebas de `consultar_creditos` y `proximo_pago` en `tests/unit/`
-- [ ] T014 [US1] Herramientas `consultar_creditos`, `consultar_pagos`, `proximo_pago` y `generar_certificado_pdf` en `src/quindara/agents/estado_cuenta/tools.py`
-- [ ] T015 [US1] Agente y prompt en `src/quindara/agents/estado_cuenta/`
-- [ ] T016 [US1] Página con chat y panel de herramientas en `web/src/pages/Demo.tsx`
-- [ ] T017 [US1] `scripts/record.py` y primera grabación
-- [ ] T018 [US1] 10 casos en `evals/datasets/estado_cuenta.jsonl`
-- [ ] T019 [US1] Publicar en Cloudflare Pages y README que abre con la URL
+- [X] T013 [P] [US1] Pruebas de `consultar_creditos` y `proximo_pago` en `tests/unit/`
+- [X] T014 [US1] Herramientas `consultar_creditos`, `consultar_pagos`, `proximo_pago` y `generar_certificado_pdf` en `src/quindara/agents/estado_cuenta/tools.py`
+- [X] T015 [US1] Agente y prompt en `src/quindara/agents/estado_cuenta/`
+- [X] T016 [US1] Página con chat y panel de herramientas en `web/src/pages/Demo.tsx`
+- [X] T017 [US1] `scripts/record.py` y primera grabación
+- [X] T018 [US1] 10 casos en `evals/datasets/estado_cuenta.jsonl`
+- [X] T019 [US1] Publicar en Cloudflare Pages y README que abre con la URL
 
 **Checkpoint**: URL pública con una conversación real grabada.
 

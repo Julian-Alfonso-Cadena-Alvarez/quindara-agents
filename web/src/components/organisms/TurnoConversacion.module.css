@@ -1,0 +1,26 @@
+.turno + .turno {
+  border-top: var(--trazo) solid var(--color-linea);
+}
+
+.pregunta,
+.respuesta {
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-4);
+  padding: var(--espacio-4);
+}
+
+@media (min-width: 60rem) {
+  .pregunta,
+  .respuesta {
+    padding: var(--espacio-4) var(--espacio-5);
+  }
+
+  .pregunta {
+    padding-bottom: 0;
+  }
+
+  .respuesta {
+    padding-bottom: var(--espacio-5);
+  }
+}

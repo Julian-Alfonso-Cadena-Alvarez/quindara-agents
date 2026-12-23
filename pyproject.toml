@@ -1,0 +1,54 @@
+[project]
+name = "quindara"
+version = "0.1.0"
+description = "Plataforma multi-agente de Quindara Financiera (demo con datos sintéticos)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "agent-framework-core>=1.27.0",
+    "agent-framework-openai>=1.18.2",
+    "fastapi>=0.168.1",
+    "fpdf2>=2.9.0",
+    "psycopg[binary]>=3.3.10",
+    "uvicorn>=0.57.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = "==0.14.0"
+# Cadena de suministro: ignorar versiones de PyPI publicadas hace menos de 7 días.
+exclude-newer = "7 days"
+
+[tool.uv.build-backend]
+module-name = "quindara"
+module-root = "src"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = [".", "src", "tests", "data"]
+extend-exclude = [".specify"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "data/generator", "scripts", "evals"]
+mypy_path = ["src", "data"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src", "data"]

@@ -1,0 +1,18 @@
+.titulo {
+  margin-bottom: var(--espacio-2);
+  font-size: var(--texto-m);
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+}
+
+@media (min-width: 48rem) {
+  .titulo {
+    float: left; /* una leyenda no entra en flex: así queda en la misma línea */
+    margin: 0 var(--espacio-3) 0 0;
+    line-height: var(--alto-control);
+  }
+}

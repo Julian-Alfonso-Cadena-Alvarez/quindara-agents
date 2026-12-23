@@ -1,0 +1,16 @@
+.vacio {
+  display: grid;
+  align-content: center;
+  gap: var(--espacio-2);
+  min-height: var(--alto-vacio);
+  padding: var(--espacio-5);
+}
+
+.titulo {
+  font-size: var(--texto-l);
+}
+
+.texto {
+  max-width: var(--largo-linea);
+  color: var(--color-tinta-suave);
+}

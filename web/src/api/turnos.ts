@@ -1,0 +1,54 @@
+import type { DatosPorEvento, EventoAgente } from './eventos.ts'
+import type { Paso } from './fuente.ts'
+
+export type EventoDe<N extends keyof DatosPorEvento> = Extract<EventoAgente, { evento: N }>
+
+/** Lo que se lee en la conversación. */
+export type EventoChat = EventoDe<'respuesta' | 'pendiente_aprobacion' | 'sin_cupo'>
+
+export interface Turno {
+  numero: number
+  mensaje: string
+  /** Último agente activo hasta este turno; `null` si aún no hay ninguno. */
+  agente: string | null
+  /** Todos los eventos del turno, en orden. */
+  eventos: EventoAgente[]
+  /** Posición del primer evento entre todos los pasos de la conversación. */
+  primerPaso: number
+  chat: EventoChat[]
+}
+
+/** Agrupa los pasos de una fuente por turno, sin cambiar su orden. */
+export function agruparPorTurno(pasos: readonly Paso[]): Turno[] {
+  const turnos: Turno[] = []
+  let agente: string | null = null
+  for (const [i, paso] of pasos.entries()) {
+    if (paso.tipo === 'mensaje_usuario') {
+      turnos.push({
+        numero: paso.turno + 1,
+        mensaje: paso.texto,
+        agente,
+        eventos: [],
+        primerPaso: i + 1,
+        chat: [],
+      })
+      continue
+    }
+    const turno = turnos.at(-1)
+    if (turno === undefined) continue
+    const { evento } = paso
+    turno.eventos.push(evento)
+    switch (evento.evento) {
+      case 'agente_activo':
+        agente = evento.datos.agente
+        turno.agente = agente
+        break
+      case 'herramienta':
+      case 'consulta_agente':
+        break
+      default:
+        turno.chat.push(evento)
+    }
+  }
+  return turnos
+}

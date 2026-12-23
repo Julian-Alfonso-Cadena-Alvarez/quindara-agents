@@ -1,0 +1,67 @@
+.recorrido {
+  /* Lo que dura un tramo: sigue la velocidad y se acorta si llegaron varios eventos juntos. */
+  --tiempo-tramo: min(
+    max(var(--duracion-tramo) / var(--velocidad), var(--duracion-tramo-minima)),
+    var(--demora-maxima) / var(--tramos)
+  );
+  --marcha: running;
+
+  position: relative;
+  padding: var(--espacio-4);
+  background: var(--color-acento-tenue);
+}
+
+/* En el celular va dentro de la conversación: menos aire entre los pasos. */
+.compacto {
+  --paso-vertical: 1.375rem;
+  --canal: 2.5rem;
+
+  padding-block: var(--espacio-2) var(--espacio-3);
+}
+
+.pausado {
+  --marcha: paused;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  min-height: var(--alto-control);
+  margin-bottom: var(--espacio-2);
+}
+
+.titulo {
+  font-size: var(--texto-l);
+}
+
+.diagrama {
+  position: relative;
+}
+
+.paso {
+  width: min(100%, var(--ancho-nodo));
+  margin-inline: auto;
+}
+
+.flecha {
+  height: var(--paso-vertical);
+}
+
+.ayuda {
+  margin-top: var(--espacio-3);
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+  text-align: center;
+}
+
+/* Deja libre el alto de la barra fija al traerlo a la vista. */
+.detalle {
+  scroll-margin-block: var(--espacio-4) calc(var(--alto-pie) + var(--espacio-3));
+}
+
+.detalle:not(:empty) {
+  margin-top: var(--espacio-3);
+}

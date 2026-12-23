@@ -1,0 +1,38 @@
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+/* En pantallas angostas el avance y la velocidad van en una fila, encima de los botones. */
+.progreso {
+  display: flex;
+  flex: 1 0 60%;
+  order: -2;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.velocidad {
+  order: -1;
+}
+
+.paso {
+  flex: none;
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 48rem) {
+  .progreso {
+    flex: 1 0 0;
+    order: 0;
+    margin-left: var(--espacio-3);
+  }
+
+  .velocidad {
+    order: 0;
+  }
+}

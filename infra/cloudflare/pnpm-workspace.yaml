@@ -1,0 +1,5 @@
+minimumReleaseAge: 10080
+# Bloqueados a propósito: `wrangler pages deploy` no los necesita.
+allowBuilds:
+  esbuild: false
+  workerd: false

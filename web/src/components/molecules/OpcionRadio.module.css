@@ -1,0 +1,36 @@
+.opcion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--alto-control);
+  padding: var(--espacio-1) var(--espacio-3);
+  border: var(--trazo) solid var(--color-borde-control);
+  border-radius: var(--radio-s);
+  cursor: pointer;
+}
+
+.opcion:hover {
+  border-color: var(--color-acento);
+}
+
+.opcion:has(:checked) {
+  border-color: var(--color-acento);
+  background: var(--color-hoja);
+  font-weight: var(--peso-medio);
+  box-shadow: inset 0 0 0 var(--trazo) var(--color-acento);
+}
+
+.opcion:has(:focus-visible) {
+  outline: var(--trazo-foco) solid var(--color-acento);
+  outline-offset: var(--trazo-fuerte);
+}
+
+.radio {
+  flex: none;
+  width: var(--icono);
+  height: var(--icono);
+  margin: 0;
+  accent-color: var(--color-acento);
+  outline: none;
+}

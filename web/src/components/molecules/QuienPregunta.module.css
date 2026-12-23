@@ -1,0 +1,9 @@
+.quien {
+  position: relative;
+  color: var(--color-tinta-suave);
+}
+
+.nombre {
+  color: var(--color-tinta);
+  font-weight: var(--peso-medio);
+}

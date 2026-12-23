@@ -1,0 +1,27 @@
+.agente {
+  max-width: var(--largo-linea);
+}
+
+.propio {
+  display: grid;
+  justify-items: end;
+  justify-self: end;
+  max-width: var(--ancho-mensaje);
+}
+
+.autor {
+  margin-bottom: var(--espacio-1);
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+}
+
+.texto {
+  white-space: pre-wrap;
+}
+
+.propio .texto {
+  padding: var(--espacio-2) var(--espacio-4);
+  border-radius: var(--radio-m) var(--radio-m) 0 var(--radio-m);
+  background: var(--color-acento);
+  color: var(--color-sobre-acento);
+}

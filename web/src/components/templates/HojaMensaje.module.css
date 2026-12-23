@@ -1,0 +1,6 @@
+.hoja {
+  display: grid;
+  align-content: center;
+  min-height: var(--alto-vacio);
+  padding: var(--espacio-5);
+}

@@ -1,0 +1,108 @@
+/*
+ * Único lugar con colores y medidas. La idea visual: la conversación es la hoja y, a su lado, el
+ * plano de lo que pasó por dentro. El rosado es solo de lo que el agente consultó.
+ * CSS no permite variables en @media: los cortes 48rem y 60rem se repiten en los componentes.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Color */
+  --color-fondo: #e6e9f0;
+  --color-hoja: #ffffff;
+  --color-tinta: #1e2547;
+  --color-tinta-suave: #555d80;
+  --color-acento: #2f3fa0;
+  --color-sobre-acento: #ffffff;
+  --color-acento-tenue: #e9ecfa;
+  --color-linea: #ccd1e1;
+  --color-borde-control: #757da1;
+  --color-consulta: #fbe3e6;
+  --color-consulta-tinta: #54203a;
+  --color-aviso: #fff0c2;
+  --color-aviso-tinta: #4f3b00;
+
+  /* Tipografía: solo fuentes del sistema */
+  --fuente-texto: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --fuente-rotulo:
+    Bahnschrift, 'DIN Alternate', 'Avenir Next Condensed', 'Roboto Condensed', var(--fuente-texto);
+  --fuente-codigo: Consolas, ui-monospace, monospace;
+  --texto-xs: 0.8125rem;
+  --texto-s: 0.875rem;
+  --texto-nodo: 0.9375rem;
+  --texto-m: 1rem;
+  --texto-l: 1.1875rem;
+  --texto-xl: clamp(1.5rem, 1.15rem + 1.6vw, 2.125rem);
+  --peso-normal: 400;
+  --peso-medio: 600;
+  --interlinea: 1.5;
+  --interlinea-rotulo: 1.2;
+  --interlinea-nota: 1.35;
+  --largo-linea: 62ch;
+
+  /* Espacio */
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-5: 1.5rem;
+  --espacio-6: 2.25rem;
+
+  /* Medidas */
+  --ancho-pagina: 72rem;
+  --ancho-campo: 22rem;
+  --ancho-recorrido: 27rem;
+  --ancho-nodo: 17rem;
+  --ancho-mensaje: 85%;
+  --alto-control: 2.75rem;
+  --alto-vacio: 14rem;
+  --alto-texto-maximo: 10rem;
+  --alto-pie: 7.5rem; /* la barra fija más alta: el formulario en vivo */
+  --alto-barra: 0.5rem;
+  --icono: 1.125rem;
+  --punto: 0.4375rem;
+  --numero: 1.375rem;
+
+  /* Líneas del recorrido */
+  --canal: 3rem; /* entre las dos columnas de herramientas: por ahí baja la línea central */
+  --paso-vertical: 1.5rem;
+  --aire-flecha: 0.25rem; /* entre una línea y una caja */
+  --punta-largo: 0.4375rem;
+  --punta-ancho: 0.6875rem;
+  --pulso: 0.75rem;
+  --relleno-nodo: 0.25rem;
+  --alto-herramienta: 4rem;
+
+  /* Trazos y radios */
+  --trazo: 1px;
+  --trazo-fuerte: 2px;
+  --trazo-foco: 3px;
+  --radio-s: 0.25rem;
+  --radio-m: 0.75rem;
+  --radio-redondo: 50%;
+
+  /* Movimiento */
+  --duracion-espera: 1200ms;
+  /* Recorrido: un pulso tarda un tramo en ir de un paso al siguiente, a velocidad 1. */
+  --duracion-tramo: 320ms;
+  --duracion-tramo-minima: 140ms;
+  --duracion-encendido: 160ms;
+  --demora-maxima: 400ms; /* tope para todos los eventos que llegan juntos */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fondo: #12162a;
+    --color-hoja: #1c213c;
+    --color-tinta: #e9ecf8;
+    --color-tinta-suave: #aeb6d6;
+    --color-acento: #b3bfff;
+    --color-sobre-acento: #151a35;
+    --color-acento-tenue: #2a3157;
+    --color-linea: #39416a;
+    --color-borde-control: #7f88b5;
+    --color-consulta: #3c2535;
+    --color-consulta-tinta: #fbdbe2;
+    --color-aviso: #43380f;
+    --color-aviso-tinta: #ffe9a6;
+  }
+}

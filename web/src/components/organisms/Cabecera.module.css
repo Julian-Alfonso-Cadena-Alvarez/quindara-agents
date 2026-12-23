@@ -1,0 +1,12 @@
+.cabecera {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.titular {
+  font-size: var(--texto-xl);
+}
+
+.aclaracion {
+  color: var(--color-tinta-suave);
+}

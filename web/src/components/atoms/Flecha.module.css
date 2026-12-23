@@ -1,0 +1,98 @@
+.flecha {
+  --inicio: var(--aire-flecha);
+  --fin-linea: calc(var(--aire-flecha) + var(--punta-largo) - var(--trazo));
+
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.continua {
+  --inicio: 0;
+}
+
+.sinPunta {
+  --fin-linea: var(--aire-flecha);
+}
+
+.trazo,
+.punta {
+  position: absolute;
+}
+
+.punta {
+  background: var(--color-borde-control);
+}
+
+.luz {
+  position: absolute;
+  inset: 0;
+  background: var(--color-acento);
+}
+
+.abajo .trazo {
+  top: var(--inicio);
+  bottom: var(--fin-linea);
+  left: calc(50% - var(--trazo-fuerte) / 2);
+  width: var(--trazo-fuerte);
+}
+
+.abajo .punta {
+  bottom: var(--aire-flecha);
+  left: calc(50% - var(--punta-ancho) / 2);
+  width: var(--punta-ancho);
+  height: var(--punta-largo);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.izquierda .trazo,
+.derecha .trazo {
+  top: calc(50% - var(--trazo-fuerte) / 2);
+  height: var(--trazo-fuerte);
+}
+
+.izquierda .punta,
+.derecha .punta {
+  top: calc(50% - var(--punta-ancho) / 2);
+  width: var(--punta-largo);
+  height: var(--punta-ancho);
+}
+
+.izquierda .trazo {
+  right: var(--inicio);
+  left: var(--fin-linea);
+}
+
+.izquierda .punta {
+  left: var(--aire-flecha);
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.derecha .trazo {
+  right: var(--fin-linea);
+  left: var(--inicio);
+}
+
+.derecha .punta {
+  right: var(--aire-flecha);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .encender {
+    animation: encender var(--duracion-encendido) linear
+      calc(
+        var(--tiempo-tramo) * (var(--tramo) + (var(--parte) + var(--largo)) / var(--partes)) -
+          var(--duracion-encendido) / 2
+      )
+      backwards;
+    animation-play-state: var(--marcha);
+  }
+}
+
+@keyframes encender {
+  from {
+    opacity: 0;
+  }
+}
