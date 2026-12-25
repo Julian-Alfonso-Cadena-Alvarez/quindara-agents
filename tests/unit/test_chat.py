@@ -300,6 +300,31 @@ def test_peticion_real_y_respuesta_cortada(escenario: Escenario) -> None:
     assert enviados[0]["reasoning_effort"] == "low"
 
 
+def test_flujo_cortado_tras_una_herramienta(
+    escenario: Escenario, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Sin señal de fin, el texto es un trozo: no vale la de la llamada a la herramienta."""
+    dato = {"id": "r", "created": 0, "model": "x", "object": "chat.completion.chunk"}
+    funcion = {"name": "consultar_creditos", "arguments": "{}"}
+    llamada = {"index": 0, "id": "l1", "type": "function", "function": funcion}
+    opciones = [
+        {"index": 0, "delta": {"tool_calls": [llamada]}, "finish_reason": "tool_calls"},
+        {"index": 0, "delta": {"content": "Los créditos que tienen"}, "finish_reason": None},
+    ]
+    pendientes = iter(opciones)
+
+    def cortar(_: httpx2.Request) -> httpx2.Response:
+        trozo = json.dumps(dato | {"choices": [next(pendientes)]})
+        return httpx2.Response(
+            200, text=f"data: {trozo}\n\n", headers={"content-type": "text/event-stream"}
+        )
+
+    escenario.usar(lambda: _proveedor(cortar))
+    assert escenario.eventos()[-1] == ("respuesta", {"texto": FALLO})
+    assert escenario.guardados == []
+    assert "motivo=cortada" in caplog.text
+
+
 def test_fallo_a_mitad_del_flujo(escenario: Escenario, caplog: pytest.LogCaptureFixture) -> None:
     class SeCae(Modelo):
         async def _transmitir(

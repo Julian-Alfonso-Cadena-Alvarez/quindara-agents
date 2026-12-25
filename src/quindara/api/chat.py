@@ -226,17 +226,19 @@ async def _correr_agente(
                         definicion.nombre, llamadas.pop(contenido.call_id), contenido
                     )
                     textos.clear()
+                    fin = None  # el de la llamada anterior no dice nada de lo que sigue
                 elif contenido.type == "text":
                     textos.append(contenido.text or "")
 
     texto = "".join(textos).strip()
-    # Un texto cortado puede terminar a mitad de una cifra.
-    if fin == "length":
-        raise RespuestaIncompleta("cortada_por_tokens")
     if not texto:
         raise RespuestaIncompleta("vacia")
     if texto == _RELLENO_DEL_TOPE:
         raise RespuestaIncompleta("tope_de_herramientas")
+    # Un texto cortado puede terminar a mitad de una cifra. Solo `stop` dice que está completo: con
+    # `length` faltaron tokens y sin señal se cayó la conexión.
+    if fin != "stop":
+        raise RespuestaIncompleta(f"cortada fin={fin}")
     if definicion.leer_citas is not None:
         texto, respuesta.fuentes = definicion.leer_citas(texto, resultados)
         if not texto:
