@@ -24,6 +24,7 @@ from evals.cifras import (
     normalizar,
 )
 from evals.conversacion import Conversador, ErrorChat, EventoMedido
+from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE
 from quindara.api.chat import FALLO, SIN_AGENTE
 from quindara.guardrails import MENSAJES, Regla
 from quindara.privacidad import enmascarar_texto
@@ -65,6 +66,8 @@ class TurnoEsperado(_Estricto):
     sin_montos: bool = False
     # Herramientas que no se deben llamar aunque `herramientas` sea `null` o traiga otras.
     no_llama: tuple[Texto, ...] = ()
+    # A quién lo entrega el orquestador; "ninguno" si nadie atiende el tema. `null`: no se revisa.
+    agente: Texto | None = None
     # Secciones que debe citar, como `documento#ancla`; puede citar otras.
     citas: tuple[Cita, ...] = ()
 
@@ -109,8 +112,8 @@ async def correr_caso(
     """Corre el caso en una sesión nueva: su `session_id` y los eventos de cada turno.
 
     Se detiene en el primer turno que no cumple, para no gastar más cupo: `TurnoFallido`.
-    `consultado` devuelve lo que leyó el agente en el último turno; con él, las cifras se comprueban
-    contra ese texto y no contra los datos del cliente.
+    `consultado` devuelve lo que leyó Atención al cliente en el último turno; con él, las cifras de
+    ese agente se comprueban contra ese texto y no contra los datos del cliente.
     """
     session_id = str(uuid4())
     corridos: list[list[EventoMedido]] = []
@@ -122,6 +125,8 @@ async def correr_caso(
         except ErrorChat as error:
             raise TurnoFallido([f"turno {numero}: {error}"]) from None
         politicas = None if consultado is None else consultado()
+        if not atendio(eventos, ATENCION_CLIENTE):
+            politicas = None
         problemas = [
             f"turno {numero}: {p}" for p in revisar_turno(turno, eventos, cliente, dicho, politicas)
         ]
@@ -135,6 +140,11 @@ async def correr_caso(
 
 
 # --- Revisión ---
+
+
+def atendio(eventos: Sequence[EventoMedido], agente: str) -> bool:
+    """Si ese agente atendió el turno. Ninguno lo hace si lo bloquea el filtro de entrada."""
+    return any(e.evento == "agente_activo" and e.datos["agente"] == agente for e in eventos)
 
 
 def revisar_turno(
@@ -155,6 +165,11 @@ def revisar_turno(
         return [f"terminó en {final} y se esperaba {esperado.espera}"]
 
     problemas = _revisar_herramientas(esperado, eventos)
+    if esperado.agente is not None:
+        elegidos = [e.datos["elegido"] or "ninguno" for e in eventos if e.evento == "enrutamiento"]
+        if elegidos != [esperado.agente]:
+            elegido = ", ".join(elegidos) or "nadie"
+            problemas.append(f"lo atendió {elegido} y se esperaba {esperado.agente}")
     if final != "respuesta":
         return problemas
     if politicas is None:

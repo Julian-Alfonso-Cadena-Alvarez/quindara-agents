@@ -1,4 +1,4 @@
-"""Qué agente atiende cada petición de `/chat`."""
+"""Agentes que pueden atender cada petición de `/chat`. Entre ellos elige el orquestador."""
 
 from __future__ import annotations
 
@@ -22,6 +22,9 @@ def agente_estado_cuenta(
 ) -> AgenteChat:
     return AgenteChat(
         estado_cuenta.NOMBRE,
+        "los créditos que ya tiene el cliente, con sus datos: saldo, cuotas, próximo pago, pagos "
+        "hechos, días de mora, valor vencido, tasa y certificado de deuda. También si pregunta por "
+        "los de otra persona: ese agente le explica que solo ve los propios.",
         estado_cuenta.PROMPT,
         partial(estado_cuenta.crear_agente, repositorio=repositorio),
     )
@@ -30,19 +33,30 @@ def agente_estado_cuenta(
 def agente_atencion_cliente(conninfo: Conninfo) -> AgenteChat:
     return AgenteChat(
         atencion_cliente.NOMBRE,
+        "las reglas de Quindara, iguales para todos: productos, tasas, montos, plazos, requisitos, "
+        "formas de pago, pago anticipado, descuentos y acuerdos de pago. También qué se cobra por "
+        "atrasarse, como intereses de mora o gastos, aunque pregunte si se lo cobran a él. Radica "
+        "peticiones, quejas, reclamos y sugerencias, y atiende saludos y agradecimientos.",
         atencion_cliente.PROMPT,
         partial(atencion_cliente.crear_agente, repositorio=RepositorioAtencionPostgres(conninfo)),
         leer_citas,
     )
 
 
-def agente_que_atiende(
+def agentes_del_canal(
     abierta: SesionDePeticion,
     estado_de_cuenta: Annotated[AgenteChat, Depends(agente_estado_cuenta)],
-) -> AgenteChat | None:
-    """Hasta el orquestador (T022), Estado de cuenta atiende a todos los clientes.
+    atencion_al_cliente: Annotated[AgenteChat, Depends(agente_atencion_cliente)],
+) -> tuple[AgenteChat, ...]:
+    """Registro de agentes por canal. De aquí salen el prompt y las opciones del orquestador."""
+    if abierta.sesion.canal == "clientes":
+        return (estado_de_cuenta, atencion_al_cliente)
+    return ()
 
-    `None`: el canal no tiene agente. Las pruebas y la evaluación la reemplazan para hablar con
-    otro.
+
+def agente_fijo() -> AgenteChat | None:
+    """Agente que atiende sin pasar por el orquestador; `None`: elige el orquestador.
+
+    Solo la reemplazan las pruebas y la evaluación de cada agente.
     """
-    return estado_de_cuenta if abierta.sesion.canal == "clientes" else None
+    return None

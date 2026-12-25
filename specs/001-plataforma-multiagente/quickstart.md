@@ -12,7 +12,8 @@ Hace falta Docker, `uv`, Node 24, `pnpm` y GNU Make. `make` sin argumentos lista
    "¿Cuánto debo y cuándo pago?".
 5. `make test` corre lint, tipos y pruebas con el modelo falso.
 6. Con la clave puesta y los datos de hoy (`make seed`), `make eval` corre los casos de evaluación
-   de los dos agentes (`make eval ARGS="--agente atencion_cliente"` corre solo uno; el de PQRS crea una fila)
+   de los dos agentes y las 60 preguntas del orquestador (`make eval ARGS="--agente orquestador"` corre
+   solo un conjunto; el caso de PQRS crea una fila)
    y `make record` graba el primer guion de `scripts/guiones.json`; para otro,
    `make record ARGS="estado-cuenta-mora-45"`. Los dos llaman al modelo real.
 7. `make down` detiene los contenedores sin borrar los datos.

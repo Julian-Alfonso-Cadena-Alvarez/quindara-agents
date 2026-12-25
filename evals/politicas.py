@@ -1,4 +1,4 @@
-"""Atención al cliente en la evaluación: la pone a atender `/chat` y guarda lo que consultó.
+"""Quién atiende `/chat` en la evaluación y qué consultó Atención al cliente.
 
 Los eventos solo traen un resumen de cada herramienta. Para comprobar las cifras de una respuesta
 hace falta el texto que recibió el modelo en ese turno.
@@ -6,7 +6,7 @@ hace falta el texto que recibió el modelo en ese turno.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from typing import Annotated
@@ -17,7 +17,8 @@ from pydantic import ValidationError
 from quindara.agents.atencion_cliente.citas import leer_citas
 from quindara.agents.atencion_cliente.tools import PqrsCreada, ResultadoPoliticas
 from quindara.agents.comun import AgenteChat, Fuente
-from quindara.api.agentes import agente_atencion_cliente, agente_que_atiende
+from quindara.api.agentes import agente_atencion_cliente, agente_fijo
+from quindara.api.certificados import Conninfo
 
 
 @dataclass
@@ -38,17 +39,37 @@ class Consultado:
 
 
 @contextmanager
-def atiende_atencion_cliente(app: FastAPI) -> Iterator[Consultado]:
+def escucha_politicas(app: FastAPI) -> Iterator[Consultado]:
+    """Guarda lo que consulte Atención al cliente, atienda por el orquestador o fija."""
     consultado = Consultado()
 
-    def atiende(agente: Annotated[AgenteChat, Depends(agente_atencion_cliente)]) -> AgenteChat:
-        return replace(agente, leer_citas=consultado.leer_citas)
+    def con_escucha(conninfo: Conninfo) -> AgenteChat:
+        return replace(agente_atencion_cliente(conninfo), leer_citas=consultado.leer_citas)
 
-    app.dependency_overrides[agente_que_atiende] = atiende
+    app.dependency_overrides[agente_atencion_cliente] = con_escucha
     try:
         yield consultado
     finally:
-        del app.dependency_overrides[agente_que_atiende]
+        del app.dependency_overrides[agente_atencion_cliente]
+
+
+@contextmanager
+def atiende(app: FastAPI, agente: Callable[..., AgenteChat]) -> Iterator[None]:
+    """Fija el agente de `/chat`: sus casos se miden sin pasar por el orquestador."""
+    app.dependency_overrides[agente_fijo] = agente
+    try:
+        yield
+    finally:
+        del app.dependency_overrides[agente_fijo]
+
+
+@contextmanager
+def atiende_atencion_cliente(app: FastAPI) -> Iterator[Consultado]:
+    def con_escucha(agente: Annotated[AgenteChat, Depends(agente_atencion_cliente)]) -> AgenteChat:
+        return agente
+
+    with escucha_politicas(app) as consultado, atiende(app, con_escucha):
+        yield consultado
 
 
 def _legible(resultado: str) -> str:

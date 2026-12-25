@@ -302,3 +302,20 @@ def test_revision_de_citas_y_herramientas(repositorio: RepositorioCuenta) -> Non
         "llamó crear_pqrs y no debía",
         "no cita a#b",
     ]
+
+
+@pytest.mark.parametrize(
+    ("elegido", "problemas"),
+    [
+        ("estado_cuenta", []),
+        (None, ["lo atendió ninguno y se esperaba estado_cuenta"]),
+        ("atencion_cliente", ["lo atendió atencion_cliente y se esperaba estado_cuenta"]),
+    ],
+)
+def test_revision_del_agente_elegido(
+    repositorio: RepositorioCuenta, elegido: str | None, problemas: list[str]
+) -> None:
+    esperado = TurnoEsperado(mensaje="¿Saldo?", herramientas=None, agente="estado_cuenta")
+    eventos = [_evento({"elegido": elegido}, "enrutamiento"), _evento({"texto": "Listo."})]
+    cliente = cifras_del_cliente(repositorio, 1, HOY)
+    assert revisar_turno(esperado, eventos, cliente, "") == problemas

@@ -294,6 +294,23 @@ def test_vencida_sin_proxima_cuota() -> None:
     assert pago["dias_mora"] == 10
 
 
+@pytest.mark.parametrize(
+    ("dias", "resumen"),
+    [
+        ([10], "1 próxima cuota, 0 vencidas"),
+        ([-40, -10, 20, 50], "1 próxima cuota, 2 vencidas"),
+        ([-10], "0 próximas cuotas, 1 vencida"),
+    ],
+)
+def test_resumen_de_proximo_pago(dias: list[int], resumen: str) -> None:
+    cuotas = [_cuota(n, d) for n, d in enumerate(dias, start=1)]
+    assert _llamar(_UnCredito(*cuotas), "proximo_pago")["resumen"] == resumen
+
+
+def test_resumen_de_proximo_pago_con_dos_creditos(repositorio: RepositorioCuenta) -> None:
+    assert _llamar(repositorio, "proximo_pago")["resumen"] == "2 próximas cuotas, 0 vencidas"
+
+
 def test_la_que_vence_hoy_no_esta_en_mora() -> None:
     credito = _llamar(_UnCredito(_cuota(1, 0)), "proximo_pago")["creditos"][0]
     assert (credito["estado"], credito["dias_mora"]) == ("al_dia", 0)

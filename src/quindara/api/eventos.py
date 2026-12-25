@@ -21,6 +21,13 @@ def agente_activo(agente: str) -> bytes:
     return _evento("agente_activo", {"agente": agente})
 
 
+def enrutamiento(opciones: Sequence[str], elegido: str | None, motivo: str) -> bytes:
+    """`elegido` es `None` si ningún agente atiende el tema."""
+    return _evento(
+        "enrutamiento", {"opciones": list(opciones), "elegido": elegido, "motivo": motivo}
+    )
+
+
 def herramienta(
     agente: str, nombre: str, argumentos_sin_pii: Mapping[str, object], resultado_resumido: str
 ) -> bytes:
@@ -35,9 +42,15 @@ def herramienta(
     )
 
 
-def respuesta(texto: str, fuentes: Sequence[Fuente] = ()) -> bytes:
-    """`fuentes` solo va si hay alguna."""
+def respuesta(
+    texto: str,
+    fuentes: Sequence[Fuente] = (),
+    bloqueo: Literal["entrada", "salida"] | None = None,
+) -> bytes:
+    """`fuentes` solo va si hay alguna. `bloqueo`: el filtro que cambió la respuesta por `texto`."""
     datos: dict[str, object] = {"texto": texto}
+    if bloqueo:
+        datos["bloqueo"] = bloqueo
     if fuentes:
         datos["fuentes"] = [asdict(fuente) for fuente in fuentes]
     return _evento("respuesta", datos)

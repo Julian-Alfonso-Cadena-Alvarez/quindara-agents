@@ -191,7 +191,7 @@ def crear_herramientas(
         proximas = [c.proxima_cuota for c in creditos if c.proxima_cuota is not None]
         vencidas = sum(len(c.vencidas) for c in creditos)
         return ResultadoProximoPago(
-            resumen=f"{_contar(len(proximas), 'cuota')} por vencer, {vencidas} vencidas",
+            resumen=_resumen_de_cuotas(len(proximas), vencidas),
             fecha_consulta=fecha,
             creditos=[
                 PagoPorCredito(
@@ -231,6 +231,14 @@ def crear_herramientas(
         )
 
     return [consultar_creditos, consultar_pagos, proximo_pago, generar_certificado_pdf]
+
+
+def _resumen_de_cuotas(proximas: int, vencidas: int) -> str:
+    """Dice "próxima" porque cuenta una por crédito, no todas las que faltan."""
+    return (
+        f"{proximas} {'próxima cuota' if proximas == 1 else 'próximas cuotas'}, "
+        f"{vencidas} {'vencida' if vencidas == 1 else 'vencidas'}"
+    )
 
 
 def _contar(cantidad: int, nombre: str) -> str:

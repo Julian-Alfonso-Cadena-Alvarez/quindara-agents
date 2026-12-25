@@ -25,6 +25,7 @@ from psycopg.conninfo import make_conninfo
 
 from generator.base import poblar
 from generator.generacion import generar
+from quindara.api.agentes import agente_estado_cuenta, agente_fijo
 from quindara.api.app import app
 from quindara.api.chat import fabrica_de_cliente
 from quindara.db.migrate import obtener_database_url
@@ -64,6 +65,7 @@ def test_historial_y_certificado_con_la_misma_sesion(
     ]
     pendientes = iter(modelos)
     app.dependency_overrides[obtener_database_url] = lambda: base
+    app.dependency_overrides[agente_fijo] = agente_estado_cuenta
     app.dependency_overrides[fabrica_de_cliente] = lambda: lambda: next(pendientes)
     sesion = Sesion("clientes", 1, str(uuid.uuid4()))
     cuerpo = {"session_id": sesion.session_id, "canal": "clientes", "persona_id": 1}
@@ -127,6 +129,8 @@ def test_uvicorn_real(base: str) -> None:
         proceso.terminate()
         salida, _ = proceso.communicate(timeout=20)
     assert flujo == (
+        'event: enrutamiento\ndata: {"opciones": ["estado_cuenta", "atencion_cliente"], '
+        '"elegido": "estado_cuenta", "motivo": "Respuesta del modelo falso."}\n\n'
         'event: agente_activo\ndata: {"agente": "estado_cuenta"}\n\n'
         'event: respuesta\ndata: {"texto": "Respuesta del modelo falso."}\n\n'
     )

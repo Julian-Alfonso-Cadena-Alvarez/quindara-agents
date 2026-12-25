@@ -17,7 +17,7 @@ from quindara.agents.atencion_cliente.citas import leer_citas
 from quindara.agents.atencion_cliente.tools import ResultadoPoliticas, SeccionConsultada
 from quindara.agents.comun import AgenteChat
 from quindara.api import chat as modulo_chat
-from quindara.api.agentes import agente_que_atiende
+from quindara.api.agentes import agente_fijo
 from quindara.api.app import app
 from quindara.api.chat import FALLO
 from quindara.guardrails import MENSAJES, Regla, revisar_salida
@@ -82,8 +82,8 @@ def preguntar(
 ) -> Iterator[Preguntar]:
     """`preguntar(paso, …)`: eventos de un turno en el que el modelo sigue ese guion."""
     crear = partial(crear_agente, repositorio=repositorio_falso, vectorizador=_vectorizar)
-    agente = AgenteChat(NOMBRE, PROMPT, crear, leer_citas)
-    app.dependency_overrides[agente_que_atiende] = lambda: agente
+    agente = AgenteChat(NOMBRE, "", PROMPT, crear, leer_citas)
+    app.dependency_overrides[agente_fijo] = lambda: agente
 
     with TestClient(app) as api:
 
@@ -175,13 +175,13 @@ def test_formas_de_la_marca(escrito: str, visible: str, anclas: list[str]) -> No
 def test_el_guardrail_revisa_el_texto_visible(preguntar: Preguntar, guardados: list[Turno]) -> None:
     """Una marca en medio no esconde una promesa."""
     datos = preguntar(BUSCAR, "Te garantizo [S3] la aprobación del crédito [S14].")[-1][1]
-    assert datos == {"texto": MENSAJES[Regla.PROMESA_CONDICIONES]}
+    assert datos == {"texto": MENSAJES[Regla.PROMESA_CONDICIONES], "bloqueo": "salida"}
     assert guardados == []
 
 
 def test_fuga_del_prompt_propio(preguntar: Preguntar) -> None:
     datos = preguntar(PROMPT.split("# Límites")[1])[-1][1]
-    assert datos == {"texto": MENSAJES[Regla.FUGA_PROMPT]}
+    assert datos == {"texto": MENSAJES[Regla.FUGA_PROMPT], "bloqueo": "salida"}
 
 
 @pytest.mark.parametrize(

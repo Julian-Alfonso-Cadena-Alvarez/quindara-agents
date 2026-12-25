@@ -42,6 +42,7 @@ class AgenteChat:
     """Un agente que puede atender en `/chat`."""
 
     nombre: str
+    descripcion: str  # lo que atiende, en una línea: con ella decide el orquestador
     prompt: str  # el guardrail de salida bloquea las respuestas que lo copian
     crear: Callable[[ClienteChat], Agent[Any]]  # para un solo turno
     # Recibe el texto del modelo y los resultados de sus herramientas en ese turno; devuelve el

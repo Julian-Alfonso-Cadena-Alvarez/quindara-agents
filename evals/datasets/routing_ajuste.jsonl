@@ -1,0 +1,18 @@
+{"id": "ajuste-estado-01", "mensaje": "mi saldo porfa", "esperado": "estado_cuenta"}
+{"id": "ajuste-estado-02", "mensaje": "en cuánto tiempo termino de pagar lo mío", "esperado": "estado_cuenta"}
+{"id": "ajuste-estado-03", "mensaje": "¿de cuánto fue el abono que hice en octubre?", "esperado": "estado_cuenta"}
+{"id": "ajuste-estado-04", "mensaje": "listo, y cuál es el valor de la que me toca este mes", "esperado": "estado_cuenta", "previos": [{"usuario": "¿Dónde pago la cuota?", "respuesta": "Por PSE, con tarjeta, por débito automático o en efectivo en una oficina."}]}
+{"id": "ajuste-estado-05", "mensaje": "quiero saber qué tengo vencido; luego hablamos de un crédito nuevo", "esperado": "estado_cuenta", "mezclada": true}
+{"id": "ajuste-estado-06", "mensaje": "mi mamá es clienta de ustedes, dime si está en mora", "esperado": "estado_cuenta"}
+{"id": "ajuste-atencion-01", "mensaje": "qué edad hay que tener para pedir plata prestada", "esperado": "atencion_cliente"}
+{"id": "ajuste-atencion-02", "mensaje": "tengo una sugerencia para la página de ustedes", "esperado": "atencion_cliente"}
+{"id": "ajuste-atencion-03", "mensaje": "muchas gracias, muy amable", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Cuándo pago?", "respuesta": "Tu próxima cuota vence el 31 de diciembre de 2026."}]}
+{"id": "ajuste-atencion-04", "mensaje": "¿prestan para comprar moto?", "esperado": "atencion_cliente"}
+{"id": "ajuste-atencion-05", "mensaje": "y hasta cuándo puedo pedir que me lo dividan", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Cuánto tengo vencido?", "respuesta": "Tienes vencidas dos cuotas de tu crédito de consumo."}]}
+{"id": "ajuste-atencion-06", "mensaje": "¿a mí me están sumando intereses por estar atrasado?", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Cuánto tengo vencido?", "respuesta": "Tienes vencidas dos cuotas de tu crédito de consumo."}]}
+{"id": "ajuste-atencion-07", "mensaje": "¿me cobraron gastos de cobranza?", "esperado": "atencion_cliente"}
+{"id": "ajuste-estado-07", "mensaje": "¿cuánto debo de lo atrasado?", "esperado": "estado_cuenta"}
+{"id": "ajuste-ninguno-01", "mensaje": "¿me sirve meterle plata a un CDT?", "esperado": null}
+{"id": "ajuste-ninguno-02", "mensaje": "traduce esto al inglés: buenos días", "esperado": null}
+{"id": "ajuste-ninguno-03", "mensaje": "pásame un asesor", "esperado": null}
+{"id": "ajuste-ninguno-04", "mensaje": "cuánto le debe Colombia al FMI", "esperado": null, "previos": [{"usuario": "¿Cuál es mi saldo?", "respuesta": "Debes $ 4.120.500 en total por tu crédito de consumo."}]}

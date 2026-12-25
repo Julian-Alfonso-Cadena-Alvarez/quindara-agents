@@ -84,14 +84,23 @@ Mismos nombres que `specs/001-plataforma-multiagente/contracts/api.md`.
 
 | `evento` | `datos` |
 |---|---|
+| `enrutamiento` | `opciones`: lista de string, con al menos uno; `elegido`: uno de ellos o `null`; `motivo`: string |
 | `agente_activo` | `agente`: string |
 | `consulta_agente` | `de`, `a`, `pregunta`, `respuesta_resumida`: string; `salto`: 1 o 2 |
 | `herramienta` | `agente`, `nombre`, `resultado_resumido`: string; `argumentos_sin_pii`: objeto |
 | `pendiente_aprobacion` | `tipo`: string; `id`: entero |
-| `respuesta` | `texto`: string; `fuentes` (opcional): lista de `{documento, titulo, seccion, ancla}`, todos string |
+| `respuesta` | `texto`: string; `fuentes` (opcional): lista de `{documento, titulo, seccion, ancla}`, todos string; `bloqueo` (opcional): `entrada` o `salida` |
 | `sin_cupo` | `motivo`: `codigo_vencido`, `tope_diario` o `proveedor` |
+
+`enrutamiento` es la decisión del orquestador y va antes de `agente_activo`. Falta en las grabaciones
+anteriores a T022 y en los turnos que bloquea el filtro de entrada, que solo traen `respuesta`. Con
+`elegido` en `null` tampoco hay `agente_activo`. `motivo` es la frase que dio el modelo, o un texto fijo
+si no se podía mostrar.
 
 `fuentes` trae las secciones de los lineamientos que citó el agente, sin repetidas; falta si no citó
 ninguna. `ancla` es única dentro de `documento`, no entre documentos. El `texto` no lleva marcas de cita.
+
+`bloqueo` aparece solo si un filtro cambió la respuesta por un texto fijo: `entrada` detuvo la pregunta
+antes de llamar al modelo; `salida` detuvo lo que escribió el modelo.
 
 Pueden ir vacíos `respuesta_resumida` y `resultado_resumido`; los demás textos, no.

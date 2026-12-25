@@ -24,6 +24,7 @@ from evals.run_evals import DATASETS, ESTADO_CUENTA, correr
 from generator.base import poblar
 from generator.generacion import generar
 from quindara.agents.estado_cuenta.calculos import formato_pesos, situacion
+from quindara.api.agentes import agente_estado_cuenta, agente_fijo
 from quindara.api.app import app
 from quindara.api.chat import fabrica_de_cliente
 from quindara.config import ConfigLLM, hoy
@@ -88,13 +89,15 @@ def test_graba_y_evalua_con_sesion_real(base: str, monkeypatch: pytest.MonkeyPat
     ]
     pendientes = iter(modelos)
     monkeypatch.setitem(app.dependency_overrides, obtener_database_url, lambda: base)
+    monkeypatch.setitem(app.dependency_overrides, agente_fijo, agente_estado_cuenta)
     monkeypatch.setitem(
         app.dependency_overrides, fabrica_de_cliente, lambda: lambda: next(pendientes)
     )
 
     conversador = Conversador(app)
     guion = leer_guiones()[0]
-    guion = guion.model_copy(update={"turnos": guion.turnos[:2]})
+    turnos = tuple(t.model_copy(update={"agente": None}) for t in guion.turnos[:3:2])
+    guion = guion.model_copy(update={"turnos": turnos})
     grabacion = asyncio.run(grabar(guion, conversador, repositorio, HOY, ConfigLLM("falso")))
     assert grabacion.turnos[0].eventos[-1].datos == {"texto": respuesta}
     # El segundo turno llegó en la misma sesión: el modelo recibió el primero como historial.

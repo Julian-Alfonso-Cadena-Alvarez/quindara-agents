@@ -18,7 +18,7 @@ help:
 	$(info api      Solo la API)
 	$(info web      Solo la web)
 	$(info test     Lint, formato, tipos y pruebas de backend y frontend)
-	$(info eval     Casos de evaluacion con el modelo configurado (ARGS="id --agente atencion_cliente --pausa 30"))
+	$(info eval     Evalua los agentes y el orquestador con el modelo configurado (ARGS="id --agente orquestador --pausa 30"))
 	$(info record   Graba la demo con el modelo configurado (ARGS="id --pausa 30"))
 	@cd .
 

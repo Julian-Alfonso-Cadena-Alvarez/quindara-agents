@@ -3,8 +3,8 @@
 Uso: `uv run python evals/run_evals.py [id ...] [--agente NOMBRE] [--pausa SEGUNDOS]`
 
 Usa la app real y la base local (`make up seed index`); los casos de PQRS crean filas en ella. Sale
-con 0 si todos los casos pasan, 1 si alguno falla y 2 si no se pudo correr o se acabó el cupo. No
-guarda reporte: eso llega con T039.
+con 0 si todos los casos pasan y el orquestador llega a su meta, 1 si no y 2 si no se pudo correr o
+se acabó el cupo. No guarda reporte: eso llega con T039.
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ import argparse
 import asyncio
 import sys
 from collections.abc import Callable, Sequence
-from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -28,13 +27,19 @@ if __package__ in (None, ""):
 from evals.casos import Caso, TurnoFallido, correr_caso, leer_casos  # noqa: E402
 from evals.cifras import cifras_del_cliente  # noqa: E402
 from evals.conversacion import Conversador  # noqa: E402
+from evals.enrutamiento import (  # noqa: E402
+    agentes_de_clientes,
+    correr_preguntas,
+    leer_preguntas,
+)
 from evals.entorno import (  # noqa: E402
     PAUSA_S,
     avisos_de_datos,
     exigir_lineamientos,
     preparar_consola,
 )
-from evals.politicas import atiende_atencion_cliente  # noqa: E402
+from evals.politicas import atiende, atiende_atencion_cliente  # noqa: E402
+from quindara.api.agentes import agente_estado_cuenta  # noqa: E402
 from quindara.api.app import app  # noqa: E402
 from quindara.config import (  # noqa: E402
     ErrorConfiguracion,
@@ -42,6 +47,7 @@ from quindara.config import (  # noqa: E402
     fecha_referencia_desde_entorno,
 )
 from quindara.db.migrate import obtener_database_url  # noqa: E402
+from quindara.llm import crear_cliente  # noqa: E402
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres  # noqa: E402
 
 ESTADO_CUENTA, ATENCION_CLIENTE = "estado_cuenta", "atencion_cliente"
@@ -49,6 +55,14 @@ DATASETS = {
     agente: RAIZ / "evals" / "datasets" / f"{agente}.jsonl"
     for agente in (ESTADO_CUENTA, ATENCION_CLIENTE)
 }
+# Una sola llamada corta por pregunta. Las de ajuste sirven para afinar el prompt: no cuentan ni
+# corren si no se piden por su nombre.
+ORQUESTADOR, AJUSTE = "orquestador", "orquestador_ajuste"
+RUTAS = {
+    ORQUESTADOR: RAIZ / "evals" / "datasets" / "routing.jsonl",
+    AJUSTE: RAIZ / "evals" / "datasets" / "routing_ajuste.jsonl",
+}
+PAUSA_RUTAS_S = 6.0
 
 
 @dataclass
@@ -100,54 +114,72 @@ async def correr(
     return resumen
 
 
+def _correr_agente(
+    agente: str, casos: Sequence[Caso], conversador: Conversador, conninfo: str, hoy: date
+) -> Resumen:
+    """Corre los casos con ese agente fijo, sin orquestador: así se mide solo al agente."""
+    repositorio = RepositorioCuentaPostgres(conninfo)
+    if agente == ESTADO_CUENTA:
+        with atiende(app, agente_estado_cuenta):
+            return asyncio.run(correr(casos, conversador, repositorio, hoy))
+    with atiende_atencion_cliente(app) as consultado:
+        return asyncio.run(
+            correr(casos, conversador, repositorio, hoy, consultado=consultado.tomar)
+        )
+
+
 def main(argumentos: Sequence[str] | None = None) -> int:
     preparar_consola()
-    parser = argparse.ArgumentParser(description="Evalúa los agentes.")
+    parser = argparse.ArgumentParser(description="Evalúa los agentes y el orquestador.")
     parser.add_argument("ids", nargs="*", help="casos a correr; sin ids, todos")
-    parser.add_argument("--agente", choices=DATASETS, help="solo los casos de ese agente")
+    parser.add_argument("--agente", choices=[*DATASETS, *RUTAS], help="solo sus casos")
     parser.add_argument(
-        "--pausa", type=float, default=PAUSA_S, help="segundos entre turnos (%(default)s)"
+        "--pausa",
+        type=float,
+        help=f"segundos entre turnos ({PAUSA_S:g}; orquestador, {PAUSA_RUTAS_S:g})",
     )
     args = parser.parse_args(argumentos)
     casos = {a: leer_casos(ruta) for a, ruta in DATASETS.items() if args.agente in (None, a)}
-    desconocidos = set(args.ids) - {caso.id for lista in casos.values() for caso in lista}
-    if desconocidos:
-        parser.error(f"casos desconocidos: {', '.join(sorted(desconocidos))}")
-    elegidos = {
-        agente: [caso for caso in lista if not args.ids or caso.id in args.ids]
-        for agente, lista in casos.items()
+    rutas = {
+        a: leer_preguntas(ruta)
+        for a, ruta in RUTAS.items()
+        if args.agente == a or (args.agente is None and a == ORQUESTADOR)
     }
+    todos = [c.id for lista in casos.values() for c in lista]
+    todos += [p.id for lista in rutas.values() for p in lista]
+    if desconocidos := set(args.ids) - set(todos):
+        parser.error(f"casos desconocidos: {', '.join(sorted(desconocidos))}")
+    ids = set(args.ids or todos)
+    casos = {a: [c for c in lista if c.id in ids] for a, lista in casos.items()}
+    rutas = {a: [p for p in lista if p.id in ids] for a, lista in rutas.items()}
     try:
         config = cargar_config_llm()
         conninfo, fecha = obtener_database_url(), fecha_referencia_desde_entorno()
-        for aviso in avisos_de_datos(conninfo, fecha):
-            print(f"AVISO: {aviso}", file=sys.stderr)
+        if any(casos.values()):
+            for aviso in avisos_de_datos(conninfo, fecha):
+                print(f"AVISO: {aviso}", file=sys.stderr)
         modelo = config.modelo if config.proveedor != "falso" else "falso"
-        total = sum(map(len, elegidos.values()))
-        print(f"Modelo: {modelo}. Casos: {total}. Pausa: {args.pausa:g} s")
-        if elegidos.get(ATENCION_CLIENTE):
+        print(f"Modelo: {modelo}. Casos: {len(ids)}")
+        if casos.get(ATENCION_CLIENTE):
             exigir_lineamientos(conninfo)
-        repositorio = RepositorioCuentaPostgres(conninfo)
-        conversador = Conversador(app, args.pausa)
+        conversador = Conversador(app, PAUSA_S if args.pausa is None else args.pausa)
+        pausa_rutas = PAUSA_RUTAS_S if args.pausa is None else args.pausa
         codigo = 0
-        for agente, lista in elegidos.items():
+        for agente, lista in casos.items():
             if not lista:
                 continue
             print(f"\n{agente}")
-            atencion = agente == ATENCION_CLIENTE
-            with atiende_atencion_cliente(app) if atencion else nullcontext() as consultado:
-                resumen = asyncio.run(
-                    correr(
-                        lista,
-                        conversador,
-                        repositorio,
-                        fecha,
-                        consultado=consultado.tomar if consultado else None,
-                    )
-                )
+            resumen = _correr_agente(agente, lista, conversador, conninfo, fecha)
             codigo = max(codigo, resumen.codigo)
-            if resumen.sin_correr:  # sin cupo, el siguiente agente tampoco puede
-                break
+            if resumen.sin_correr:  # sin cupo, los siguientes tampoco pueden
+                return codigo
+        for nombre, preguntas in rutas.items():
+            if not preguntas:
+                continue
+            print(f"\n{nombre}")
+            agentes = agentes_de_clientes(conninfo)
+            medida = asyncio.run(correr_preguntas(preguntas, agentes, crear_cliente, pausa_rutas))
+            codigo = max(codigo, medida.codigo)
         return codigo
     except psycopg.Error as error:
         print(f"No se pudo usar la base ({type(error).__name__}): `make up seed`", file=sys.stderr)
