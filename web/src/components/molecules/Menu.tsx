@@ -2,7 +2,7 @@ import { RUTAS, type Pagina } from '../../api/rutas.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
 import estilos from './Menu.module.css'
 
-const PAGINAS: readonly Pagina[] = ['inicio', 'demo']
+const PAGINAS: readonly Pagina[] = ['inicio', 'demo', 'lineamientos']
 
 export function Menu({ activa }: { activa: Pagina | null }) {
   return (

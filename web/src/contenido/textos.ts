@@ -5,7 +5,7 @@ import type { EstadoPaso } from '../api/recorrido.ts'
 /** Todos los textos de la página. Los mensajes de error técnicos están en `src/api`. */
 export const TEXTOS = {
   marca: 'Quindara',
-  menu: { titulo: 'Páginas', inicio: 'Inicio', demo: 'Demo' },
+  menu: { titulo: 'Páginas', inicio: 'Inicio', demo: 'Demo', lineamientos: 'Lineamientos' },
   tituloDemo: 'Demo | Quindara',
 
   noExiste: {
@@ -17,6 +17,16 @@ export const TEXTOS = {
 
   titular: 'Mira qué consulta un agente de IA antes de responder',
   aclaracion: 'Financiera ficticia con datos sintéticos',
+
+  lineamientos: {
+    pagina: 'Lineamientos | Quindara',
+    titulo: 'Las reglas con las que responde el agente',
+    aviso:
+      'Son reglas inventadas para esta demo: Quindara no existe y no da créditos.',
+    origen:
+      'El agente de Atención al cliente busca en estos mismos textos antes de responder y cita la sección que usó. Esta página se genera de los mismos archivos.',
+    indice: 'Índice',
+  },
 
   personajes: {
     titulo: 'Elige quién pregunta',
@@ -90,7 +100,11 @@ export const TEXTOS = {
   },
 
   conversacion: {
-    agente: 'Agente',
+    /** Los textos fijos que salen sin que atienda un agente. */
+    automatico: 'Mensaje automático',
+    cambio: 'cambió el agente',
+    fuente: (total: number) => (total === 1 ? 'Fuente:' : 'Fuentes:'),
+    otraPestana: '(se abre en otra pestaña)',
     trabajando: 'Preparando la respuesta…',
     pendiente: (tipo: string, id: number) =>
       `Queda pendiente de aprobación por una persona: ${tipo}, número ${id}.`,
@@ -100,7 +114,7 @@ export const TEXTOS = {
     titulo: (pregunta: number) => `Recorrido de la pregunta ${pregunta}`,
     elegir: 'Ver el recorrido de',
     opcion: (pregunta: number) => `Pregunta ${pregunta}`,
-    vacio: 'Aquí verás, paso a paso, qué hace el agente con cada pregunta.',
+    vacio: 'Aquí verás, paso a paso, qué pasa con cada pregunta.',
     ayuda: 'Toca un paso para ver su detalle.',
     usadas: 'Herramientas y consultas, en orden',
     libres: 'Herramientas sin usar',
@@ -108,12 +122,24 @@ export const TEXTOS = {
     pregunta: (nombre: string) => `Pregunta de ${nombre}`,
     filtro: 'Filtro de entrada',
     filtroNota: 'revisa la pregunta',
+    filtroDetuvo: 'detuvo la pregunta',
+    orquestador: 'Orquestador',
+    orquestadorNota: 'elige quién atiende',
+    motivo: 'Motivo que dio el orquestador',
+    ninguno: 'No eligió ningún agente',
+    opciones: 'Agentes que podía elegir',
+    elegido: 'elegido',
+    noElegido: 'no elegido',
     agente: (nombre: string) => `Agente ${nombre}`,
     agenteNota: 'a cargo de la pregunta',
     agentePendiente: 'Agente',
     consulta: (agente: string) => `Consulta a ${agente}`,
     respuesta: 'Respuesta',
     respuestaNota: 'un filtro revisa el texto del modelo',
+    asesorNota: 'texto fijo: sugiere hablar con un asesor',
+    fijaNota: 'texto fijo, sin pasar por un agente',
+    detenidaNota: 'texto fijo: la pregunta no llegó a la IA',
+    salidaDetuvo: 'texto fijo: un filtro detuvo lo que escribió el modelo',
     sinCupo: 'Sin respuesta',
     sinCupoNota: 'no hay cupo',
     sinUsar: 'sin usar',
@@ -128,12 +154,24 @@ export const TEXTOS = {
       sin_dato: 'sin registro en esta pregunta',
     } satisfies Record<EstadoPaso, string>,
 
-    // Los eventos no dicen si un filtro detuvo algo: estos textos solo cuentan qué hace siempre.
     detalleFiltro:
-      'Un filtro de reglas revisa cada pregunta antes de enviarla al modelo. Si la detiene, sale un mensaje fijo. Esta página no recibe el resultado de esa revisión.',
+      'Un filtro de reglas revisa cada pregunta antes de enviarla al modelo. Si la detiene, sale un mensaje fijo.',
+    detalleFiltroDetuvo:
+      'Son reglas en código. Reconocieron algo que el chat no permite y detuvieron la pregunta: no la recibió el orquestador, ningún agente ni el modelo.',
+    detalleOrquestador:
+      'Lee la pregunta y elige un agente de la lista, o ninguno. El motivo es la frase que entregó junto con su decisión.',
+    detalleOrquestadorPendiente: 'Todavía no ha elegido.',
+    detalleNoElegido: 'El orquestador no lo eligió para esta pregunta.',
+    atiende: 'Atiende',
+    detalleAsesor:
+      'Como ningún agente atiende el tema, el código responde con un texto fijo que sugiere hablar con un asesor.',
+    detalleFija:
+      'Esta pregunta terminó sin llegar a un agente. Pasa cuando algo falla antes de elegir quién la atiende.',
     detalleAgente: 'Puede usar sus herramientas antes de responder.',
     detalleRespuesta:
-      'Otro filtro revisa lo que escribe el modelo antes de mostrarlo. Si lo detiene, sale un mensaje fijo. Esta página no recibe el resultado de esa revisión.',
+      'Otro filtro revisa lo que escribe el modelo antes de mostrarlo. Si lo detiene, sale un mensaje fijo.',
+    detalleSalidaDetuvo:
+      'El filtro de salida detuvo el texto del modelo y el código respondió con un mensaje fijo.',
     detalleSinCupo: 'El turno terminó sin respuesta del agente.',
     detalleSinDato: 'Esta pregunta terminó sin registro de este paso.',
     detalleLibre: 'El agente no la usó en esta pregunta.',
@@ -159,7 +197,7 @@ export const TEXTOS = {
 
   enVivo: {
     titulo: (nombre: string) => `Conversación en vivo como ${nombre}`,
-    inicio: 'Pregunta por el saldo, la próxima cuota o los pagos.',
+    inicio: 'Pregunta por tus créditos o por las reglas de Quindara: requisitos, tasas, pagos.',
     etiqueta: 'Tu mensaje',
     enviar: 'Enviar mensaje',
     detener: 'Detener',
@@ -188,6 +226,18 @@ const AGENTES: Readonly<Record<string, string>> = {
   cobranza: 'Cobranza',
   talento_humano: 'Talento Humano',
   orquestador: 'Orquestador',
+}
+
+/** Resumen de las descripciones de `src/quindara/api/agentes.py`, con las que decide el orquestador. */
+const TEMAS: Readonly<Record<string, string>> = {
+  estado_cuenta: 'los créditos que ya tiene la persona: saldo, cuotas, pagos, mora y certificado.',
+  atencion_cliente:
+    'las reglas iguales para todos, como requisitos, tasas y acuerdos, y las peticiones, quejas y reclamos.',
+}
+
+/** Los temas de un agente; `undefined` si la página no lo conoce. */
+export function temasDe(codigo: string): string | undefined {
+  return Object.hasOwn(TEMAS, codigo) ? TEMAS[codigo] : undefined
 }
 
 /** Nombre legible de un agente; uno desconocido se muestra sin guiones bajos. */

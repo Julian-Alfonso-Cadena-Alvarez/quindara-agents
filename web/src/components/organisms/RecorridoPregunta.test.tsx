@@ -5,17 +5,18 @@ import { describe, expect, it } from 'vitest'
 import type { EventoAgente } from '../../api/eventos.ts'
 import { agruparPorTurno } from '../../api/turnos.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
-import { activo, consulta, herramienta, respuesta, sinCupo } from '../../pruebas/eventos.ts'
+import { activo, consulta, herramienta, respuesta, ruta, sinCupo } from '../../pruebas/eventos.ts'
 import { RecorridoPregunta } from './RecorridoPregunta.tsx'
 
 const textos = TEXTOS.recorrido
 const quieto = { animar: false, pausado: false, velocidad: 1, desde: 0 }
 
-function elemento(eventos: readonly EventoAgente[], movimiento = quieto) {
-  const [turno] = agruparPorTurno([
-    { tipo: 'mensaje_usuario', turno: 0, texto: '¿Cuánto debo?' },
+function elemento(eventos: readonly EventoAgente[], movimiento = quieto, conOrquestador = false) {
+  const pasos = [
+    { tipo: 'mensaje_usuario' as const, turno: 0, texto: '¿Cuánto debo?' },
     ...eventos.map((evento) => ({ tipo: 'evento' as const, turno: 0, evento })),
-  ])
+  ]
+  const [turno] = agruparPorTurno(pasos, conOrquestador)
   return <RecorridoPregunta turno={turno} usuario="Mariana" abierto movimiento={movimiento} />
 }
 
@@ -82,7 +83,93 @@ describe('RecorridoPregunta', () => {
 
     rerender(elemento([sinCupo]))
     expect(screen.getByRole('button', { name: /^Sin respuesta/ })).toBeInTheDocument()
-    expect(screen.getAllByText(textos.sinDato)).toHaveLength(2)
+    expect(screen.getAllByText(textos.sinDato)).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^Agente/ })).toBeNull()
+  })
+
+  describe('con orquestador', () => {
+    const MOTIVO = 'Pregunta por su saldo.'
+
+    it('muestra a quiénes podía elegir, el elegido, el motivo y sus herramientas', () => {
+      render(
+        elemento([
+          ruta('atencion_cliente', MOTIVO),
+          activo('atencion_cliente'),
+          herramienta('buscar_politicas', '4 secciones'),
+          respuesta,
+        ]),
+      )
+      expect(screen.getByRole('button', { name: /^Orquestador/ })).toHaveTextContent(
+        `Orquestador ${textos.motivo}: ${MOTIVO} hecho`,
+      )
+      expect(nombres(textos.opciones)).toEqual([
+        'Estado de cuenta no elegido',
+        'Atención al cliente elegido hecho',
+      ])
+      expect(nombres(textos.usadas)).toEqual(['1 Lineamientos 4 secciones hecho'])
+      expect(nombres(textos.libres)).toEqual(['Radicar PQRS sin usar'])
+    })
+
+    it('sin elegido no hay herramientas y la respuesta sugiere un asesor', () => {
+      render(elemento([ruta(null, MOTIVO), respuesta], { ...quieto, animar: true }))
+      expect(nombres(textos.opciones)).toEqual([
+        'Estado de cuenta no elegido',
+        'Atención al cliente no elegido',
+      ])
+      expect(screen.getByText(textos.ninguno)).toBeInTheDocument()
+      expect(screen.getByText(textos.asesorNota)).toBeInTheDocument()
+      expect(screen.queryByRole('list', { name: textos.libres })).toBeNull()
+      expect(document.querySelector('[data-a="respuesta"]')).toHaveAttribute(
+        'data-de',
+        'orquestador',
+      )
+    })
+
+    it('si el turno solo trae la respuesta, no inventa pasos', () => {
+      for (const final of [respuesta, sinCupo]) {
+        const { unmount } = render(elemento([final], quieto, true))
+        expect(screen.getAllByRole('button').map((b) => b.dataset.paso)).toEqual([
+          'pregunta',
+          'filtro',
+          'respuesta',
+        ])
+        expect(screen.getByText(textos.sinDato)).toBeInTheDocument()
+        unmount()
+      }
+    })
+
+    it('si el filtro detuvo la pregunta, lo dice y no aparece ningún agente', () => {
+      const bloqueada: EventoAgente = {
+        evento: 'respuesta',
+        datos: { texto: 'Texto fijo', bloqueo: 'entrada' },
+      }
+      render(elemento([bloqueada], undefined, true))
+      expect(screen.getAllByRole('button').map((b) => b.dataset.paso)).toEqual([
+        'pregunta',
+        'filtro',
+        'respuesta',
+      ])
+      expect(screen.getByText(textos.filtroDetuvo)).toBeInTheDocument()
+      expect(screen.getByText(textos.detenidaNota)).toBeInTheDocument()
+    })
+
+    it('antes de elegir no adelanta la decisión, y sin cupo después de elegir se dice', () => {
+      const { rerender } = render(elemento([], quieto, true))
+      expect(screen.getByRole('button', { name: /^Orquestador/ })).toHaveTextContent(
+        textos.estados.pendiente,
+      )
+      expect(screen.queryByRole('list', { name: textos.opciones })).toBeNull()
+      rerender(elemento([ruta('estado_cuenta', MOTIVO), activo(), sinCupo], quieto, true))
+      expect(screen.getByRole('button', { name: /^Sin respuesta/ })).toBeInTheDocument()
+      expect(nombres(textos.opciones)[0]).toBe('Estado de cuenta elegido hecho')
+    })
+
+    it('el detalle de un agente no elegido dice qué atiende', async () => {
+      render(elemento([ruta('estado_cuenta', MOTIVO), activo(), respuesta]))
+      await userEvent.click(screen.getByRole('button', { name: /^Atención al cliente/ }))
+      expect(screen.getByText(textos.detalleNoElegido)).toBeInTheDocument()
+      expect(screen.getByText(/requisitos, tasas/)).toBeInTheDocument()
+    })
   })
 
   it('abre el detalle al enfocar o tocar un paso y lo cierra con Escape', async () => {

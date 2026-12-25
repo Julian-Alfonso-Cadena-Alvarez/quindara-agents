@@ -1,4 +1,4 @@
-import type { EventoAgente } from './eventos.ts'
+import type { EventoAgente, Filtro } from './eventos.ts'
 import type { EventoDe } from './turnos.ts'
 
 /**
@@ -6,6 +6,9 @@ import type { EventoDe } from './turnos.ts'
  * ningún evento de ese paso.
  */
 export type EstadoPaso = 'hecho' | 'en_curso' | 'pendiente' | 'sin_dato'
+
+/** Entre quiénes podía elegir el orquestador, a quién eligió y el motivo que dio. */
+export type Decision = EventoDe<'enrutamiento'>['datos']
 
 /** `agente_activo` solo aparece aquí si otro agente toma la pregunta a mitad del turno. */
 export type EventoAccion = EventoDe<'herramienta' | 'consulta_agente' | 'agente_activo'>
@@ -20,6 +23,8 @@ export interface Accion {
 
 export interface Recorrido {
   filtro: EstadoPaso
+  /** `null` si no intervino. Sin `decision`, todavía no ha elegido. */
+  orquestador: { decision: Decision | null; indice: number | null } | null
   /** `indice` es `null` si se conoce al agente por lo que hizo y no por su propio evento. */
   agente: { codigo: string | null; estado: EstadoPaso; indice: number | null }
   /** En el orden en que llegaron. */
@@ -28,15 +33,20 @@ export interface Recorrido {
   libres: { nombre: string; casilla: number }[]
   /** `null` mientras no termine el turno. */
   final: { evento: EventoDe<'respuesta' | 'sin_cupo'>; indice: number } | null
+  /** El filtro que detuvo el turno; `null` si ninguno, o si la grabación no lo dice. */
+  bloqueo: Filtro | null
 }
 
 /**
- * Camino de una pregunta, solo con lo que dicen sus eventos. `agente_activo` sale antes de que
- * corra el filtro de entrada: el filtro se da por hecho con el evento siguiente, no con ese.
+ * Camino de una pregunta, solo con lo que dicen sus eventos. Sin orquestador, `agente_activo` sale
+ * antes de que corra el filtro de entrada: el filtro se da por hecho con el evento siguiente, no con
+ * ese. `enrutamiento`, en cambio, llega después del filtro.
  */
 export function armarRecorrido(
   eventos: readonly EventoAgente[],
   herramientasDe: (agente: string) => readonly string[],
+  /** La conversación tiene orquestador: se muestra desde antes de que elija. */
+  conOrquestador = false,
 ): Recorrido {
   const agentes: string[] = []
   const acciones: Accion[] = []
@@ -44,7 +54,10 @@ export function armarRecorrido(
   const conocidas = new Set<string>()
   let casillas = 0
   let indiceAgente: number | null = null
+  let decision: Decision | null = null
+  let indiceDecision: number | null = null
   let final: Recorrido['final'] = null
+  let bloqueo: Filtro | null = null
 
   const activar = (agente: string) => {
     agentes.push(agente)
@@ -60,6 +73,14 @@ export function armarRecorrido(
 
   for (const [indice, evento] of eventos.entries()) {
     switch (evento.evento) {
+      case 'enrutamiento':
+        decision = evento.datos
+        indiceDecision = indice
+        if (agentes.length > 0 || decision.elegido === null) break
+        // Desde aquí ya se sabe quién atiende: su `agente_activo` no agrega nada.
+        indiceAgente = indice
+        activar(decision.elegido)
+        break
       case 'agente_activo':
         if (agentes.at(-1) === evento.datos.agente) break
         if (agentes.length === 0) indiceAgente = indice
@@ -80,13 +101,20 @@ export function armarRecorrido(
       case 'respuesta':
       case 'sin_cupo':
         final = { evento, indice }
+        if (evento.evento === 'respuesta') bloqueo = evento.datos.bloqueo ?? null
     }
   }
 
   const codigo = agentes[0] ?? null
   const sinAgente: EstadoPaso = final ? 'sin_dato' : 'pendiente'
+  const filtrada =
+    bloqueo === 'entrada' ||
+    decision !== null ||
+    (codigo !== null && (final !== null || acciones.length > 0))
+  const esperando = conOrquestador && eventos.length === 0
   return {
-    filtro: codigo === null ? sinAgente : final || acciones.length > 0 ? 'hecho' : 'en_curso',
+    filtro: filtrada ? 'hecho' : codigo !== null || esperando ? 'en_curso' : sinAgente,
+    orquestador: decision || esperando ? { decision, indice: indiceDecision } : null,
     agente: {
       codigo,
       estado: codigo === null ? sinAgente : final ? 'hecho' : 'en_curso',
@@ -95,5 +123,6 @@ export function armarRecorrido(
     acciones,
     libres: [...libres].map(([nombre, casilla]) => ({ nombre, casilla })),
     final,
+    bloqueo,
   }
 }

@@ -58,6 +58,7 @@
   --ancho-mensaje: 85%;
   --ancho-rotulo: 15rem; /* títulos de sección del inicio, a la izquierda */
   --ancho-credito: 20rem;
+  --ancho-indice: 18rem;
   --alto-ejemplo: 25rem; /* lo reserva mientras carga */
   --alto-cuota: 0.75rem;
   --alto-control: 2.75rem;
@@ -80,6 +81,9 @@
   --pulso: 0.75rem;
   --relleno-nodo: 0.25rem;
   --alto-herramienta: 4rem;
+  --alto-opcion: 3.25rem;
+  --codo-alto: 0.75rem; /* lo que baja una línea antes de cambiar de columna */
+  --caida: 1rem; /* de ahí a la caja del agente */
 
   /* Trazos y radios */
   --trazo: 1px;

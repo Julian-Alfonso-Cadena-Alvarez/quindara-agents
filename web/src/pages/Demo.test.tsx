@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import fixture from '../api/__fixtures__/prueba-dos-turnos.json'
+import conOrquestador from '../api/__fixtures__/prueba-orquestador.json'
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
 import { contexto } from '../pruebas/contexto.ts'
@@ -190,7 +191,8 @@ describe('Demo grabada', () => {
       expect(screen.getByText('Respuesta uno')).toBeInTheDocument()
       expect(enMovimiento()).toBe(0)
       act(() => boton('Reiniciar').click())
-      expect(screen.getByText(progreso(1))).toBeInTheDocument()
+      // Recién aparecida, la página puede tardar un instante en suscribirse al reproductor.
+      expect(await screen.findByText(progreso(1))).toBeInTheDocument()
     })
 
     it('una pregunta que no existe empieza por la primera', async () => {
@@ -236,6 +238,27 @@ describe('Demo grabada', () => {
     await abrir()
     expect(await screen.findByText(TEXTOS.grabacion.certificado)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: TEXTOS.enVivo.descargar })).toBeNull()
+  })
+
+  it('dice qué agente responde, cuándo cambia y de dónde salió', async () => {
+    rutas[`/recordings/${fixture.id}.json`] = () =>
+      Response.json({ ...conOrquestador, id: fixture.id })
+    await abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Ir al final' }))
+    const autores = [...document.querySelectorAll('[class*="autor"]')].map((e) => e.textContent)
+    const { automatico, cambio } = TEXTOS.conversacion
+    expect(autores.filter((autor) => autor !== 'Mariana')).toEqual([
+      'Estado de cuenta',
+      `Atención al cliente ${cambio}`,
+      automatico,
+      automatico,
+      'Atención al cliente',
+      `Estado de cuenta ${cambio}`,
+    ])
+    const fuente = screen.getByRole('link', { name: /^Tiempo de respuesta/ })
+    expect(fuente).toHaveAttribute('href', '/lineamientos#requisitos/tiempo-de-respuesta')
+    expect(fuente).toHaveAttribute('target', '_blank')
+    expect(fuente).toHaveAccessibleName(/otra pestaña/)
   })
 
   describe('escritura', () => {

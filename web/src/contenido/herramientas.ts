@@ -6,6 +6,10 @@ const POR_AGENTE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     consultar_pagos: 'Historial de pagos',
     generar_certificado_pdf: 'Certificado PDF',
   },
+  atencion_cliente: {
+    buscar_politicas: 'Lineamientos',
+    crear_pqrs: 'Radicar PQRS',
+  },
 }
 
 const NOMBRES = new Map(Object.values(POR_AGENTE).flatMap((nombres) => Object.entries(nombres)))

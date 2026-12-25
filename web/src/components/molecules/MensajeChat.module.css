@@ -15,6 +15,26 @@
   font-size: var(--texto-s);
 }
 
+.agente .autor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-1) var(--espacio-2);
+  color: var(--color-acento);
+  font-family: var(--fuente-rotulo);
+  font-size: var(--texto-m);
+  font-weight: var(--peso-medio);
+}
+
+.cambio {
+  padding: 0 var(--espacio-2);
+  border: var(--trazo) solid var(--color-acento);
+  border-radius: var(--radio-s);
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-normal);
+}
+
 .texto {
   white-space: pre-wrap;
 }

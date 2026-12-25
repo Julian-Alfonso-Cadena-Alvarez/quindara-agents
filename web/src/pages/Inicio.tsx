@@ -80,6 +80,9 @@ export function Inicio() {
             {parrafo}
           </p>
         ))}
+        <p>
+          <a href={RUTAS.lineamientos}>{problema.lineamientos}</a>
+        </p>
       </Seccion>
 
       <Seccion plano titulo={recorrido.titulo}>
@@ -141,17 +144,15 @@ export function Inicio() {
       </Seccion>
 
       <Seccion titulo={resultados.titulo}>
-        <h3 className={estilos.subtitulo}>
-          {resultados.resumen(RESULTADOS.aprobados, RESULTADOS.casos)}
-        </h3>
-        <p className={estilos.parrafo}>
-          {resultados.con(RESULTADOS.modelo, formatearDia(RESULTADOS.fecha))}
-        </p>
-        {resultados.textos.map((texto) => (
-          <p key={texto} className={estilos.parrafo}>
-            {texto}
-          </p>
+        <p className={estilos.parrafo}>{resultados.texto}</p>
+        {RESULTADOS.map(({ nombre, aprobados, casos, modelo, fecha, revisa }) => (
+          <div key={nombre}>
+            <h3 className={estilos.subtitulo}>{resultados.resumen(nombre, aprobados, casos)}</h3>
+            <p className={estilos.dato}>{resultados.con(modelo, formatearDia(fecha))}</p>
+            <p className={estilos.parrafo}>{revisa}</p>
+          </div>
         ))}
+        <p className={estilos.parrafo}>{resultados.limite}</p>
       </Seccion>
 
       <Seccion titulo={tecnologias.titulo}>

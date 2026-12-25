@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export const RUTAS = { inicio: '/', demo: '/demo' } as const
+export const RUTAS = { inicio: '/', demo: '/demo', lineamientos: '/lineamientos' } as const
 export type Pagina = keyof typeof RUTAS
 
 /** Página de una ruta; la barra final no cambia nada. `null` si no existe. */
@@ -14,6 +14,13 @@ export function paginaDe(ruta: string): Pagina | null {
 export function enlaceDemo(persona: number, pregunta?: number): string {
   const enlace = `${RUTAS.demo}?persona=${persona}`
   return pregunta === undefined ? enlace : `${enlace}&pregunta=${pregunta}`
+}
+
+/** `id` de una sección en la página: la misma ancla puede estar en dos documentos. */
+export const idSeccion = (documento: string, ancla: string) => `${documento}/${ancla}`
+
+export function enlaceSeccion(documento: string, ancla: string): string {
+  return `${RUTAS.lineamientos}#${idSeccion(documento, ancla)}`
 }
 
 /** Un parámetro que debe ser un entero positivo; `null` si falta o no lo es. */
@@ -74,6 +81,13 @@ function suscribir(oyente: () => void): () => void {
 }
 
 const leer = () => window.location.pathname + window.location.search
+
+/** Lo que va después de `#`; vacío si no hay nada. */
+export function useAncla(): string {
+  return useSyncExternalStore(suscribir, leerAncla)
+}
+
+const leerAncla = () => window.location.hash.slice(1)
 
 export function useRuta(): { pagina: Pagina | null; parametros: URLSearchParams } {
   const { pathname, searchParams } = new URL(

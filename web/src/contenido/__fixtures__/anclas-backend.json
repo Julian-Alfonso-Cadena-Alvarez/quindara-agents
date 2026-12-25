@@ -1,0 +1,176 @@
+[
+  {
+    "documento": "productos-y-tasas",
+    "titulo": "Productos, montos, tasas y plazos",
+    "seccion": "Crédito de consumo",
+    "ancla": "credito-de-consumo"
+  },
+  {
+    "documento": "productos-y-tasas",
+    "titulo": "Productos, montos, tasas y plazos",
+    "seccion": "Crédito de libre inversión",
+    "ancla": "credito-de-libre-inversion"
+  },
+  {
+    "documento": "productos-y-tasas",
+    "titulo": "Productos, montos, tasas y plazos",
+    "seccion": "Plazos",
+    "ancla": "plazos"
+  },
+  {
+    "documento": "productos-y-tasas",
+    "titulo": "Productos, montos, tasas y plazos",
+    "seccion": "Cómo se define la tasa",
+    "ancla": "como-se-define-la-tasa"
+  },
+  {
+    "documento": "productos-y-tasas",
+    "titulo": "Productos, montos, tasas y plazos",
+    "seccion": "Cuota mensual",
+    "ancla": "cuota-mensual"
+  },
+  {
+    "documento": "productos-y-tasas",
+    "titulo": "Productos, montos, tasas y plazos",
+    "seccion": "Cuántos créditos se pueden tener",
+    "ancla": "cuantos-creditos-se-pueden-tener"
+  },
+  {
+    "documento": "requisitos",
+    "titulo": "Requisitos para pedir un crédito",
+    "seccion": "Quién puede solicitarlo",
+    "ancla": "quien-puede-solicitarlo"
+  },
+  {
+    "documento": "requisitos",
+    "titulo": "Requisitos para pedir un crédito",
+    "seccion": "Documentos para empleados",
+    "ancla": "documentos-para-empleados"
+  },
+  {
+    "documento": "requisitos",
+    "titulo": "Requisitos para pedir un crédito",
+    "seccion": "Documentos para independientes",
+    "ancla": "documentos-para-independientes"
+  },
+  {
+    "documento": "requisitos",
+    "titulo": "Requisitos para pedir un crédito",
+    "seccion": "Documentos para pensionados",
+    "ancla": "documentos-para-pensionados"
+  },
+  {
+    "documento": "requisitos",
+    "titulo": "Requisitos para pedir un crédito",
+    "seccion": "Capacidad de pago",
+    "ancla": "capacidad-de-pago"
+  },
+  {
+    "documento": "requisitos",
+    "titulo": "Requisitos para pedir un crédito",
+    "seccion": "Clientes que ya tienen un crédito",
+    "ancla": "clientes-que-ya-tienen-un-credito"
+  },
+  {
+    "documento": "requisitos",
+    "titulo": "Requisitos para pedir un crédito",
+    "seccion": "Tiempo de respuesta",
+    "ancla": "tiempo-de-respuesta"
+  },
+  {
+    "documento": "requisitos",
+    "titulo": "Requisitos para pedir un crédito",
+    "seccion": "La aprobación no está garantizada",
+    "ancla": "la-aprobacion-no-esta-garantizada"
+  },
+  {
+    "documento": "pagos",
+    "titulo": "Pagos",
+    "seccion": "Canales de pago",
+    "ancla": "canales-de-pago"
+  },
+  {
+    "documento": "pagos",
+    "titulo": "Pagos",
+    "seccion": "Fecha de pago",
+    "ancla": "fecha-de-pago"
+  },
+  {
+    "documento": "pagos",
+    "titulo": "Pagos",
+    "seccion": "Pago anticipado",
+    "ancla": "pago-anticipado"
+  },
+  {
+    "documento": "pagos",
+    "titulo": "Pagos",
+    "seccion": "Certificado de deuda",
+    "ancla": "certificado-de-deuda"
+  },
+  {
+    "documento": "mora-y-acuerdos",
+    "titulo": "Mora y acuerdos de pago",
+    "seccion": "Cuándo hay mora",
+    "ancla": "cuando-hay-mora"
+  },
+  {
+    "documento": "mora-y-acuerdos",
+    "titulo": "Mora y acuerdos de pago",
+    "seccion": "Qué se cobra en mora",
+    "ancla": "que-se-cobra-en-mora"
+  },
+  {
+    "documento": "mora-y-acuerdos",
+    "titulo": "Mora y acuerdos de pago",
+    "seccion": "Quién puede pedir un acuerdo de pago",
+    "ancla": "quien-puede-pedir-un-acuerdo-de-pago"
+  },
+  {
+    "documento": "mora-y-acuerdos",
+    "titulo": "Mora y acuerdos de pago",
+    "seccion": "Condiciones del acuerdo",
+    "ancla": "condiciones-del-acuerdo"
+  },
+  {
+    "documento": "mora-y-acuerdos",
+    "titulo": "Mora y acuerdos de pago",
+    "seccion": "Aprobación del acuerdo",
+    "ancla": "aprobacion-del-acuerdo"
+  },
+  {
+    "documento": "mora-y-acuerdos",
+    "titulo": "Mora y acuerdos de pago",
+    "seccion": "Más de 90 días de mora",
+    "ancla": "mas-de-90-dias-de-mora"
+  },
+  {
+    "documento": "mora-y-acuerdos",
+    "titulo": "Mora y acuerdos de pago",
+    "seccion": "Descuentos y condonaciones",
+    "ancla": "descuentos-y-condonaciones"
+  },
+  {
+    "documento": "mora-y-acuerdos",
+    "titulo": "Mora y acuerdos de pago",
+    "seccion": "Contacto de cobranza",
+    "ancla": "contacto-de-cobranza"
+  },
+  {
+    "documento": "pqrs",
+    "titulo": "Peticiones, quejas, reclamos y sugerencias",
+    "seccion": "Qué se puede presentar",
+    "ancla": "que-se-puede-presentar"
+  },
+  {
+    "documento": "pqrs",
+    "titulo": "Peticiones, quejas, reclamos y sugerencias",
+    "seccion": "Cómo se radica",
+    "ancla": "como-se-radica"
+  },
+  {
+    "documento": "pqrs",
+    "titulo": "Peticiones, quejas, reclamos y sugerencias",
+    "seccion": "Tiempo de respuesta",
+    "ancla": "tiempo-de-respuesta"
+  }
+]

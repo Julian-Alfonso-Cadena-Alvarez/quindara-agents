@@ -1,6 +1,11 @@
 import type { EventoAgente } from '../api/eventos.ts'
 
 /** Eventos sueltos para armar turnos de prueba. */
+export const ruta = (elegido: string | null, motivo = 'Por el tema.'): EventoAgente => ({
+  evento: 'enrutamiento',
+  datos: { opciones: ['estado_cuenta', 'atencion_cliente'], elegido, motivo },
+})
+
 export const activo = (agente = 'estado_cuenta'): EventoAgente => ({
   evento: 'agente_activo',
   datos: { agente },

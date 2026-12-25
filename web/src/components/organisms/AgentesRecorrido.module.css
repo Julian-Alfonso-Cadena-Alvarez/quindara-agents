@@ -1,0 +1,77 @@
+/* Con dos agentes, sus columnas son las mismas de las herramientas. */
+.agentes {
+  --mitad-trazo: calc(var(--trazo-fuerte) / 2);
+
+  position: relative;
+}
+
+.lista {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
+  gap: var(--canal);
+  padding-top: calc(var(--codo-alto) + var(--caida));
+}
+
+/* Cada opción dibuja su camino desde el centro: `--lugar` es el centro de su columna. */
+.lista > li,
+.regreso {
+  --x: calc(var(--lugar) * (100% + var(--canal)) - var(--canal) / 2);
+}
+
+.tallo,
+.brazo,
+.caida,
+.sale,
+.directa {
+  position: absolute;
+}
+
+.tallo {
+  top: var(--aire-flecha);
+  left: calc(50% - var(--mitad-trazo));
+  z-index: 1; /* sobre los brazos sin recorrer */
+  width: var(--trazo-fuerte);
+  height: calc(var(--codo-alto) - var(--aire-flecha));
+}
+
+.brazo {
+  top: calc(var(--codo-alto) - var(--trazo-fuerte));
+  height: var(--trazo-fuerte);
+}
+
+.izquierda {
+  right: calc(50% - var(--mitad-trazo));
+  left: calc(var(--x) - var(--mitad-trazo));
+}
+
+.derecha {
+  right: calc(100% - var(--x) - var(--mitad-trazo));
+  left: calc(50% - var(--mitad-trazo));
+}
+
+.caida {
+  top: calc(var(--codo-alto) - var(--trazo-fuerte));
+  left: calc(var(--x) - var(--punta-ancho) / 2);
+  width: var(--punta-ancho);
+  height: calc(var(--caida) + var(--trazo-fuerte));
+}
+
+.regreso {
+  position: relative;
+  height: var(--codo-alto);
+}
+
+.sale {
+  top: var(--aire-flecha);
+  bottom: 0;
+  left: calc(var(--x) - var(--mitad-trazo));
+  width: var(--trazo-fuerte);
+}
+
+.directa {
+  top: var(--aire-flecha);
+  bottom: 0;
+  left: calc(50% - var(--mitad-trazo));
+  width: var(--trazo-fuerte);
+}

@@ -6,6 +6,7 @@ import { idPregunta, type EventoChat, type Turno } from '../../api/turnos.ts'
 import { nombreAgente, TEXTOS } from '../../contenido/textos.ts'
 import { Esperando } from '../atoms/Esperando.tsx'
 import { Aviso } from '../molecules/Aviso.tsx'
+import { FuentesRespuesta } from '../molecules/FuentesRespuesta.tsx'
 import { MensajeChat } from '../molecules/MensajeChat.tsx'
 import estilos from './TurnoConversacion.module.css'
 
@@ -19,14 +20,34 @@ interface Props {
   /** Va entre la pregunta y la respuesta; en pantallas anchas está en su propia columna. */
   recorrido?: ReactNode
   extra?: (herramienta: Herramienta) => ReactNode
+  onAbrirFuente?: () => void
 }
 
 const textos = TEXTOS.conversacion
 
-function contenidoChat(evento: EventoChat, agente: string, escritura?: Escritura) {
+function contenidoChat(
+  evento: EventoChat,
+  turno: Turno,
+  escritura?: Escritura,
+  onAbrirFuente?: () => void,
+) {
   switch (evento.evento) {
     case 'respuesta':
-      return <MensajeChat autor={agente} texto={evento.datos.texto} escritura={escritura} />
+      return (
+        <>
+          <MensajeChat
+            autor={turno.agente === null ? textos.automatico : nombreAgente(turno.agente)}
+            cambia={turno.cambiaAgente}
+            texto={evento.datos.texto}
+            escritura={escritura}
+          />
+          <FuentesRespuesta
+            fuentes={evento.datos.fuentes ?? []}
+            oculta={escritura !== undefined}
+            onAbrir={onAbrirFuente}
+          />
+        </>
+      )
     case 'pendiente_aprobacion':
       return <p>{textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}</p>
     case 'sin_cupo':
@@ -44,8 +65,8 @@ export function TurnoConversacion({
   escribiendo = null,
   recorrido,
   extra,
+  onAbrirFuente,
 }: Props) {
-  const agente = turno.agente === null ? textos.agente : nombreAgente(turno.agente)
   const respondido = turno.chat.some(({ evento }) => evento !== 'pendiente_aprobacion')
   const escrituraDe = (tipo: Escribiendo['tipo']) =>
     escribiendo?.tipo === tipo ? escribiendo.escritura : undefined
@@ -66,8 +87,9 @@ export function TurnoConversacion({
           <div key={i}>
             {contenidoChat(
               evento,
-              agente,
+              turno,
               evento === ultimaRespuesta ? escrituraDe('respuesta') : undefined,
+              onAbrirFuente,
             )}
           </div>
         ))}

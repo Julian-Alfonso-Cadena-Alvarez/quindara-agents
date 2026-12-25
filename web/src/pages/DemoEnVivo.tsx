@@ -30,7 +30,7 @@ function anuncio(fase: Fase, turno: Turno | undefined): string {
 /** Chat con la API local. La página lo monta de nuevo por cada personaje. */
 export default function DemoEnVivo({ apiUrl, personaje, onSinCupo }: Props) {
   const { estado, cliente } = useConversacionEnVivo(apiUrl, personaje.personaId)
-  const turnos = useMemo(() => agruparPorTurno(estado.pasos), [estado.pasos])
+  const turnos = useMemo(() => agruparPorTurno(estado.pasos, true), [estado.pasos])
   const ultimo = turnos.at(-1)
   const { fase, error, sessionId } = estado
 

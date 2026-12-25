@@ -11,6 +11,11 @@
   background: var(--color-acento-tenue);
 }
 
+/* Con orquestador hay más pasos: menos aire, para que quepan sin desplazarse. */
+.denso {
+  --paso-vertical: 1.25rem;
+}
+
 /* En el celular va dentro de la conversación: menos aire entre los pasos. */
 .compacto {
   --paso-vertical: 1.375rem;

@@ -1,0 +1,58 @@
+.documentos {
+  display: grid;
+}
+
+.documento {
+  display: block;
+  padding-block: var(--espacio-2);
+  font-family: var(--fuente-rotulo);
+  font-weight: var(--peso-medio);
+  line-height: var(--interlinea-rotulo);
+}
+
+/* En pantallas angostas basta con los documentos: las secciones alejarían el texto. */
+.secciones {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .indice {
+    position: sticky;
+    top: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
+    padding-block: var(--espacio-4);
+  }
+
+  .documentos {
+    gap: var(--espacio-3);
+  }
+
+  .documento {
+    padding-block: var(--espacio-1);
+  }
+
+  .secciones {
+    display: block;
+    border-left: var(--trazo) solid var(--color-linea);
+  }
+
+  .seccion {
+    display: block;
+    padding: var(--espacio-1) var(--espacio-3);
+    color: var(--color-tinta);
+    font-size: var(--texto-s);
+    line-height: var(--interlinea-nota);
+    text-decoration: none;
+  }
+
+  .seccion:hover {
+    text-decoration: underline;
+  }
+
+  .seccion[aria-current] {
+    background: var(--color-consulta);
+    color: var(--color-consulta-tinta);
+    font-weight: var(--peso-medio);
+  }
+}

@@ -40,6 +40,8 @@ interface Props {
   extra?: (herramienta: Herramienta) => ReactNode
   /** Se eligió ver el recorrido de una pregunta anterior. */
   onVerAnterior?: () => void
+  /** Se abrió, en otra pestaña, una sección que citó un agente. */
+  onAbrirFuente?: () => void
 }
 
 export function Conversacion({
@@ -59,6 +61,7 @@ export function Conversacion({
   pie,
   extra,
   onVerAnterior,
+  onAbrirFuente,
 }: Props) {
   const idTitulo = useId()
   // El recorrido empieza cuando la pregunta se envía, no mientras se escribe.
@@ -101,11 +104,11 @@ export function Conversacion({
                   )
                 }
                 extra={extra}
+                onAbrirFuente={onAbrirFuente}
               />
             ))}
           </ol>
           {aviso && <div className={estilos.aviso}>{aviso}</div>}
-          <div ref={final} className={estilos.final} />
         </div>
         {ancha && (
           <div className={estilos.recorrido}>
@@ -120,6 +123,8 @@ export function Conversacion({
           </div>
         )}
       </div>
+      {/* Después de las dos columnas: con pocos mensajes, la más alta es la del recorrido. */}
+      <div ref={final} className={estilos.final} />
       <div className={estilos.pie}>{pie}</div>
       <SoloLector anuncia>{anuncio}</SoloLector>
     </section>

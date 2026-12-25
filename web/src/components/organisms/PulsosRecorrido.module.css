@@ -1,3 +1,10 @@
+.capa {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: var(--codo-alto);
+}
+
 /* Invisible salvo mientras viaja: al terminar no queda nada en movimiento. */
 .pulso {
   position: absolute;
