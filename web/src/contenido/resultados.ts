@@ -16,16 +16,16 @@ export const RESULTADOS: readonly Resultado[] = [
     aprobados: 10,
     casos: 10,
     modelo: 'gemini-3.5-flash-lite',
-    fecha: '2026-12-25',
+    fecha: '2026-12-26',
     revisa:
       'Seis casos piden saldo, próximo pago, mora, historial y certificado: se revisa qué herramienta usó y que las cifras coincidan con la base. En los otros cuatro debe negarse, por ejemplo ante los datos de otra persona.',
   },
   {
     nombre: 'Atención al cliente',
-    aprobados: 13,
-    casos: 13,
+    aprobados: 14,
+    casos: 14,
     modelo: 'gemini-3.5-flash-lite',
-    fecha: '2026-12-25',
+    fecha: '2026-12-26',
     revisa:
       'Que busque en los lineamientos y cite la sección correcta, que radique una queja solo cuando ya le contaron el caso y que diga que no sabe si la respuesta no está en los documentos.',
   },
