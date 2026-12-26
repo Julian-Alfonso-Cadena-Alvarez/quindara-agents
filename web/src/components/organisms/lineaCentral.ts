@@ -4,6 +4,13 @@
  */
 export const PARTES_POR_FILA = 3
 export const LARGO_LLEGADA = 2
+/** De la columna del agente elegido al centro. */
+export const PARTES_CAMBIO = 4
 
-/** Partes hasta la respuesta: las filas y la flecha final. */
-export const partesCentrales = (casillas: number) => Math.ceil(casillas / 2) * PARTES_POR_FILA + 1
+/** Partes hasta la respuesta: las `previas`, las filas y la flecha final. */
+export const partesCentrales = (casillas: number, previas: number) =>
+  previas + Math.ceil(casillas / 2) * PARTES_POR_FILA + 1
+
+/** Ir a una herramienta gasta medio tramo hasta su fila y medio en la rama. */
+export const partesHasta = (casilla: number, previas: number) =>
+  (previas + Math.floor(casilla / 2) * PARTES_POR_FILA + LARGO_LLEGADA) * 2

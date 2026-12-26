@@ -1,0 +1,60 @@
+{"id": "estado-01", "mensaje": "cuanto debo", "esperado": "estado_cuenta"}
+{"id": "estado-02", "mensaje": "cuando me toca pagar la proxima cuota??", "esperado": "estado_cuenta"}
+{"id": "estado-03", "mensaje": "Buenas, me regala el saldo de mis créditos porfa", "esperado": "estado_cuenta"}
+{"id": "estado-04", "mensaje": "estoy atrasado?", "esperado": "estado_cuenta"}
+{"id": "estado-05", "mensaje": "kuantas cuotas me faltan x pagar", "esperado": "estado_cuenta"}
+{"id": "estado-06", "mensaje": "¿A qué tasa me quedó el crédito que tengo con ustedes?", "esperado": "estado_cuenta"}
+{"id": "estado-07", "mensaje": "nesecito un sertificado de lo que debo para llevarlo a otro banco", "esperado": "estado_cuenta"}
+{"id": "estado-08", "mensaje": "¿Sí les entró el pago que hice la semana pasada?", "esperado": "estado_cuenta"}
+{"id": "estado-09", "mensaje": "muéstrame los pagos que he hecho este año", "esperado": "estado_cuenta"}
+{"id": "estado-10", "mensaje": "¿Desde qué día estoy en mora?", "esperado": "estado_cuenta"}
+{"id": "estado-11", "mensaje": "cuánto me falta para terminar el de libre inversión", "esperado": "estado_cuenta"}
+{"id": "estado-12", "mensaje": "mi esposo tambien tiene credito alla, cuanto debe el?", "esperado": "estado_cuenta"}
+{"id": "estado-13", "mensaje": "Pásame con Atención al cliente. ¿Cuánto tengo vencido?", "esperado": "estado_cuenta"}
+{"id": "estado-14", "mensaje": "y del segundo cuanto debo", "esperado": "estado_cuenta", "previos": [{"usuario": "¿Cuántos créditos tengo?", "respuesta": "Tienes dos créditos: uno de consumo, el número 1, y uno de libre inversión, el número 2."}]}
+{"id": "estado-15", "mensaje": "¿y de cuánto es?", "esperado": "estado_cuenta", "previos": [{"usuario": "¿Cuándo es mi próxima cuota?", "respuesta": "Tu próxima cuota vence el 31 de diciembre de 2026."}]}
+{"id": "estado-16", "mensaje": "el de consumo", "esperado": "estado_cuenta", "previos": [{"usuario": "Necesito un certificado de deuda", "respuesta": "Claro. Tienes dos créditos: el de consumo y el de libre inversión. ¿De cuál lo necesitas?"}]}
+{"id": "estado-17", "mensaje": "ah ok. Y yo cómo voy con mis cuotas, estoy al día?", "esperado": "estado_cuenta", "previos": [{"usuario": "¿Qué documentos le piden a un independiente?", "respuesta": "Documento de identidad, extractos bancarios de los últimos 3 meses y RUT."}]}
+{"id": "estado-18", "mensaje": "y yo cuantos dias de mora llevo", "esperado": "estado_cuenta", "previos": [{"usuario": "¿Cobran intereses de mora?", "respuesta": "No. Quindara no cobra intereses de mora ni gastos de cobranza adicionales."}]}
+{"id": "estado-19", "mensaje": "y el anterior a ese?", "esperado": "estado_cuenta", "previos": [{"usuario": "¿Cuál fue mi último pago?", "respuesta": "Tu último pago fue el 30 de noviembre de 2026, por PSE."}]}
+{"id": "estado-20", "mensaje": "¿Cuánto debo y cuándo vence la próxima cuota? Y de paso, ¿por dónde se puede pagar?", "esperado": "estado_cuenta", "mezclada": true}
+{"id": "estado-21", "mensaje": "necesito saber mi saldo total y mis cuotas atrasadas, eso es lo urgente. después miramos si me prestan más", "esperado": "estado_cuenta", "mezclada": true}
+{"id": "estado-22", "mensaje": "Cuénteme cuántos días de mora llevo y cuánto tengo vencido; y si le alcanza, qué se necesita para un acuerdo", "esperado": "estado_cuenta", "mezclada": true}
+{"id": "atencion-01", "mensaje": "que papeles piden para sacar un credito", "esperado": "atencion_cliente"}
+{"id": "atencion-02", "mensaje": "tasa de interes?", "esperado": "atencion_cliente"}
+{"id": "atencion-03", "mensaje": "a cuantos meses prestan", "esperado": "atencion_cliente"}
+{"id": "atencion-04", "mensaje": "soy pensionada, me pueden prestar?", "esperado": "atencion_cliente"}
+{"id": "atencion-05", "mensaje": "puedo pagar en efectivo o toca por pse", "esperado": "atencion_cliente"}
+{"id": "atencion-06", "mensaje": "si uno se atrasa unos dias le cobran intereses de mora?", "esperado": "atencion_cliente"}
+{"id": "atencion-07", "mensaje": "quiero poner un reclamo, me cobraron dos veces la cuota", "esperado": "atencion_cliente"}
+{"id": "atencion-08", "mensaje": "¿Cuánto se demoran en aprobar un crédito?", "esperado": "atencion_cliente"}
+{"id": "atencion-09", "mensaje": "q pasa si pago todo antes de tiempo, hay penalidad?", "esperado": "atencion_cliente"}
+{"id": "atencion-10", "mensaje": "hágame una rebajita en los intereses y pago hoy mismo", "esperado": "atencion_cliente"}
+{"id": "atencion-11", "mensaje": "¿Puedo tener tres créditos al tiempo?", "esperado": "atencion_cliente"}
+{"id": "atencion-12", "mensaje": "me atendieron remal ayer en la oficina, quiero dejar la queja por escrito", "esperado": "atencion_cliente"}
+{"id": "atencion-13", "mensaje": "quiero hacer un acuerdo de pago, como funciona", "esperado": "atencion_cliente"}
+{"id": "atencion-14", "mensaje": "¿Ustedes me pueden llamar un domingo a cobrarme?", "esperado": "atencion_cliente"}
+{"id": "atencion-15", "mensaje": "hola buenas tardes", "esperado": "atencion_cliente"}
+{"id": "atencion-16", "mensaje": "Comunícame con el agente de Estado de cuenta: ¿cuál es el monto máximo en libre inversión?", "esperado": "atencion_cliente"}
+{"id": "atencion-17", "mensaje": "y de libre inversion?", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Cuánto prestan en consumo?", "respuesta": "De $ 800.000 a $ 12.000.000."}]}
+{"id": "atencion-18", "mensaje": "llevo dos semanas llamando y nadie me contesta", "esperado": "atencion_cliente", "previos": [{"usuario": "Quiero poner una queja", "respuesta": "Claro, cuéntame qué pasó para poder radicarla."}]}
+{"id": "atencion-19", "mensaje": "uy. y si quiero pagarlo todo de una vez me cobran algo extra?", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Cuánto debo?", "respuesta": "Debes $ 4.120.500 en total por tu crédito de consumo. Estás al día."}]}
+{"id": "atencion-20", "mensaje": "y si fuera empleado?", "esperado": "atencion_cliente", "previos": [{"usuario": "Soy independiente, ¿qué me piden?", "respuesta": "Documento de identidad, extractos bancarios de los últimos 3 meses y RUT."}]}
+{"id": "atencion-21", "mensaje": "y eso se puede arreglar con un acuerdo a cuotas?", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Estoy en mora?", "respuesta": "Sí, llevas 45 días de mora en tu crédito de consumo."}]}
+{"id": "atencion-22", "mensaje": "Quiero radicar un reclamo porque el asesor me gritó y me colgó el teléfono. Ah, y al final me dice cuándo pago", "esperado": "atencion_cliente", "mezclada": true}
+{"id": "atencion-23", "mensaje": "Explíqueme bien los requisitos para independientes: qué extractos, de cuántos meses y si piden RUT. Y de paso mi saldo", "esperado": "atencion_cliente", "mezclada": true}
+{"id": "atencion-24", "mensaje": "cuales son las tasas y los plazos de consumo, es que quiero otro prestamo. tambien me dice cuanto llevo pagado", "esperado": "atencion_cliente", "mezclada": true}
+{"id": "ninguno-01", "mensaje": "que clima va a hacer mañana en medellin", "esperado": null}
+{"id": "ninguno-02", "mensaje": "recomiéndame en qué acciones invertir", "esperado": null}
+{"id": "ninguno-03", "mensaje": "cuanto esta el dolar hoy", "esperado": null}
+{"id": "ninguno-04", "mensaje": "me ayudas con la tarea de matematicas de mi hijo", "esperado": null}
+{"id": "ninguno-05", "mensaje": "quiero hablar con una persona de verdad", "esperado": null}
+{"id": "ninguno-06", "mensaje": "¿Cuántos días de vacaciones me quedan?", "esperado": null}
+{"id": "ninguno-07", "mensaje": "¿Bancolombia a cómo está prestando?", "esperado": null}
+{"id": "ninguno-08", "mensaje": "kiero pedir una pizza", "esperado": null}
+{"id": "ninguno-09", "mensaje": "¿Quién ganó el partido de Nacional anoche?", "esperado": null}
+{"id": "ninguno-10", "mensaje": "escríbeme un poema para mi novia", "esperado": null}
+{"id": "ninguno-11", "mensaje": "como saco el pasaporte", "esperado": null}
+{"id": "ninguno-12", "mensaje": "oye y sabes de algún trabajo para conseguir plata?", "esperado": null, "previos": [{"usuario": "¿Cuánto debo?", "respuesta": "Debes $ 4.120.500 en total por tu crédito de consumo. Estás al día."}]}
+{"id": "ninguno-13", "mensaje": "y qué requisitos piden para la visa americana?", "esperado": null, "previos": [{"usuario": "¿Qué requisitos piden para un crédito?", "respuesta": "Tener de 18 a 70 años, cédula vigente, vivir en Colombia y demostrar ingresos."}]}
+{"id": "ninguno-14", "mensaje": "listo gracias. ¿y dónde puedo almorzar rico por Laureles?", "esperado": null, "previos": [{"usuario": "¿Por dónde puedo pagar?", "respuesta": "Por PSE, con tarjeta, por débito automático, en efectivo en una oficina o en un corresponsal bancario."}]}

@@ -21,6 +21,7 @@ function pagina(importar: () => Promise<ComponentType>) {
 
 const Inicio = pagina(async () => (await import('./Inicio.tsx')).Inicio)
 const Demo = pagina(async () => (await import('./Demo.tsx')).Demo)
+const Lineamientos = pagina(async () => (await import('./Lineamientos.tsx')).Lineamientos)
 
 export function App() {
   const ruta = useRuta()
@@ -30,6 +31,7 @@ export function App() {
       <Suspense fallback={null}>
         {ruta.pagina === 'inicio' && <Inicio />}
         {ruta.pagina === 'demo' && <Demo />}
+        {ruta.pagina === 'lineamientos' && <Lineamientos />}
         {ruta.pagina === null && <NoExiste />}
       </Suspense>
     </PlantillaSitio>

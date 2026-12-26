@@ -38,6 +38,7 @@ Necesitas Docker, [uv](https://docs.astral.sh/uv/), Node 24, pnpm 12 y GNU Make.
 cp .env.example .env   # y pega tu clave gratis de Gemini en LLM_API_KEY
 make setup
 make up migrate seed   # Postgres, esquema y datos sintéticos (borra los anteriores)
+make index             # lineamientos de data/docs con embeddings (usa la clave de Gemini)
 make dev               # API en :8000 y página en :5173
 ```
 

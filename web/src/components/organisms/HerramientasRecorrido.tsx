@@ -4,7 +4,7 @@ import { TEXTOS } from '../../contenido/textos.ts'
 import type { Entrada } from '../atoms/entrada.ts'
 import { Flecha } from '../atoms/Flecha.tsx'
 import { Linea } from '../atoms/Linea.tsx'
-import { LARGO_LLEGADA, partesCentrales, PARTES_POR_FILA } from './lineaCentral.ts'
+import { LARGO_LLEGADA, partesCentrales, partesHasta, PARTES_POR_FILA } from './lineaCentral.ts'
 import estilos from './HerramientasRecorrido.module.css'
 
 interface Casilla {
@@ -25,6 +25,8 @@ interface Props {
   /** La línea central ya sigue hasta la respuesta. */
   completo: boolean
   tramoFinal: number | null
+  /** Partes de la línea que ya recorrió desde el agente antes de llegar aquí. */
+  previas: number
 }
 
 const filaDe = ({ casilla }: Casilla) => Math.floor(casilla / 2)
@@ -33,8 +35,8 @@ const filaDe = ({ casilla }: Casilla) => Math.floor(casilla / 2)
  * Dos columnas a los lados de una línea central que baja por el espacio entre ellas, así que
  * nunca cruza una caja. La lista va en el orden real; el lugar de cada caja no cambia.
  */
-export function HerramientasRecorrido({ usadas, libres, completo, tramoFinal }: Props) {
-  const partesTotal = partesCentrales(usadas.length + libres.length)
+export function HerramientasRecorrido({ usadas, libres, completo, tramoFinal, previas }: Props) {
+  const partesTotal = partesCentrales(usadas.length + libres.length, previas)
 
   /** Tramo de la línea central junto a una fila: el que llega a ella o el que sigue de largo. */
   const central = (fila: number, llega: boolean) => {
@@ -46,10 +48,9 @@ export function HerramientasRecorrido({ usadas, libres, completo, tramoFinal }: 
         ? undefined
         : {
             tramo,
-            parte: fila * PARTES_POR_FILA + (llega ? 0 : LARGO_LLEGADA),
+            parte: previas + fila * PARTES_POR_FILA + (llega ? 0 : LARGO_LLEGADA),
             largo: llega ? LARGO_LLEGADA : PARTES_POR_FILA - LARGO_LLEGADA,
-            // Ir a una herramienta gasta medio tramo en la línea central y medio en la rama.
-            partes: causa ? (filaDe(causa) * PARTES_POR_FILA + LARGO_LLEGADA) * 2 : partesTotal,
+            partes: causa ? partesHasta(causa.casilla, previas) : partesTotal,
           }
     return <Linea hacia="abajo" activa={causa !== undefined || completo} entrada={entrada} />
   }
@@ -84,7 +85,7 @@ export function HerramientasRecorrido({ usadas, libres, completo, tramoFinal }: 
   }
 
   return (
-    <div className={estilos.herramientas}>
+    <div className={previas > 0 ? `${estilos.herramientas} ${estilos.pegada}` : estilos.herramientas}>
       {usadas.length > 0 && (
         <ol className={estilos.lista} aria-label={TEXTOS.recorrido.usadas}>
           {usadas.map((usada) => celda(usada, usada.tramo, true))}

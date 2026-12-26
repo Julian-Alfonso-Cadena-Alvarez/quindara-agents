@@ -57,6 +57,7 @@ def fecha_referencia_desde_entorno() -> date:
 
 
 ProveedorLLM = Literal["openai_compatible", "falso"]
+MODELO_EMBEDDING = "gemini-embedding-001"
 
 
 class ErrorConfiguracion(RuntimeError):
@@ -71,6 +72,7 @@ class ConfigLLM:
     base_url: str = ""
     modelo: str = ""
     api_key: str = field(default="", repr=False)
+    modelo_embedding: str = MODELO_EMBEDDING
 
     def __post_init__(self) -> None:
         if self.proveedor not in get_args(ProveedorLLM):
@@ -92,7 +94,7 @@ class ConfigLLM:
 
 
 def cargar_config_llm(entorno: Mapping[str, str] | None = None) -> ConfigLLM:
-    """Lee `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY` y `LLM_MODEL`."""
+    """Lee `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` y `LLM_EMBEDDING_MODEL`."""
     valores = leer_entorno() if entorno is None else entorno
 
     def valor(nombre: str) -> str:
@@ -104,4 +106,5 @@ def cargar_config_llm(entorno: Mapping[str, str] | None = None) -> ConfigLLM:
         base_url=valor("LLM_BASE_URL"),
         modelo=valor("LLM_MODEL"),
         api_key=valor("LLM_API_KEY"),
+        modelo_embedding=valor("LLM_EMBEDDING_MODEL") or MODELO_EMBEDDING,
     )

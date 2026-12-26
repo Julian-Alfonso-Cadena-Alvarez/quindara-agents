@@ -9,8 +9,12 @@ export type EventoChat = EventoDe<'respuesta' | 'pendiente_aprobacion' | 'sin_cu
 export interface Turno {
   numero: number
   mensaje: string
-  /** Último agente activo hasta este turno; `null` si aún no hay ninguno. */
+  /** Último agente activo en este turno; `null` si no hay ninguno. */
   agente: string | null
+  /** Lo atiende un agente distinto al de la respuesta anterior. */
+  cambiaAgente: boolean
+  /** En esta conversación elige el orquestador, aunque su decisión todavía no llegue. */
+  conOrquestador: boolean
   /** Todos los eventos del turno, en orden. */
   eventos: EventoAgente[]
   /** Posición del primer evento entre todos los pasos de la conversación. */
@@ -22,15 +26,19 @@ export interface Turno {
 export const idPregunta = (numero: number) => `pregunta-${numero}`
 
 /** Agrupa los pasos de una fuente por turno, sin cambiar su orden. */
-export function agruparPorTurno(pasos: readonly Paso[]): Turno[] {
+export function agruparPorTurno(pasos: readonly Paso[], conOrquestador = false): Turno[] {
   const turnos: Turno[] = []
-  let agente: string | null = null
+  /** Quien atendió el último turno anterior que llegó a un agente. */
+  let anterior: string | null = null
   for (const [i, paso] of pasos.entries()) {
     if (paso.tipo === 'mensaje_usuario') {
+      anterior = turnos.at(-1)?.agente ?? anterior
       turnos.push({
         numero: paso.turno + 1,
         mensaje: paso.texto,
-        agente,
+        agente: null,
+        cambiaAgente: false,
+        conOrquestador,
         eventos: [],
         primerPaso: i + 1,
         chat: [],
@@ -43,9 +51,10 @@ export function agruparPorTurno(pasos: readonly Paso[]): Turno[] {
     turno.eventos.push(evento)
     switch (evento.evento) {
       case 'agente_activo':
-        agente = evento.datos.agente
-        turno.agente = agente
+        turno.agente = evento.datos.agente
+        turno.cambiaAgente = anterior !== null && anterior !== turno.agente
         break
+      case 'enrutamiento':
       case 'herramienta':
       case 'consulta_agente':
         break

@@ -1,4 +1,4 @@
-import { MOTIVOS_SIN_CUPO, type EventoAgente } from './eventos.ts'
+import { FILTROS, MOTIVOS_SIN_CUPO, type EventoAgente, type Fuente } from './eventos.ts'
 import {
   CANALES,
   ESTADOS_CREDITO,
@@ -110,11 +110,35 @@ function dia(valor: unknown, ruta: string): string {
   return fallar(ruta, 'una fecha AAAA-MM-DD')
 }
 
+/** El documento y el ancla forman un enlace: no pueden llevar rutas ni caracteres especiales. */
+function validarFuente(valor: unknown, ruta: string): Fuente {
+  const f = objeto(valor, ruta)
+  return {
+    documento: validarId(f.documento, `${ruta}.documento`),
+    titulo: texto(f.titulo, `${ruta}.titulo`),
+    seccion: texto(f.seccion, `${ruta}.seccion`),
+    ancla: validarId(f.ancla, `${ruta}.ancla`),
+  }
+}
+
 /** Valida un evento suelto. Sirve igual para una grabación y para un mensaje SSE. */
 export function validarEvento(nombre: unknown, datos: unknown, ruta = 'evento'): EventoAgente {
   const r = `${ruta}.datos`
   const d = objeto(datos, r)
   switch (nombre) {
+    case 'enrutamiento': {
+      const opciones = listaConElementos(d.opciones, `${r}.opciones`).map((opcion, i) =>
+        texto(opcion, `${r}.opciones[${i}]`),
+      )
+      return {
+        evento: nombre,
+        datos: {
+          opciones,
+          elegido: d.elegido === null ? null : unoDe(d.elegido, opciones, `${r}.elegido`),
+          motivo: texto(d.motivo, `${r}.motivo`),
+        },
+      }
+    }
     case 'agente_activo':
       return { evento: nombre, datos: { agente: texto(d.agente, `${r}.agente`) } }
     case 'consulta_agente':
@@ -144,7 +168,20 @@ export function validarEvento(nombre: unknown, datos: unknown, ruta = 'evento'):
         datos: { tipo: texto(d.tipo, `${r}.tipo`), id: entero(d.id, `${r}.id`) },
       }
     case 'respuesta':
-      return { evento: nombre, datos: { texto: texto(d.texto, `${r}.texto`) } }
+      return {
+        evento: nombre,
+        datos: {
+          texto: texto(d.texto, `${r}.texto`),
+          ...(d.bloqueo !== undefined && {
+            bloqueo: unoDe(d.bloqueo, FILTROS, `${r}.bloqueo`),
+          }),
+          ...(d.fuentes !== undefined && {
+            fuentes: lista(d.fuentes, `${r}.fuentes`).map((fuente, i) =>
+              validarFuente(fuente, `${r}.fuentes[${i}]`),
+            ),
+          }),
+        },
+      }
     case 'sin_cupo':
       return {
         evento: nombre,

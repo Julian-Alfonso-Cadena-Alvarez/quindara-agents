@@ -6,6 +6,7 @@ import mora120 from '../../public/recordings/estado-cuenta-mora-120.json'
 import mora45 from '../../public/recordings/estado-cuenta-mora-45.json'
 import { contexto } from '../pruebas/contexto.ts'
 import fixture from './__fixtures__/prueba-dos-turnos.json'
+import conOrquestador from './__fixtures__/prueba-orquestador.json'
 import { ErrorGrabacion, validarEvento, validarGrabacion, validarIndice } from './validacion.ts'
 
 const resumen = {
@@ -22,6 +23,7 @@ function conEvento(evento: unknown) {
 describe('validarGrabacion', () => {
   it('acepta una grabación completa sin alterarla', () => {
     expect(validarGrabacion(fixture)).toEqual(fixture)
+    expect(validarGrabacion(conOrquestador)).toEqual(conOrquestador)
   })
 
   it.each([
@@ -117,6 +119,30 @@ describe('contexto', () => {
 })
 
 describe('validarEvento', () => {
+  it('exige que el orquestador elija una de las opciones o ninguna', () => {
+    const validar = (cambio: object) => () =>
+      validarEvento('enrutamiento', { opciones: ['a', 'b'], elegido: 'a', motivo: 'm', ...cambio })
+    expect(validar({})).not.toThrow()
+    expect(validar({ elegido: null })).not.toThrow()
+    expect(validar({ elegido: 'c' })).toThrow('elegido')
+    expect(validar({ elegido: undefined })).toThrow('elegido')
+    expect(validar({ opciones: [] })).toThrow('opciones')
+    expect(validar({ motivo: '' })).toThrow('motivo')
+  })
+
+  it('las fuentes son opcionales y no admiten un enlace a otra parte', () => {
+    const fuente = { documento: 'pqrs', titulo: 'T', seccion: 'S', ancla: 'como-se-radica' }
+    const validar = (fuentes?: unknown) => validarEvento('respuesta', { texto: 'x', fuentes })
+    expect(validar()).toEqual({ evento: 'respuesta', datos: { texto: 'x' } })
+    expect(validar([fuente])).toEqual({
+      evento: 'respuesta',
+      datos: { texto: 'x', fuentes: [fuente] },
+    })
+    expect(() => validar([{ ...fuente, ancla: '../x' }])).toThrow('fuentes[0].ancla')
+    expect(() => validar([{ ...fuente, seccion: '' }])).toThrow('fuentes[0].seccion')
+    expect(() => validar({})).toThrow('fuentes')
+  })
+
   it('rechaza un tercer salto y un motivo desconocido', () => {
     const consulta = { de: 'a', a: 'b', pregunta: 'p', respuesta_resumida: '', salto: 3 }
     expect(() => validarEvento('consulta_agente', consulta)).toThrow('salto')

@@ -1,0 +1,31 @@
+/* El rosado de lo que el agente consultó, como en el recorrido. */
+.fuentes {
+  display: flex;
+  gap: var(--espacio-2);
+  width: fit-content;
+  max-width: 100%;
+  margin-top: var(--espacio-3);
+  padding: var(--espacio-1) var(--espacio-3);
+  border-radius: var(--radio-s);
+  background: var(--color-consulta);
+  color: var(--color-consulta-tinta);
+  font-size: var(--texto-s);
+}
+
+.fuentes a {
+  color: inherit;
+  font-weight: var(--peso-medio);
+}
+
+.rotulo {
+  flex: none;
+}
+
+.lista {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.oculta {
+  visibility: hidden;
+}

@@ -18,12 +18,14 @@ import pytest
 from agent_framework import ChatResponseUpdate, Message
 
 from evals.casos import TurnoEsperado
-from evals.conversacion import Conversador
+from evals.conversacion import Conversador, EventoMedido
 from quindara.agents.estado_cuenta.calculos import situacion
 from quindara.api.app import app
 from quindara.config import RAIZ, ZONA, ConfigLLM
 from quindara.guardrails import Regla
 from quindara.llm import LlamadaHerramienta, ModeloFalso
+from quindara.orchestrator.enrutador import MOTIVO_NEUTRO
+from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
 from quindara.tools.cuenta import RepositorioCuenta
 from scripts.ficha import crear_ficha
 from scripts.record import (
@@ -35,6 +37,7 @@ from scripts.record import (
     grabar,
     guardar,
     leer_guiones,
+    turnos_sin_motivo,
 )
 
 HOY = date(2026, 12, 21)
@@ -42,8 +45,11 @@ FALSO = ConfigLLM("falso")
 REAL = ConfigLLM("openai_compatible", "https://modelo.invalid/", "modelo-x", "clave-secreta-x")
 GUIONES = leer_guiones()
 ORDEN = [g.id for g in GUIONES]
-# Los dos primeros turnos del guion 1: bastan para probar la grabadora con el modelo falso.
-GUION_CORTO = GUIONES[0].model_copy(update={"turnos": GUIONES[0].turnos[:2]})
+# Saldo y certificado, del guion 1: bastan para probar la grabadora con el modelo falso.
+# Aquí el agente está fijo, sin orquestador: no se revisa quién lo eligió.
+GUION_CORTO = GUIONES[0].model_copy(
+    update={"turnos": tuple(t.model_copy(update={"agente": None}) for t in GUIONES[0].turnos[:3:2])}
+)
 CERTIFICADO = [
     LlamadaHerramienta("generar_certificado_pdf", {"credito_id": 1}),
     "Tu certificado del crédito 1 quedó listo para descargar.",
@@ -91,8 +97,13 @@ def test_guiones() -> None:
     assert [g.persona_id for g in GUIONES] == [1, 2, 3]
     assert all(len(g.turnos) >= 5 for g in GUIONES)
     assert GUIONES[0].turnos[0].mensaje == "¿Cuánto debo y cuándo pago?"
-    assert GUIONES[0].turnos[1].herramientas is not None
-    assert GUIONES[0].turnos[1].herramientas[0].nombres == ("generar_certificado_pdf",)
+    # El home enlaza estas dos negativas por su lugar en la conversación.
+    assert "hermano" in GUIONES[0].turnos[4].mensaje
+    assert "descuento" in GUIONES[1].turnos[3].mensaje
+    secciones = {
+        f"{s.documento}#{s.ancla}" for s in leer_carpeta(DIRECTORIO_DOCUMENTOS / "clientes")
+    }
+    assert {c for g in GUIONES for t in g.turnos for c in t.citas} <= secciones
 
 
 # --- Grabar ---
@@ -383,3 +394,11 @@ def test_validador_real_de_la_web(grabacion: Grabacion, tmp_path: Path) -> None:
     proceso = _validar_en_web(ruta)
     assert proceso.returncode != 0
     assert "orden cronológico" in proceso.stderr
+
+
+def test_turnos_sin_motivo() -> None:
+    def ruta(motivo: str) -> list[EventoMedido]:
+        return [EventoMedido(1, "enrutamiento", {"motivo": motivo})]
+
+    bloqueado = [EventoMedido(1, "respuesta", {"texto": "Texto fijo."})]
+    assert turnos_sin_motivo([ruta("Pide su saldo."), bloqueado, ruta(MOTIVO_NEUTRO)]) == [3]

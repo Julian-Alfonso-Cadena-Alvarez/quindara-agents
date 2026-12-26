@@ -10,7 +10,8 @@ from uuid import uuid4
 
 import pytest
 
-from quindara.agents.estado_cuenta.agent import MAX_LLAMADAS_HERRAMIENTAS, crear_agente
+from quindara.agents.comun import MAX_LLAMADAS_HERRAMIENTAS
+from quindara.agents.estado_cuenta.agent import crear_agente
 from quindara.llm import LlamadaHerramienta, ModeloFalso
 from quindara.sesion import Sesion, kwargs_de_sesion
 from quindara.tools.cuenta import RepositorioCuenta

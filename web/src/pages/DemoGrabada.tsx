@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { creditoDelCertificado } from '../api/certificado.ts'
 import type { Herramienta } from '../api/eventos.ts'
 import type { Fase } from '../api/fuente.ts'
-import type { ResumenGrabacion } from '../api/grabacion.ts'
+import type { Grabacion, ResumenGrabacion } from '../api/grabacion.ts'
 import { prefiereMenosMovimiento } from '../api/preferencias.ts'
 import { agruparPorTurno, idPregunta } from '../api/turnos.ts'
 import { useReproductor } from '../api/useReproductor.ts'
@@ -19,6 +19,10 @@ import { FichaPersona } from '../components/organisms/FichaPersona.tsx'
 import { HojaMensaje } from '../components/templates/HojaMensaje.tsx'
 import type { Personaje } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
+
+/** Las grabaciones anteriores al orquestador no traen su decisión en ninguna pregunta. */
+const tieneOrquestador = ({ turnos }: Grabacion) =>
+  turnos.some(({ eventos }) => eventos.some(({ evento }) => evento === 'enrutamiento'))
 
 const SIN_PASOS: never[] = []
 
@@ -79,7 +83,11 @@ function Reproduccion({
   })
   const lista = resultado.carga === 'lista' ? resultado : null
   const pasos = lista?.estado.pasos ?? SIN_PASOS
-  const turnos = useMemo(() => agruparPorTurno(pasos), [pasos])
+  const grabada = lista?.grabacion
+  const turnos = useMemo(
+    () => agruparPorTurno(pasos, grabada !== undefined && tieneOrquestador(grabada)),
+    [pasos, grabada],
+  )
 
   const mostrarCompleta =
     menosMovimiento && lista?.estado.fase === 'inactivo' ? lista.controles.saltarAlFinal : null
@@ -155,6 +163,7 @@ function Reproduccion({
         }
         extra={notaCertificado}
         onVerAnterior={controles.pausar}
+        onAbrirFuente={controles.pausar}
         pie={
           <ControlesReproduccion
             fase={estado.fase}

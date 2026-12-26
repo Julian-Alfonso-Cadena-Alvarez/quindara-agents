@@ -17,8 +17,9 @@ import type { Entrada } from '../atoms/entrada.ts'
 import { Flecha } from '../atoms/Flecha.tsx'
 import { DetallePaso } from '../molecules/DetallePaso.tsx'
 import { NodoRecorrido } from '../molecules/NodoRecorrido.tsx'
+import { AgentesRecorrido } from './AgentesRecorrido.tsx'
 import { HerramientasRecorrido } from './HerramientasRecorrido.tsx'
-import { partesCentrales } from './lineaCentral.ts'
+import { partesCentrales, partesHasta, PARTES_CAMBIO } from './lineaCentral.ts'
 import { pasosVisibles, type PasoVisible } from './pasosVisibles.ts'
 import { PulsosRecorrido, type Pulso } from './PulsosRecorrido.tsx'
 import estilos from './RecorridoPregunta.module.css'
@@ -54,23 +55,32 @@ export function RecorridoPregunta({
   const diagrama = useRef<HTMLDivElement>(null)
   const detalle = useRef<HTMLDivElement>(null)
 
-  const recorrido = useMemo(() => armarRecorrido(turno.eventos, herramientasDe), [turno])
+  const recorrido = useMemo(
+    () => armarRecorrido(turno.eventos, herramientasDe, turno.conOrquestador),
+    [turno],
+  )
   const { animar, pausado, velocidad, desde } = movimiento
   const programa = programar(recorrido, animar ? desde - turno.primerPaso : Infinity)
-  const { pregunta, filtro, agente, usadas, libres, respuesta } = pasosVisibles(
-    recorrido,
-    usuario,
-    turno.mensaje,
-  )
+  const { pregunta, filtro, orquestador, opciones, agente, usadas, libres, respuesta } =
+    pasosVisibles(recorrido, usuario, turno.mensaje)
+  const eligio = opciones.length > 0
+  const detenida = recorrido.bloqueo === 'entrada'
 
   // Si la herramienta abierta se acaba de usar, su caja cambió de lista: se sigue con la nueva.
   const recienUsada = recorrido.acciones.findIndex(
     ({ evento }) => evento.evento === 'herramienta' && evento.datos.nombre === elegido,
   )
   const claveActual = recienUsada < 0 ? elegido : usadas[recienUsada].clave
-  const paso = [pregunta, filtro, agente, ...usadas, ...libres, respuesta].find(
-    ({ clave }) => clave === claveActual,
-  )
+  const paso = [
+    pregunta,
+    filtro,
+    orquestador,
+    agente,
+    ...opciones,
+    ...usadas,
+    ...libres,
+    respuesta,
+  ].find((visible) => visible?.clave === claveActual)
   useEffect(() => {
     if (recienUsada < 0 || document.activeElement !== document.body) return
     diagrama.current
@@ -88,10 +98,12 @@ export function RecorridoPregunta({
       clave={visible.clave}
       titulo={visible.titulo}
       nota={visible.nota}
+      motivo={visible.motivo}
       estado={visible.estado}
+      destacado={visible.destacado || (eligio && visible === agente)}
       numero={numero}
       enciende={tramo === null ? undefined : tramo + 1}
-      espera={abierto && visible === agente && visible.estado === 'en_curso'}
+      espera={abierto && visible === (agente ?? filtro) && visible.estado === 'en_curso'}
       abierto={visible.clave === claveActual}
       idDetalle={idDetalle}
       onAbrir={() => setElegido(visible.clave)}
@@ -100,8 +112,13 @@ export function RecorridoPregunta({
   )
 
   const pulsos: Pulso[] = []
+  if (programa.orquestador !== null) {
+    const tramo = programa.orquestador
+    pulsos.push({ id: 'orquestador', de: 'pregunta', a: 'orquestador', tramo, tramos: 2 })
+  }
   if (programa.agente !== null) {
-    pulsos.push({ id: 'agente', de: 'pregunta', a: 'agente', tramo: programa.agente, tramos: 2 })
+    const [de, tramos] = eligio ? ['orquestador', 1] : ['pregunta', 2]
+    pulsos.push({ id: 'agente', de, a: 'agente', tramo: programa.agente, tramos })
   }
   programa.acciones.forEach((tramo, i) => {
     const { clave } = usadas[i]
@@ -110,21 +127,56 @@ export function RecorridoPregunta({
     }
   })
   if (programa.final !== null) {
-    pulsos.push({ id: 'final', de: 'agente', a: 'respuesta', tramo: programa.final, tramos: 1 })
+    const [de, tramos] = detenida ? ['pregunta', 2] : [agente ? 'agente' : 'orquestador', 1]
+    pulsos.push({ id: 'final', de, a: 'respuesta', tramo: programa.final, tramos })
   }
 
   const casillas = usadas.length + libres.length
-  const respondida = ocurrio(respuesta) && recorrido.agente.codigo !== null
+  const respondida = ocurrio(respuesta) && (agente !== null || eligio || detenida)
+  // Desde la columna del agente elegido, la línea vuelve al centro antes de bajar.
+  const previas = eligio ? PARTES_CAMBIO : 0
   // La flecha final es la última parte de la línea que baja entre las herramientas.
-  const partes = partesCentrales(casillas)
+  const partes = partesCentrales(casillas, previas)
   const entradaFinal: Entrada | undefined =
-    programa.final === null ? undefined : { tramo: programa.final, parte: partes - 1, partes }
-  const fijos = [
-    { visible: filtro, tramo: programa.agente },
-    { visible: agente, tramo: programa.agente === null ? null : programa.agente + 1 },
-  ]
+    programa.final === null
+      ? undefined
+      : { tramo: programa.final + (detenida ? 1 : 0), parte: partes - 1, partes }
+  // Lo primero que salió del agente es lo que dibujó su línea.
+  const [primera] = recorrido.acciones
+  const tramoSalida = primera ? programa.acciones[0] : programa.final
+  const salida: Entrada | undefined =
+    tramoSalida === null
+      ? undefined
+      : { tramo: tramoSalida, partes: primera ? partesHasta(primera.casilla, previas) : partes }
+
+  const tramoFiltro =
+    programa.orquestador ?? (detenida ? programa.final : eligio ? null : programa.agente)
+  const tras = tramoFiltro === null ? null : tramoFiltro + 1
+  const fijos = [{ visible: filtro, tramo: tramoFiltro }]
+  if (orquestador) fijos.push({ visible: orquestador, tramo: tras })
+  else if (agente) fijos.push({ visible: agente, tramo: tras })
+
+  const herramientas = casillas > 0 && (
+    <HerramientasRecorrido
+      usadas={usadas.map((v, i) => ({
+        clave: v.clave,
+        casilla: recorrido.acciones[i].casilla,
+        tramo: programa.acciones[i],
+        nodo: nodo(v, programa.acciones[i], i + 1),
+      }))}
+      libres={libres.map((v, i) => ({
+        clave: v.clave,
+        casilla: recorrido.libres[i].casilla,
+        nodo: nodo(v, null),
+      }))}
+      completo={respondida}
+      tramoFinal={programa.final}
+      previas={previas}
+    />
+  )
 
   const clases = [estilos.recorrido]
+  if (turno.conOrquestador || eligio) clases.push(estilos.denso)
   if (compacto) clases.push(estilos.compacto)
   if (pausado) clases.push(estilos.pausado)
 
@@ -156,36 +208,35 @@ export function RecorridoPregunta({
                   entrada={tramo === null ? undefined : { tramo }}
                 />
               </div>
-              <div className={estilos.paso}>{nodo(visible, tramo)}</div>
-              {visible === agente && casillas > 0 && (
-                <HerramientasRecorrido
-                  usadas={usadas.map((v, i) => ({
-                    clave: v.clave,
-                    casilla: recorrido.acciones[i].casilla,
-                    tramo: programa.acciones[i],
-                    nodo: nodo(v, programa.acciones[i], i + 1),
-                  }))}
-                  libres={libres.map((v, i) => ({
-                    clave: v.clave,
-                    casilla: recorrido.libres[i].casilla,
-                    nodo: nodo(v, null),
-                  }))}
-                  completo={respondida}
-                  tramoFinal={programa.final}
-                />
-              )}
+              <div className={visible.motivo ? undefined : estilos.paso}>{nodo(visible, tramo)}</div>
+              {visible === agente && herramientas}
             </li>
           ))}
+          {eligio && (
+            <li>
+              <AgentesRecorrido
+                opciones={opciones.map((visible) => ({
+                  clave: visible.clave,
+                  elegida: visible === agente,
+                  nodo: nodo(visible, visible === agente ? programa.agente : null),
+                }))}
+                tramo={programa.agente}
+                sigue={usadas.length > 0 || respondida}
+                salida={salida}
+              />
+              {herramientas}
+            </li>
+          )}
           <li>
             <div className={estilos.flecha}>
               <Flecha
                 hacia="abajo"
                 activa={respondida}
-                continua={casillas > 0}
+                continua={casillas > 0 || eligio}
                 entrada={entradaFinal}
               />
             </div>
-            <div className={estilos.paso}>{nodo(respuesta, programa.final)}</div>
+            <div className={estilos.paso}>{nodo(respuesta, detenida && programa.final !== null ? programa.final + 1 : programa.final)}</div>
           </li>
         </ol>
         <PulsosRecorrido pulsos={pulsos} />

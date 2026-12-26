@@ -7,7 +7,7 @@ import mora120 from '../../public/recordings/estado-cuenta-mora-120.json'
 import mora45 from '../../public/recordings/estado-cuenta-mora-45.json'
 import indice from '../../public/recordings/index.json'
 import { INICIO } from '../contenido/inicio.ts'
-import { TEXTOS } from '../contenido/textos.ts'
+import { formatearDia, TEXTOS } from '../contenido/textos.ts'
 import { App } from './App.tsx'
 
 const repositorio = vi.hoisted(() => ({ URL_REPOSITORIO: null as string | null }))
@@ -68,6 +68,39 @@ describe('navegación', () => {
     expect(await titular(INICIO.portada.titular)).toBeInTheDocument()
   })
 
+  it('un enlace a una sección la muestra, la resalta y el índice la marca', async () => {
+    const mostrada = vi.fn()
+    Element.prototype.scrollIntoView = mostrada
+    abrir('/lineamientos#pqrs/tiempo-de-respuesta')
+    await titular(TEXTOS.lineamientos.titulo)
+    const [requisitos, pqrs] = screen
+      .getAllByRole('heading', { level: 3, name: 'Tiempo de respuesta' })
+      .map((h) => h.parentElement!)
+    expect([requisitos.id, pqrs.id]).toEqual([
+      'requisitos/tiempo-de-respuesta',
+      'pqrs/tiempo-de-respuesta',
+    ])
+    await waitFor(() => expect(mostrada.mock.contexts).toContain(pqrs))
+    expect(pqrs.className).toMatch(/actual/)
+    expect(requisitos.className).not.toMatch(/actual/)
+    expect(within(pqrs).getByRole('heading')).toHaveFocus()
+    expect(screen.getByRole('link', { current: 'location' })).toHaveAttribute(
+      'href',
+      '#pqrs/tiempo-de-respuesta',
+    )
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
+  it('de los lineamientos, atrás regresa a la misma persona', async () => {
+    abrir('/demo?persona=2')
+    await userEvent.click(menu().getByRole('link', { name: 'Lineamientos' }))
+    await titular(TEXTOS.lineamientos.titulo)
+    act(() => window.history.back())
+    await titular(TEXTOS.titular)
+    expect(window.location.search).toBe('?persona=2')
+    expect(await screen.findByRole('radio', { name: /Andrés/ })).toBeChecked()
+  })
+
   it('deja al navegador los clics con Ctrl, los del botón central y los archivos', async () => {
     abrir('/')
     await titular(INICIO.portada.titular)
@@ -100,13 +133,16 @@ describe('inicio', () => {
     )
   })
 
-  it('solo Estado de cuenta está disponible', async () => {
+  it('dice qué agentes funcionan hoy', async () => {
     abrir('/')
     await titular(INICIO.portada.titular)
+    const seccion = within(screen.getByRole('region', { name: INICIO.agentes.titulo }))
     const estado = (nombre: string) =>
-      screen.getByRole('heading', { level: 3, name: nombre }).parentElement
-    expect(estado('Estado de cuenta')).toHaveTextContent('Disponible')
-    for (const nombre of ['Orquestador', 'Atención al cliente', 'Cobranza', 'Talento Humano']) {
+      seccion.getByRole('heading', { level: 3, name: nombre }).parentElement
+    for (const nombre of ['Orquestador', 'Estado de cuenta', 'Atención al cliente']) {
+      expect(estado(nombre)).toHaveTextContent('Disponible')
+    }
+    for (const nombre of ['Cobranza', 'Talento Humano']) {
       expect(estado(nombre)).toHaveTextContent('En construcción')
     }
   })
@@ -142,11 +178,12 @@ describe('inicio', () => {
     abrir('/')
     const ficha = (await screen.findByText(INICIO.ejemplo.ficha)).parentElement!
     expect(ficha).toHaveTextContent(mora45.contexto.valor_vencido_total)
-    expect(ficha).toHaveTextContent('8 de noviembre de 2026')
+    const desde = mora45.contexto.creditos.find((c) => c.vencida_desde)!.vencida_desde!
+    expect(ficha).toHaveTextContent(formatearDia(desde))
     expect(screen.getAllByText(mora45.contexto.valor_vencido_total)).toHaveLength(2)
   })
 
-  it('enlaza las dos negativas, y siguen siendo esas preguntas y sin consultas', async () => {
+  it('enlaza las dos negativas, y siguen siendo esas preguntas y sin datos de clientes', async () => {
     abrir('/')
     await titular(INICIO.portada.titular)
     expect(enlace(/pide un descuento/)).toHaveAttribute('href', '/demo?persona=2&pregunta=4')
@@ -155,7 +192,8 @@ describe('inicio', () => {
     expect(descuento.mensaje_usuario).toMatch(/descuento/)
     expect(hermano.mensaje_usuario).toMatch(/hermano/)
     for (const { eventos } of [descuento, hermano]) {
-      expect(eventos.some(({ evento }) => evento === 'herramienta')).toBe(false)
+      const usadas = eventos.map(({ datos }) => ('nombre' in datos ? datos.nombre : null))
+      for (const nombre of usadas) expect([null, 'buscar_politicas']).toContain(nombre)
     }
   })
 

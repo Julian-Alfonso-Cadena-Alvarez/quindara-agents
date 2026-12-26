@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncGenerator, Callable, Coroutine
+from collections.abc import AsyncGenerator, Callable, Coroutine, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass
 from time import perf_counter
@@ -21,18 +21,24 @@ from fastapi.responses import StreamingResponse
 from pydantic import SecretStr, StringConstraints
 from starlette.types import Send
 
-from quindara.agents.estado_cuenta.agent import NOMBRE, PROMPT, crear_agente
+from quindara.agents.comun import AgenteChat, Fuente
 from quindara.api import eventos
-from quindara.api.certificados import Conninfo, repositorio_cuenta
+from quindara.api.agentes import agente_fijo, agentes_del_canal
+from quindara.api.certificados import Conninfo
 from quindara.api.sesion import PeticionSesion, SesionAbierta, SesionDePeticion
 from quindara.guardrails import revisar_entrada, revisar_salida
 from quindara.llm import ClienteChat, crear_cliente
+from quindara.orchestrator.enrutador import NOMBRE as ORQUESTADOR
+from quindara.orchestrator.enrutador import elegir
 from quindara.privacidad import enmascarar_estructura
 from quindara.sesion import Turno, guardar_turno, kwargs_de_sesion
-from quindara.tools.cuenta import RepositorioCuenta
 from quindara.tools.resumen import resumen_de_resultado
 
 SIN_AGENTE = "Por ahora no hay un agente disponible en este canal."
+NINGUN_AGENTE = (
+    "No puedo ayudarte con eso en este chat. Puedo responderte sobre tus créditos y sobre los "
+    "productos y las reglas de Quindara. Para lo demás, te sugiero hablar con un asesor."
+)
 FALLO = (
     "Lo siento, tuve un problema y no pude responder tu mensaje. "
     "Inténtalo de nuevo en unos minutos o pide hablar con un asesor."
@@ -65,8 +71,18 @@ class Contexto:
     mensaje: str
     abierta: SesionAbierta
     conninfo: str
-    repositorio: RepositorioCuenta
+    agentes: tuple[AgenteChat, ...]  # los que puede elegir el orquestador
+    fijo: AgenteChat | None  # si hay uno, atiende sin pasar por el orquestador
     fabrica: Callable[[], ClienteChat]
+
+
+@dataclass(slots=True)
+class Respuesta:
+    """Lo que verá la persona, una vez termina el agente, y quién lo escribió."""
+
+    agente: AgenteChat | None = None  # sigue en `None` si el turno no llegó a un agente
+    texto: str = ""
+    fuentes: Sequence[Fuente] = ()
 
 
 def fabrica_de_cliente() -> Callable[[], ClienteChat]:
@@ -94,57 +110,87 @@ async def chat(
     cuerpo: PeticionChat,
     abierta: SesionDePeticion,
     conninfo: Conninfo,
-    repositorio: Annotated[RepositorioCuenta, Depends(repositorio_cuenta)],
+    agentes: Annotated[tuple[AgenteChat, ...], Depends(agentes_del_canal)],
+    fijo: Annotated[AgenteChat | None, Depends(agente_fijo)],
     fabrica: Annotated[Callable[[], ClienteChat], Depends(fabrica_de_cliente)],
 ) -> StreamingResponse:
     """Responde un mensaje con eventos SSE."""
-    return _RespuestaSSE(_turno(Contexto(cuerpo.mensaje, abierta, conninfo, repositorio, fabrica)))
+    return _RespuestaSSE(
+        _turno(Contexto(cuerpo.mensaje, abierta, conninfo, agentes, fijo, fabrica))
+    )
 
 
 async def _turno(ctx: Contexto) -> AsyncGenerator[bytes]:
-    canal = ctx.abierta.sesion.canal
-    if canal != "clientes":
-        _log.info("canal=%s fin=sin_agente", canal)
+    if not ctx.agentes:
+        _log.info("canal=%s fin=sin_agente", ctx.abierta.sesion.canal)
         yield eventos.respuesta(SIN_AGENTE)
         return
 
     inicio = perf_counter()
-    yield eventos.agente_activo(NOMBRE)
+    respuesta = Respuesta()
     entrada = revisar_entrada(ctx.mensaje)
     if entrada.mensaje is not None:
-        _registrar_fin(inicio, f"bloqueo regla={entrada.regla}")
-        yield eventos.respuesta(entrada.mensaje)
+        _registrar_fin(respuesta, inicio, f"bloqueo regla={entrada.regla}")
+        yield eventos.respuesta(entrada.mensaje, bloqueo="entrada")
         return
 
-    textos: list[str] = []
     try:
-        async with aclosing(_correr_agente(ctx, textos)) as pasos:
+        async with aclosing(_atender(ctx, respuesta)) as pasos:
             async for evento in pasos:
                 yield evento
     except Exception as error:
-        if _es_falta_de_cupo(error):
-            _registrar_fin(inicio, "sin_cupo motivo=proveedor")
+        if es_falta_de_cupo(error):
+            _registrar_fin(respuesta, inicio, "sin_cupo motivo=proveedor")
             yield eventos.sin_cupo("proveedor")
         else:
-            _registrar_fin(inicio, f"error tipo={_tipo_de_error(error)}", logging.ERROR)
+            _registrar_fin(respuesta, inicio, f"error tipo={_tipo_de_error(error)}", logging.ERROR)
             yield eventos.respuesta(FALLO)
         return
 
-    texto = "".join(textos).strip()
-    salida = revisar_salida(texto, PROMPT)
+    salida = revisar_salida(respuesta.texto, respuesta.agente.prompt if respuesta.agente else None)
     if salida.mensaje is not None:
-        _registrar_fin(inicio, f"bloqueo regla={salida.regla}")
-        yield eventos.respuesta(salida.mensaje)
+        _registrar_fin(respuesta, inicio, f"bloqueo regla={salida.regla}")
+        yield eventos.respuesta(salida.mensaje, bloqueo="salida")
         return
     try:
-        yield eventos.respuesta(texto)
+        yield eventos.respuesta(respuesta.texto, respuesta.fuentes)
     finally:  # también si el navegador cierra apenas recibe la respuesta
-        await _hasta_el_final(_guardar(ctx, texto))
-        _registrar_fin(inicio, "respuesta")
+        # Se guarda aunque nadie atienda el tema: sin ese turno, un "¿y mañana?" se leería como
+        # seguimiento de lo anterior.
+        await _hasta_el_final(_guardar(ctx, respuesta.texto))
+        _registrar_fin(respuesta, inicio, "respuesta")
 
 
-async def _correr_agente(ctx: Contexto, textos: list[str]) -> AsyncGenerator[bytes]:
-    """Emite un evento por herramienta y deja en `textos` la respuesta final del modelo.
+async def _atender(ctx: Contexto, respuesta: Respuesta) -> AsyncGenerator[bytes]:
+    """Elige el agente y lo corre, los dos con el mismo cliente del modelo."""
+    # En un hilo: lee `.env` y prepara TLS.
+    cliente = await asyncio.to_thread(ctx.fabrica)
+    try:
+        agente = ctx.fijo
+        if agente is None:
+            inicio = perf_counter()
+            decision = await elegir(cliente, ctx.agentes, ctx.mensaje, ctx.abierta.historial)
+            agente = decision.elegido
+            elegido = agente.nombre if agente else None
+            duracion = (perf_counter() - inicio) * 1000
+            _log.info("agente=%s elegido=%s duracion_ms=%d", ORQUESTADOR, elegido, duracion)
+            yield eventos.enrutamiento([a.nombre for a in ctx.agentes], elegido, decision.motivo)
+        if agente is None:
+            respuesta.texto = NINGUN_AGENTE
+            return
+        respuesta.agente = agente
+        yield eventos.agente_activo(agente.nombre)
+        async with aclosing(_correr_agente(ctx, cliente, agente, respuesta)) as pasos:
+            async for evento in pasos:
+                yield evento
+    finally:
+        await _hasta_el_final(_cerrar(cliente))
+
+
+async def _correr_agente(
+    ctx: Contexto, cliente: ClienteChat, definicion: AgenteChat, respuesta: Respuesta
+) -> AsyncGenerator[bytes]:
+    """Emite un evento por herramienta y deja en `respuesta` la respuesta final del modelo.
 
     Lo que el modelo escribe antes de llamar una herramienta se descarta.
     """
@@ -155,46 +201,54 @@ async def _correr_agente(ctx: Contexto, textos: list[str]) -> AsyncGenerator[byt
     ]
     mensajes.append(Message("user", [ctx.mensaje]))
     llamadas: dict[str | None, Content] = {}
+    textos: list[str] = []
+    resultados: list[str] = []
     fin: str | None = None
 
-    # En un hilo: lee `.env` y prepara TLS.
-    cliente = await asyncio.to_thread(ctx.fabrica)
-    try:
-        agente = crear_agente(cliente, ctx.repositorio)
-        async with agente.run(
-            mensajes,
-            stream=True,
-            function_invocation_kwargs=kwargs_de_sesion(ctx.abierta.sesion),
-        ) as flujo:
-            async for fragmento in flujo:
-                fin = fragmento.finish_reason or fin
-                for contenido in fragmento.contents:
-                    if contenido.type == "function_call":
-                        # Los argumentos pueden llegar en trozos con el mismo `call_id`.
-                        previo = llamadas.get(contenido.call_id)
-                        llamadas[contenido.call_id] = previo + contenido if previo else contenido
-                        textos.clear()
-                    elif contenido.type == "function_result":
-                        yield _evento_herramienta(llamadas.pop(contenido.call_id), contenido)
-                        textos.clear()
-                    elif contenido.type == "text":
-                        textos.append(contenido.text or "")
-    finally:
-        await _hasta_el_final(_cerrar(cliente))
+    agente = definicion.crear(cliente)
+    async with agente.run(
+        mensajes,
+        stream=True,
+        function_invocation_kwargs=kwargs_de_sesion(ctx.abierta.sesion),
+    ) as flujo:
+        async for fragmento in flujo:
+            fin = fragmento.finish_reason or fin
+            for contenido in fragmento.contents:
+                if contenido.type == "function_call":
+                    # Los argumentos pueden llegar en trozos con el mismo `call_id`.
+                    previo = llamadas.get(contenido.call_id)
+                    llamadas[contenido.call_id] = previo + contenido if previo else contenido
+                    textos.clear()
+                elif contenido.type == "function_result":
+                    if contenido.exception is None:
+                        resultados.append(str(contenido.result))
+                    yield _evento_herramienta(
+                        definicion.nombre, llamadas.pop(contenido.call_id), contenido
+                    )
+                    textos.clear()
+                    fin = None  # el de la llamada anterior no dice nada de lo que sigue
+                elif contenido.type == "text":
+                    textos.append(contenido.text or "")
 
     texto = "".join(textos).strip()
-    # Un texto cortado puede terminar a mitad de una cifra.
-    if fin == "length":
-        raise RespuestaIncompleta("cortada_por_tokens")
     if not texto:
         raise RespuestaIncompleta("vacia")
     if texto == _RELLENO_DEL_TOPE:
         raise RespuestaIncompleta("tope_de_herramientas")
+    # Un texto cortado puede terminar a mitad de una cifra. Solo `stop` dice que está completo: con
+    # `length` faltaron tokens y sin señal se cayó la conexión.
+    if fin != "stop":
+        raise RespuestaIncompleta(f"cortada fin={fin}")
+    if definicion.leer_citas is not None:
+        texto, respuesta.fuentes = definicion.leer_citas(texto, resultados)
+        if not texto:
+            raise RespuestaIncompleta("solo_citas")
+    respuesta.texto = texto
 
 
-def _evento_herramienta(llamada: Content, resultado: Content) -> bytes:
+def _evento_herramienta(agente: str, llamada: Content, resultado: Content) -> bytes:
     return eventos.herramienta(
-        NOMBRE,
+        agente,
         llamada.name or "",
         enmascarar_estructura(llamada.parse_arguments() or {}),
         resumen_de_resultado(resultado),
@@ -235,7 +289,7 @@ def _cadena(error: BaseException) -> list[BaseException]:
     return cadena
 
 
-def _es_falta_de_cupo(error: BaseException) -> bool:
+def es_falta_de_cupo(error: BaseException) -> bool:
     """429 como estado HTTP o, con el flujo ya abierto, como código dentro de un evento."""
     return any(
         str(getattr(causa, atributo, None)) == "429"
@@ -250,6 +304,9 @@ def _tipo_de_error(error: Exception) -> str:
     return type(_cadena(error)[-1]).__name__
 
 
-def _registrar_fin(inicio: float, fin: str, nivel: int = logging.INFO) -> None:
+def _registrar_fin(
+    respuesta: Respuesta, inicio: float, fin: str, nivel: int = logging.INFO
+) -> None:
+    nombre = respuesta.agente.nombre if respuesta.agente else None
     duracion = (perf_counter() - inicio) * 1000
-    _log.log(nivel, "agente=%s duracion_ms=%d fin=%s", NOMBRE, duracion, fin)
+    _log.log(nivel, "agente=%s duracion_ms=%d fin=%s", nombre, duracion, fin)

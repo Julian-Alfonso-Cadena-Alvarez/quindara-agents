@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import AsyncIterable, Awaitable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -56,7 +57,7 @@ class ModeloFalso(
     """Cliente de chat con las mismas capas que el real.
 
     Cada llamada al modelo consume un paso del `guion` y queda en `peticiones`. Sin guion responde
-    siempre `RESPUESTA_POR_DEFECTO`.
+    siempre `RESPUESTA_POR_DEFECTO`, o un JSON válido si le piden salida estructurada.
     """
 
     OTEL_PROVIDER_NAME = "falso"
@@ -74,7 +75,7 @@ class ModeloFalso(
         self.peticiones.append(Peticion(list(messages), dict(options), streaming))
         numero = len(self.peticiones)
         if self.guion is None:
-            paso: Paso = RESPUESTA_POR_DEFECTO
+            paso: Paso = _por_defecto(options.get("response_format"))
         elif numero <= len(self.guion):
             paso = self.guion[numero - 1]
         else:
@@ -140,6 +141,14 @@ class ModeloFalso(
             else:
                 yield fragmento([contenido])
         yield fragmento([], fin=True)
+
+
+def _por_defecto(formato: Any) -> str:
+    """Con un esquema JSON, la primera opción de cada campo."""
+    if not formato:
+        return RESPUESTA_POR_DEFECTO
+    campos = formato["json_schema"]["schema"]["properties"]
+    return json.dumps({n: c.get("enum", [RESPUESTA_POR_DEFECTO])[0] for n, c in campos.items()})
 
 
 def _motivo(contenidos: Sequence[Content]) -> Any:

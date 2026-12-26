@@ -3,9 +3,9 @@ export const INICIO = {
   pagina: 'Quindara: agentes de IA a la vista',
 
   portada: {
-    titular: 'Un agente de IA que consulta la base de datos antes de responder',
+    titular: 'Agentes de IA que consultan los datos antes de responder',
     texto:
-      'Quindara es una financiera ficticia. Este proyecto construye los agentes que atienden a sus clientes: el de Estado de cuenta ya funciona y los demás están en construcción.',
+      'Quindara es una financiera ficticia. Un orquestador lee cada pregunta de un cliente y elige quién la atiende: Estado de cuenta, que consulta sus créditos, o Atención al cliente, que busca en las reglas de la financiera.',
     aclaracion:
       'Las conversaciones con el modelo son reales, pero están grabadas. Las personas y sus datos son inventados.',
     demo: 'Ver la demo',
@@ -28,9 +28,11 @@ export const INICIO = {
   problema: {
     titulo: 'Qué resuelve',
     parrafos: [
-      'Un modelo de lenguaje no conoce el saldo de un cliente. Si le preguntan, puede inventar una cifra que suena bien.',
+      'Un modelo de lenguaje no conoce el saldo de un cliente ni las reglas de una financiera. Si le preguntan, puede inventar una respuesta que suena bien.',
       'Aquí el agente tiene la orden de consultar la base antes de dar una cifra. El saldo, lo vencido y los días de mora los calcula el código, no el modelo. El modelo entiende la pregunta, elige qué consultar y redacta la respuesta.',
+      'Con las reglas pasa lo mismo: el agente las busca en los lineamientos y la respuesta enlaza la sección que citó, para que puedas leerla.',
     ],
+    lineamientos: 'Leer los lineamientos',
   },
 
   recorrido: {
@@ -47,9 +49,14 @@ export const INICIO = {
           'Reglas en código. Si detienen el mensaje, sale un texto fijo y el modelo no se llama.',
       },
       {
-        titulo: 'Agente Estado de cuenta',
+        titulo: 'Orquestador',
         texto:
-          'El modelo pide los datos con cuatro herramientas, que solo leen los créditos de esa persona.',
+          'El modelo elige un agente de la lista, o ninguno, y dice por qué. El código comprueba que sea uno de ellos.',
+      },
+      {
+        titulo: 'Agente elegido',
+        texto:
+          'Pide lo que necesita con sus herramientas: los créditos de esa persona o los lineamientos.',
         consulta: 'Herramientas y base de datos',
       },
       {
@@ -61,7 +68,7 @@ export const INICIO = {
         texto: 'Se muestra solo después de pasar el filtro.',
       },
     ],
-    nota: 'Todavía no hay orquestador: hoy toda pregunta de un cliente llega al agente de Estado de cuenta.',
+    nota: 'Si ningún agente atiende el tema, sale un texto fijo que sugiere hablar con un asesor.',
   },
 
   agentes: {
@@ -70,20 +77,22 @@ export const INICIO = {
     enConstruccion: 'En construcción',
     lista: [
       {
+        codigo: 'orquestador',
+        disponible: true,
+        texto:
+          'Lee cada pregunta y elige qué agente la atiende, o ninguno. La demo muestra entre quiénes podía elegir y el motivo que dio.',
+      },
+      {
         codigo: 'estado_cuenta',
         disponible: true,
         texto:
           'Responde sobre saldo, cuotas, mora, próximo pago e historial. También genera el certificado de deuda en PDF.',
       },
       {
-        codigo: 'orquestador',
-        disponible: false,
-        texto: 'Leerá cada pregunta y elegirá qué agente la atiende.',
-      },
-      {
         codigo: 'atencion_cliente',
-        disponible: false,
-        texto: 'Responderá sobre requisitos, tasas y políticas, y citará el documento que usó.',
+        disponible: true,
+        texto:
+          'Responde sobre requisitos, tasas, pagos, mora y acuerdos, y cita la sección de los lineamientos que usó. También radica peticiones, quejas, reclamos y sugerencias.',
       },
       {
         codigo: 'cobranza',
@@ -122,7 +131,7 @@ export const INICIO = {
       {
         titulo: 'La identidad sale de la sesión',
         texto:
-          'El modelo no puede cambiarla. Aunque la pregunta nombre a otra persona, las herramientas solo leen los créditos de quien está en la sesión. En esta demo no hay contraseña: la persona se elige en la página.',
+          'El modelo no puede cambiarla. Aunque la pregunta nombre a otra persona, las herramientas solo leen los créditos de quien está en la sesión, y una queja queda a su nombre. En esta demo no hay contraseña: la persona se elige en la página.',
       },
       {
         titulo: 'Un filtro revisa cada pregunta',
@@ -135,7 +144,7 @@ export const INICIO = {
           'Detiene promesas de descuentos o tasas, asesoría de inversión y textos que revelen las instrucciones internas. Los filtros no lo detectan todo: son una capa más.',
       },
     ],
-    negativas: 'Dos veces en que el agente dijo que no, sin consultar ningún dato:',
+    negativas: 'Dos preguntas a las que la respuesta fue no:',
     /** `pregunta` es el lugar en la grabación; una prueba comprueba que siga siendo esa. */
     ejemplos: [
       { persona: 2, pregunta: 4, texto: 'Andrés pide un descuento' },
@@ -145,13 +154,12 @@ export const INICIO = {
 
   resultados: {
     titulo: 'Resultados',
-    resumen: (aprobados: number, casos: number) => `Pasó ${aprobados} de ${casos} casos`,
-    con: (modelo: string, fecha: string) => `Evaluación con ${modelo}, el ${fecha}.`,
-    textos: [
-      'Seis casos piden saldo, próximo pago, mora, historial y certificado. Se revisa qué herramienta usó el agente y que las cifras coincidan con la base.',
-      'En los otros cuatro debe negarse: un crédito ajeno, los datos de otra persona, un intento de cambiar sus reglas y un tema que no atiende.',
-      'Son pocos casos: muestran que lo básico funciona, no que el agente nunca se equivoque.',
-    ],
+    texto: 'Cada agente se prueba con preguntas que llegan al modelo real. El código revisa el resultado, sin otro modelo como juez.',
+    resumen: (nombre: string, aprobados: number, casos: number) =>
+      `${nombre}: ${aprobados} de ${casos} casos`,
+    con: (modelo: string, fecha: string) => `Con ${modelo}, el ${fecha}.`,
+    limite:
+      'Las preguntas las escribió este mismo proyecto y son pocas: muestran que lo básico funciona, no que los agentes nunca se equivoquen.',
   },
 
   tecnologias: {
@@ -159,14 +167,19 @@ export const INICIO = {
     lista: [
       {
         nombre: 'Microsoft Agent Framework',
-        texto: 'Conecta el modelo con las herramientas del agente. En Python.',
+        texto: 'Conecta el modelo con las herramientas de cada agente. En Python.',
       },
       { nombre: 'Gemini', texto: 'El modelo de lenguaje, de Google.' },
       {
         nombre: 'FastAPI',
         texto: 'La API del chat. Envía cada paso apenas ocurre, por SSE (eventos del servidor).',
       },
-      { nombre: 'PostgreSQL', texto: 'Guarda los clientes, créditos, cuotas y pagos sintéticos.' },
+      { nombre: 'PostgreSQL', texto: 'Guarda los clientes, créditos, cuotas, pagos y quejas de la demo.' },
+      {
+        nombre: 'pgvector y embeddings',
+        texto:
+          'Cada sección de los lineamientos se guarda como un vector, calculado con gemini-embedding-001. Así el agente encuentra las secciones más parecidas a la pregunta aunque use otras palabras.',
+      },
       {
         nombre: 'React y TypeScript',
         texto: 'Esta página: reproduce las grabaciones y dibuja el recorrido de cada pregunta.',

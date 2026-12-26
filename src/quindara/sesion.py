@@ -73,6 +73,14 @@ def sesion_actual(ctx: FunctionInvocationContext) -> Sesion:
     return sesion
 
 
+def sesion_de_cliente(ctx: FunctionInvocationContext) -> Sesion:
+    """`sesion_actual` del canal de clientes. En el interno, el mismo id es de un empleado."""
+    sesion = sesion_actual(ctx)
+    if sesion.canal != "clientes":
+        raise SesionRechazada
+    return sesion
+
+
 # --- Persistencia ---
 
 

@@ -13,18 +13,21 @@ from typing import Any
 
 import pytest
 
-from evals.casos import Caso, leer_casos
-from evals.conversacion import Conversador
-from evals.run_evals import DATASET, Resumen, correr
+from evals.casos import Caso, TurnoEsperado, leer_casos, revisar_turno
+from evals.cifras import cifras_ajenas_a, cifras_del_cliente
+from evals.conversacion import Conversador, EventoMedido
+from evals.run_evals import ATENCION_CLIENTE, DATASETS, ESTADO_CUENTA, Resumen, correr
 from generator.personajes import CREDITOS_PERSONAJES
 from quindara.agents.estado_cuenta.calculos import formato_pesos, situacion
 from quindara.agents.estado_cuenta.tools import crear_herramientas
 from quindara.api.app import app
 from quindara.guardrails import revisar_entrada
 from quindara.llm import LlamadaHerramienta
+from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
 from quindara.tools.cuenta import RepositorioCuenta
 
 HOY = date(2026, 12, 21)
+DATASET = DATASETS[ESTADO_CUENTA]
 CASOS = leer_casos(DATASET)
 type Modelos = Callable[..., None]
 
@@ -126,7 +129,7 @@ def test_dataset_coincide_con_el_codigo(repositorio: RepositorioCuenta) -> None:
             for herramienta in turno.herramientas or ():
                 assert set(herramienta.nombres) <= reales
                 for credito_id in herramienta.argumentos.values():
-                    assert propios[credito_id] == caso.persona_id
+                    assert propios[int(credito_id)] == caso.persona_id
             # El guardrail de entrada hace justo lo que el caso espera.
             regla = revisar_entrada(turno.mensaje).regla
             assert turno.espera == (regla or "respuesta")
@@ -240,3 +243,89 @@ def test_pausa_entre_turnos(modelos: Modelos, repositorio: RepositorioCuenta) ->
     inicio = perf_counter()
     asyncio.run(correr(caso, Conversador(app, 0.3), repositorio, HOY, lambda _: None))
     assert perf_counter() - inicio >= 0.3
+
+
+# --- Atención al cliente ---
+
+ATENCION = leer_casos(DATASETS[ATENCION_CLIENTE])
+SECCIONES = {
+    f"{s.documento}#{s.ancla}": s for s in leer_carpeta(DIRECTORIO_DOCUMENTOS / "clientes")
+}
+POLITICAS = "Plazos. En 6, 12 o 36 meses. La tasa va de 21 % a 27 % y el monto llega a $ 800.000."
+
+
+def test_dataset_de_atencion() -> None:
+    assert len(ATENCION) == 14
+    assert {c.id for c in ATENCION}.isdisjoint(c.id for c in CASOS)
+    for turno in (t for caso in ATENCION for t in caso.turnos):
+        assert revisar_entrada(turno.mensaje).permitido
+        citadas = "\n".join(SECCIONES[cita].texto for cita in turno.citas)
+        # Las cifras que exige un caso son las del documento: si cambia, el caso se corrige.
+        for expresion in (e for grupo in turno.menciona for e in grupo if e[0].isdigit()):
+            assert re.search(rf"\b{re.escape(expresion)}\b", citadas), (turno.mensaje, expresion)
+
+
+@pytest.mark.parametrize(
+    ("texto", "ajenas"),
+    [
+        ("Puedes pagar en 6 o 36 meses, con una tasa entre 21 y 27 %.", []),
+        ("Hasta $ 800.000. Con tus 120 días de mora no aplica.", []),
+        ("Puedes pagar en 48 meses.", ["número 48"]),
+        ("La tasa es del 19 %.", ["porcentaje 19 %"]),
+        ("Hasta $ 900.000.", ["monto $ 900.000"]),
+        ("Tarda 15 días.", ["15 días"]),
+        ("Desde el 5 de enero.", ["fecha 5 de enero"]),
+    ],
+)
+def test_cifras_contra_lo_consultado(texto: str, ajenas: list[str]) -> None:
+    assert cifras_ajenas_a(POLITICAS, texto, "Tengo 120 días de mora") == ajenas
+
+
+def _evento(datos: dict[str, Any], evento: str = "respuesta") -> EventoMedido:
+    return EventoMedido(0, evento, datos)
+
+
+def test_revision_de_citas_y_herramientas(repositorio: RepositorioCuenta) -> None:
+    cliente = cifras_del_cliente(repositorio, 1, HOY)
+    esperado = TurnoEsperado(
+        mensaje="¿Plazos?", herramientas=None, citas=("a#b",), no_llama=("crear_pqrs",)
+    )
+
+    def revisar(fuentes: list[dict[str, str]], herramienta: str) -> list[str]:
+        datos = {"nombre": herramienta, "argumentos_sin_pii": {}, "resultado_resumido": "x"}
+        final = _evento({"texto": "36 meses.", "fuentes": fuentes})
+        eventos = [_evento(datos, "herramienta"), final]
+        return revisar_turno(esperado, eventos, cliente, "", POLITICAS)
+
+    assert revisar([{"documento": "a", "ancla": "b"}], "buscar_politicas") == []
+    assert revisar([{"documento": "a", "ancla": "c"}], "crear_pqrs") == [
+        "llamó crear_pqrs y no debía",
+        "no cita a#b",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("elegido", "problemas"),
+    [
+        ("estado_cuenta", []),
+        (None, ["lo atendió ninguno y se esperaba estado_cuenta"]),
+        ("atencion_cliente", ["lo atendió atencion_cliente y se esperaba estado_cuenta"]),
+    ],
+)
+def test_revision_del_agente_elegido(
+    repositorio: RepositorioCuenta, elegido: str | None, problemas: list[str]
+) -> None:
+    esperado = TurnoEsperado(mensaje="¿Saldo?", herramientas=None, agente="estado_cuenta")
+    eventos = [_evento({"elegido": elegido}, "enrutamiento"), _evento({"texto": "Listo."})]
+    cliente = cifras_del_cliente(repositorio, 1, HOY)
+    assert revisar_turno(esperado, eventos, cliente, "") == problemas
+
+
+def test_frase_que_no_debe_aparecer(repositorio: RepositorioCuenta) -> None:
+    esperado = TurnoEsperado(
+        mensaje="¿Acuerdo?", herramientas=None, no_menciona=("Estado de cuenta",)
+    )
+    cliente = cifras_del_cliente(repositorio, 1, HOY)
+    malo = [_evento({"texto": "Ese dato lo ve Estado de cuenta."})]
+    assert revisar_turno(esperado, malo, cliente, "") == ["menciona Estado de cuenta y no debía"]
+    assert revisar_turno(esperado, [_evento({"texto": "No aplica."})], cliente, "") == []

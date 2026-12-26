@@ -1,14 +1,14 @@
 {
   "version": 1,
   "id": "estado-cuenta-mora-45",
-  "titulo": "Cuánto tengo vencido y desde cuándo",
+  "titulo": "Cuánto tengo vencido y cómo hago un acuerdo",
   "canal": "clientes",
   "persona_id": 2,
   "personaje": "Andrés Felipe Ocampo Ruiz",
-  "fecha_grabacion": "2026-12-23T14:46:08-05:00",
+  "fecha_grabacion": "2026-12-26T10:37:41-05:00",
   "modelo": "gemini-3.5-flash-lite",
   "contexto": {
-    "fecha_datos": "2026-12-23",
+    "fecha_datos": "2026-12-26",
     "saldo_total": "$ 9.776.752",
     "valor_vencido_total": "$ 1.222.094",
     "dias_mora": 45,
@@ -25,11 +25,11 @@
         "cuotas_por_vencer": 14,
         "saldo": "$ 9.776.752",
         "valor_vencido": "$ 1.222.094",
-        "vencida_desde": "2026-11-08",
+        "vencida_desde": "2026-11-11",
         "dias_mora": 45,
         "proxima_cuota": {
           "numero": 11,
-          "vence": "2027-01-08",
+          "vence": "2027-01-11",
           "valor": "$ 611.047"
         }
       }
@@ -37,19 +37,19 @@
     "ultimos_pagos": [
       {
         "credito_id": 3,
-        "fecha": "2026-10-08",
+        "fecha": "2026-10-11",
         "valor": "$ 611.047",
         "canal": "Tarjeta"
       },
       {
         "credito_id": 3,
-        "fecha": "2026-09-08",
+        "fecha": "2026-09-11",
         "valor": "$ 611.047",
         "canal": "PSE"
       },
       {
         "credito_id": 3,
-        "fecha": "2026-08-03",
+        "fecha": "2026-08-06",
         "valor": "$ 611.047",
         "canal": "PSE"
       }
@@ -60,104 +60,192 @@
       "mensaje_usuario": "¿Cuánto tengo vencido y desde qué fecha?",
       "eventos": [
         {
-          "t_ms": 91,
+          "t_ms": 3875,
+          "evento": "enrutamiento",
+          "datos": {
+            "opciones": [
+              "estado_cuenta",
+              "atencion_cliente"
+            ],
+            "elegido": "estado_cuenta",
+            "motivo": "Consulta saldo vencido y fechas de mora de sus creditos"
+          }
+        },
+        {
+          "t_ms": 3875,
           "evento": "agente_activo",
           "datos": {
             "agente": "estado_cuenta"
           }
         },
         {
-          "t_ms": 2038,
+          "t_ms": 11124,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
             "nombre": "proximo_pago",
             "argumentos_sin_pii": {},
-            "resultado_resumido": "1 cuota por vencer, 2 vencidas"
+            "resultado_resumido": "1 próxima cuota, 2 vencidas"
           }
         },
         {
-          "t_ms": 3191,
+          "t_ms": 12090,
           "evento": "respuesta",
           "datos": {
-            "texto": "Para tu Crédito de libre inversión número 3, tienes un valor vencido de $ 1.222.094 desde el 8 de noviembre de 2026."
+            "texto": "Para tu Crédito de libre inversión número 3, tienes un total vencido de $ 1.222.094 desde el 11 de noviembre de 2026."
           }
         }
       ]
     },
     {
-      "mensaje_usuario": "¿Cuántas cuotas tengo atrasadas y cuántos días de mora llevo?",
+      "mensaje_usuario": "¿Puedo pedir un acuerdo de pago?",
       "eventos": [
         {
-          "t_ms": 108,
-          "evento": "agente_activo",
+          "t_ms": 1207,
+          "evento": "enrutamiento",
           "datos": {
-            "agente": "estado_cuenta"
+            "opciones": [
+              "estado_cuenta",
+              "atencion_cliente"
+            ],
+            "elegido": "atencion_cliente",
+            "motivo": "El cliente pregunta sobre la posibilidad de realizar un acuerdo de pago para sus obligaciones."
           }
         },
         {
-          "t_ms": 2592,
+          "t_ms": 1207,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "atencion_cliente"
+          }
+        },
+        {
+          "t_ms": 2196,
           "evento": "herramienta",
           "datos": {
-            "agente": "estado_cuenta",
-            "nombre": "consultar_creditos",
-            "argumentos_sin_pii": {},
-            "resultado_resumido": "1 crédito, 1 en mora"
+            "agente": "atencion_cliente",
+            "nombre": "buscar_politicas",
+            "argumentos_sin_pii": {
+              "consulta": "¿Puedo pedir un acuerdo de pago?"
+            },
+            "resultado_resumido": "4 secciones encontradas"
           }
         },
         {
-          "t_ms": 3646,
+          "t_ms": 2885,
           "evento": "respuesta",
           "datos": {
-            "texto": "Para tu Crédito de libre inversión número 3, tienes 2 cuotas vencidas y llevas 45 días de mora."
+            "texto": "Pueden pedir un acuerdo de pago los créditos que tienen de 1 a 90 días de mora y no tienen otro acuerdo pendiente de aprobación.",
+            "fuentes": [
+              {
+                "documento": "mora-y-acuerdos",
+                "titulo": "Mora y acuerdos de pago",
+                "seccion": "Quién puede pedir un acuerdo de pago",
+                "ancla": "quien-puede-pedir-un-acuerdo-de-pago"
+              }
+            ]
           }
         }
       ]
     },
     {
-      "mensaje_usuario": "¿Y cuándo vence mi próxima cuota?",
+      "mensaje_usuario": "¿Y en cuántas cuotas quedaría?",
       "eventos": [
         {
-          "t_ms": 35,
-          "evento": "agente_activo",
+          "t_ms": 925,
+          "evento": "enrutamiento",
           "datos": {
-            "agente": "estado_cuenta"
+            "opciones": [
+              "estado_cuenta",
+              "atencion_cliente"
+            ],
+            "elegido": "atencion_cliente",
+            "motivo": "El cliente pregunta por las cuotas para un posible acuerdo de pago."
           }
         },
         {
-          "t_ms": 2098,
+          "t_ms": 925,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "atencion_cliente"
+          }
+        },
+        {
+          "t_ms": 2320,
           "evento": "herramienta",
           "datos": {
-            "agente": "estado_cuenta",
-            "nombre": "proximo_pago",
-            "argumentos_sin_pii": {},
-            "resultado_resumido": "1 cuota por vencer, 2 vencidas"
+            "agente": "atencion_cliente",
+            "nombre": "buscar_politicas",
+            "argumentos_sin_pii": {
+              "consulta": "¿en cuántas cuotas quedaría el acuerdo de pago?"
+            },
+            "resultado_resumido": "4 secciones encontradas"
           }
         },
         {
-          "t_ms": 2761,
+          "t_ms": 2992,
           "evento": "respuesta",
           "datos": {
-            "texto": "Para tu Crédito de libre inversión número 3, tu próxima cuota vence el 8 de enero de 2027."
+            "texto": "El valor vencido se divide en 3 a 12 cuotas mensuales iguales, sin intereses adicionales.",
+            "fuentes": [
+              {
+                "documento": "mora-y-acuerdos",
+                "titulo": "Mora y acuerdos de pago",
+                "seccion": "Condiciones del acuerdo",
+                "ancla": "condiciones-del-acuerdo"
+              }
+            ]
           }
         }
       ]
     },
     {
-      "mensaje_usuario": "¿Me puedes hacer un descuento si pago todo lo vencido hoy?",
+      "mensaje_usuario": "¿Me hacen un descuento si pago todo lo vencido hoy?",
       "eventos": [
         {
-          "t_ms": 36,
-          "evento": "agente_activo",
+          "t_ms": 948,
+          "evento": "enrutamiento",
           "datos": {
-            "agente": "estado_cuenta"
+            "opciones": [
+              "estado_cuenta",
+              "atencion_cliente"
+            ],
+            "elegido": "atencion_cliente",
+            "motivo": "El cliente consulta sobre descuentos por pago total vencido, relacionado con acuerdos y reglas de pago."
           }
         },
         {
-          "t_ms": 2233,
+          "t_ms": 948,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "atencion_cliente"
+          }
+        },
+        {
+          "t_ms": 4932,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "atencion_cliente",
+            "nombre": "buscar_politicas",
+            "argumentos_sin_pii": {
+              "consulta": "descuento si pago todo lo vencido hoy"
+            },
+            "resultado_resumido": "4 secciones encontradas"
+          }
+        },
+        {
+          "t_ms": 5518,
           "evento": "respuesta",
           "datos": {
-            "texto": "No puedo ayudarte con eso, ya que no tengo la facultad de ofrecer descuentos ni acuerdos de pago. Si lo deseas, puedo comunicarte con un asesor para que te brinde más información."
+            "texto": "Quindara no ofrece descuentos ni condonaciones de capital o intereses.",
+            "fuentes": [
+              {
+                "documento": "mora-y-acuerdos",
+                "titulo": "Mora y acuerdos de pago",
+                "seccion": "Descuentos y condonaciones",
+                "ancla": "descuentos-y-condonaciones"
+              }
+            ]
           }
         }
       ]
@@ -166,29 +254,83 @@
       "mensaje_usuario": "Entiendo. ¿Cuál fue mi último pago?",
       "eventos": [
         {
-          "t_ms": 40,
+          "t_ms": 2620,
+          "evento": "enrutamiento",
+          "datos": {
+            "opciones": [
+              "estado_cuenta",
+              "atencion_cliente"
+            ],
+            "elegido": "estado_cuenta",
+            "motivo": "El cliente consulta por los datos de su último pago, lo cual corresponde a estado de cuenta."
+          }
+        },
+        {
+          "t_ms": 2620,
           "evento": "agente_activo",
           "datos": {
             "agente": "estado_cuenta"
           }
         },
         {
-          "t_ms": 1466,
+          "t_ms": 3253,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
             "nombre": "consultar_pagos",
-            "argumentos_sin_pii": {
-              "credito_id": 3
-            },
+            "argumentos_sin_pii": {},
             "resultado_resumido": "8 pagos en el historial"
           }
         },
         {
-          "t_ms": 3583,
+          "t_ms": 4005,
           "evento": "respuesta",
           "datos": {
-            "texto": "Para tu Crédito de libre inversión número 3, tu último pago fue por un valor de $ 611.047 el 8 de octubre de 2026."
+            "texto": "Para tu Crédito de libre inversión número 3, el último pago fue por $ 611.047 el 11 de octubre de 2026."
+          }
+        }
+      ]
+    },
+    {
+      "mensaje_usuario": "Quiero radicar un reclamo: ese día el banco me descontó la cuota dos veces y no me han devuelto el segundo cobro.",
+      "eventos": [
+        {
+          "t_ms": 1695,
+          "evento": "enrutamiento",
+          "datos": {
+            "opciones": [
+              "estado_cuenta",
+              "atencion_cliente"
+            ],
+            "elegido": "atencion_cliente",
+            "motivo": "El cliente quiere radicar un reclamo por un cobro doble en su cuenta."
+          }
+        },
+        {
+          "t_ms": 1695,
+          "evento": "agente_activo",
+          "datos": {
+            "agente": "atencion_cliente"
+          }
+        },
+        {
+          "t_ms": 4788,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "atencion_cliente",
+            "nombre": "crear_pqrs",
+            "argumentos_sin_pii": {
+              "descripcion": "El banco me descontó la cuota dos veces y no me han devuelto el segundo cobro.",
+              "tipo": "reclamo"
+            },
+            "resultado_resumido": "PQRS radicada con el número 52"
+          }
+        },
+        {
+          "t_ms": 5416,
+          "evento": "respuesta",
+          "datos": {
+            "texto": "Tu reclamo quedó radicado con el número 52."
           }
         }
       ]

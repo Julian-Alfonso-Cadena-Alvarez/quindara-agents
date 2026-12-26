@@ -17,7 +17,7 @@ import asyncio
 import os
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -36,11 +36,19 @@ from evals.casos import (  # noqa: E402
     Identificador,
     Texto,
     TurnoFallido,
+    atendio,
     correr_caso,
 )
 from evals.cifras import cifras_del_cliente, cifras_sin_sustento  # noqa: E402
-from evals.conversacion import Conversador  # noqa: E402
-from evals.entorno import PAUSA_S, avisos_de_datos, preparar_consola  # noqa: E402
+from evals.conversacion import Conversador, EventoMedido  # noqa: E402
+from evals.entorno import (  # noqa: E402
+    PAUSA_S,
+    avisos_de_datos,
+    exigir_lineamientos,
+    preparar_consola,
+)
+from evals.politicas import escucha_politicas  # noqa: E402
+from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE  # noqa: E402
 from quindara.api.app import app  # noqa: E402
 from quindara.config import (  # noqa: E402
     ZONA,
@@ -50,6 +58,7 @@ from quindara.config import (  # noqa: E402
     fecha_referencia_desde_entorno,
 )
 from quindara.db.migrate import obtener_database_url  # noqa: E402
+from quindara.orchestrator.enrutador import MOTIVO_NEUTRO  # noqa: E402
 from quindara.personajes import PERSONAJES  # noqa: E402
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres  # noqa: E402
 from scripts.ficha import Ficha, crear_ficha  # noqa: E402
@@ -118,20 +127,38 @@ def leer_guiones(ruta: Path = GUIONES) -> list[Guion]:
 # --- Grabar ---
 
 
+def turnos_sin_motivo(turnos: Sequence[Sequence[EventoMedido]]) -> list[int]:
+    """Turnos con el motivo neutro: la página existe para mostrar por qué se eligió al agente."""
+    return [
+        numero
+        for numero, eventos in enumerate(turnos, start=1)
+        if any(e.evento == "enrutamiento" and e.datos["motivo"] == MOTIVO_NEUTRO for e in eventos)
+    ]
+
+
 async def grabar(
     guion: Guion,
     conversador: Conversador,
     repositorio: RepositorioCuenta,
     hoy: date,
     config: ConfigLLM,
+    consultado: Callable[[], str] | None = None,
 ) -> Grabacion:
-    """Corre el guion y devuelve la grabación, o `GrabacionRechazada` si algún turno no cumple."""
+    """Corre el guion y devuelve la grabación, o `GrabacionRechazada` si algún turno no cumple.
+
+    `consultado`: lo que leyó Atención al cliente en el último turno, para comprobar sus cifras.
+    """
     cliente = cifras_del_cliente(repositorio, guion.persona_id, hoy)
     fecha = datetime.now(ZONA).replace(microsecond=0)
     try:
-        session_id, turnos = await correr_caso(guion, conversador, cliente)
+        session_id, turnos = await correr_caso(guion, conversador, cliente, consultado)
     except TurnoFallido as fallo:
         raise GrabacionRechazada(str(fallo)) from None
+    if sin_motivo := turnos_sin_motivo(turnos):
+        raise GrabacionRechazada(
+            f"El motivo del orquestador no se pudo mostrar en los turnos {sin_motivo}: "
+            "vuelve a grabar"
+        )
     grabacion = Grabacion(
         id=guion.id,
         titulo=guion.titulo,
@@ -174,6 +201,9 @@ def con_ficha(grabacion: Grabacion, repositorio: RepositorioCuenta) -> Grabacion
     dicho = ""
     for numero, turno in enumerate(grabacion.turnos, start=1):
         dicho += f"\n{turno.mensaje_usuario}"
+        eventos = [EventoMedido(e.t_ms, e.evento, e.datos) for e in turno.eventos]
+        if atendio(eventos, ATENCION_CLIENTE):  # sus cifras son de los lineamientos
+            continue
         texto = str(turno.eventos[-1].datos.get("texto", ""))
         if ajenas := cifras_sin_sustento(texto, cliente, dicho):
             raise GrabacionRechazada(
@@ -249,10 +279,14 @@ async def _grabar_todos(
         print(f"AVISO: {aviso}", file=sys.stderr)
     repositorio = RepositorioCuentaPostgres(conninfo)
     conversador = Conversador(app, pausa)
+    exigir_lineamientos(conninfo)
     for guion in elegidos:
         print(f"Grabando {guion.id} ({len(guion.turnos)} turnos)...", flush=True)
         try:
-            grabacion = await grabar(guion, conversador, repositorio, fecha, config)
+            with escucha_politicas(app) as consultado:
+                grabacion = await grabar(
+                    guion, conversador, repositorio, fecha, config, consultado.tomar
+                )
         except GrabacionRechazada as error:
             raise GrabacionRechazada(f"No se guardó {guion.id}:\n{error}") from None
         print(f"Guardada en {guardar(grabacion, salida, config, orden)}")

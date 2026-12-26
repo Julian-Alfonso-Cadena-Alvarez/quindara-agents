@@ -14,20 +14,27 @@ export interface Pulso {
   vuelve?: boolean
 }
 
-/** Une dos cajas por la línea central; si va a una herramienta, dobla a la altura de ella. */
-function trazarCamino(de: DOMRect, a: DOMRect, marco: DOMRect, dobla: boolean) {
+/**
+ * Une dos cajas por las líneas dibujadas. Si una no está en el centro, cambia de columna a la altura
+ * `codo`, contada desde la que sale. Si va a una herramienta, dobla a la altura de ella.
+ */
+function trazarCamino(de: DOMRect, a: DOMRect, marco: DOMRect, codo: number, dobla: boolean) {
   const centro = marco.left + marco.width / 2
+  const inicio = de.left + de.width / 2
+  const baja = dobla ? centro : a.left + a.width / 2
   const altura = dobla ? a.top + a.height / 2 : a.top
-  const puntos = [
-    [centro, de.bottom],
-    [centro, altura],
-  ]
+  const puntos = [[inicio, de.bottom]]
+  if (Math.abs(inicio - baja) > 1) {
+    puntos.push([inicio, de.bottom + codo], [baja, de.bottom + codo])
+  }
+  puntos.push([baja, altura])
   if (dobla) puntos.push([a.right < centro ? a.right : a.left, altura])
-  const bajada = altura - de.bottom
-  const total = bajada + Math.abs(centro - puntos[puntos.length - 1][0])
+  const largos = puntos.slice(1).map(([x, y], i) => Math.hypot(x - puntos[i][0], y - puntos[i][1]))
+  const total = largos.reduce((suma, largo) => suma + largo, 0)
+  const rama = largos[largos.length - 1]
   return {
     camino: `path("M${puntos.map(([x, y]) => `${x - marco.left} ${y - marco.top}`).join('L')}")`,
-    codo: `${total > 0 ? (bajada / total) * 100 : 0}%`,
+    codo: `${total > 0 ? ((total - rama) / total) * 100 : 0}%`,
   }
 }
 
@@ -43,6 +50,8 @@ export function PulsosRecorrido({ pulsos }: { pulsos: readonly Pulso[] }) {
   useLayoutEffect(() => {
     const diagrama = capa.current?.parentElement
     if (!capa.current || !diagrama) return
+    // La capa mide lo que baja una línea antes de cambiar de columna.
+    const alturaCodo = capa.current.offsetHeight
     const marco = diagrama.getBoundingClientRect()
     const caja = (clave = '') =>
       diagrama.querySelector(`[data-paso="${clave}"]`)?.getBoundingClientRect()
@@ -50,14 +59,14 @@ export function PulsosRecorrido({ pulsos }: { pulsos: readonly Pulso[] }) {
       const de = caja(punto.dataset.de)
       const a = caja(punto.dataset.a)
       if (!de || !a) continue
-      const { camino, codo } = trazarCamino(de, a, marco, 'vuelve' in punto.dataset)
+      const { camino, codo } = trazarCamino(de, a, marco, alturaCodo, 'vuelve' in punto.dataset)
       punto.style.setProperty('offset-path', camino)
       punto.style.setProperty('--codo', codo)
     }
   }, [ids])
 
   return (
-    <div ref={capa} aria-hidden="true">
+    <div ref={capa} className={estilos.capa} aria-hidden="true">
       {pulsos.map(({ id, de, a, tramo, tramos, vuelve }) => (
         <span
           key={id}

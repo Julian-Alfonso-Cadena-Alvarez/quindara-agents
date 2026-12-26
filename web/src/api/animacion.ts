@@ -18,14 +18,20 @@ export interface Movimiento {
 export interface Programa {
   /** Cuántos tramos hay en el lote. */
   tramos: number
-  /** Ocupa dos: de la pregunta al filtro y del filtro al agente. */
+  /** Ocupa dos: de la pregunta al filtro y del filtro al orquestador. */
+  orquestador: number | null
+  /** Uno desde el orquestador; sin él, dos: de la pregunta al filtro y del filtro al agente. */
   agente: number | null
   acciones: (number | null)[]
+  /** Si el filtro detuvo la pregunta, dos: de la pregunta al filtro y del filtro a la respuesta. */
   final: number | null
 }
 
 /** `desde`: primer evento del turno que se anima; `Infinity` si ninguno. */
-export function programar({ agente, acciones, final }: Recorrido, desde: number): Programa {
+export function programar(
+  { orquestador, agente, acciones, final, bloqueo }: Recorrido,
+  desde: number,
+): Programa {
   let tramos = 0
   const reservar = (indice: number | null, cuantos = 1): number | null => {
     if (indice === null || indice < desde) return null
@@ -33,11 +39,15 @@ export function programar({ agente, acciones, final }: Recorrido, desde: number)
     tramos += cuantos
     return inicio
   }
+  const decidio = orquestador !== null && orquestador.decision !== null
+  const detenida = bloqueo === 'entrada'
+  const conocido = agente.codigo !== null || decidio || detenida
   const programa = {
-    agente: reservar(agente.indice, 2),
+    orquestador: reservar(orquestador?.indice ?? null, 2),
+    agente: reservar(agente.indice, decidio ? 1 : 2),
     acciones: acciones.map(({ indice }) => reservar(indice)),
-    // Sin agente no hay de dónde salir.
-    final: agente.codigo === null ? null : reservar(final?.indice ?? null),
+    // Si no se sabe hasta dónde llegó, no hay de dónde salir.
+    final: conocido ? reservar(final?.indice ?? null, detenida ? 2 : 1) : null,
   }
   return { ...programa, tramos }
 }

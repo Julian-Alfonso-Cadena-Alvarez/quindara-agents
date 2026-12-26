@@ -58,6 +58,39 @@
   background: var(--color-consulta);
 }
 
+.no_elegido {
+  min-height: var(--alto-opcion);
+}
+
+/* El único paso relleno: el camino que tomó la pregunta. */
+.destacado {
+  min-height: var(--alto-opcion);
+  color: var(--color-sobre-acento);
+}
+
+.destacado::before {
+  background: var(--color-acento);
+}
+
+.destacado .nota {
+  color: inherit;
+}
+
+.destacado .espera {
+  background: var(--color-sobre-acento);
+}
+
+.motivo {
+  max-width: 100%;
+  font-size: var(--texto-s);
+  line-height: var(--interlinea-nota);
+  text-wrap: pretty;
+}
+
+.rotulo {
+  color: var(--color-tinta-suave);
+}
+
 .numero {
   position: absolute;
   top: calc(var(--numero) / -2);
@@ -107,8 +140,16 @@
 @media (prefers-reduced-motion: no-preference) {
   .encender::before,
   .encender .numero,
-  .consulta.encender .nota {
+  .consulta.encender .nota,
+  .encender .motivo {
     animation: encender var(--duracion-encendido) ease-out
+      calc(var(--tiempo-tramo) * var(--enciende)) backwards;
+    animation-play-state: var(--marcha);
+  }
+
+  /* El texto cambia a claro cuando su fondo se rellena, no antes. */
+  .destacado.encender {
+    animation: aclarar var(--duracion-encendido) ease-out
       calc(var(--tiempo-tramo) * var(--enciende)) backwards;
     animation-play-state: var(--marcha);
   }
@@ -122,6 +163,12 @@
 @keyframes encender {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes aclarar {
+  from {
+    color: var(--color-tinta);
   }
 }
 

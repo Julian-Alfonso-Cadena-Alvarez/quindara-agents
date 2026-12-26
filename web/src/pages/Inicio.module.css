@@ -6,6 +6,11 @@
   font-size: var(--texto-l);
 }
 
+.dato {
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+}
+
 .pasos {
   display: grid;
   gap: var(--espacio-2);

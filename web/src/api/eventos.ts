@@ -6,8 +6,22 @@
 export const MOTIVOS_SIN_CUPO = ['codigo_vencido', 'tope_diario', 'proveedor'] as const
 export type MotivoSinCupo = (typeof MOTIVOS_SIN_CUPO)[number]
 
+/** `entrada` revisa la pregunta antes del modelo; `salida`, lo que escribió el modelo. */
+export const FILTROS = ['entrada', 'salida'] as const
+export type Filtro = (typeof FILTROS)[number]
+
+/** Sección de los lineamientos que citó un agente. `ancla` solo es única dentro de su documento. */
+export interface Fuente {
+  documento: string
+  titulo: string
+  seccion: string
+  ancla: string
+}
+
 /** Campos (`datos`) de cada evento, por nombre de evento. */
 export interface DatosPorEvento {
+  /** Decisión del orquestador; `elegido` es una de las `opciones`, o `null` si ninguna sirve. */
+  enrutamiento: { opciones: string[]; elegido: string | null; motivo: string }
   agente_activo: { agente: string }
   consulta_agente: {
     de: string
@@ -23,7 +37,8 @@ export interface DatosPorEvento {
     resultado_resumido: string
   }
   pendiente_aprobacion: { tipo: string; id: number }
-  respuesta: { texto: string }
+  /** `bloqueo`: el filtro que cambió la respuesta por un texto fijo. */
+  respuesta: { texto: string; fuentes?: Fuente[]; bloqueo?: Filtro }
   sin_cupo: { motivo: MotivoSinCupo }
 }
 
@@ -32,6 +47,7 @@ export type Herramienta = DatosPorEvento['herramienta']
 export type NombreEvento = keyof DatosPorEvento
 
 export const NOMBRES_EVENTOS: readonly NombreEvento[] = [
+  'enrutamiento',
   'agente_activo',
   'consulta_agente',
   'herramienta',

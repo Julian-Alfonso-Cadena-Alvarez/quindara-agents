@@ -5,6 +5,11 @@
   margin-top: calc(var(--paso-vertical) + var(--aire-flecha));
 }
 
+/* Continúa otra línea y no sale de una caja. */
+.pegada {
+  margin-top: var(--paso-vertical);
+}
+
 /* Las dos listas comparten la cuadrícula. */
 .lista {
   display: contents;

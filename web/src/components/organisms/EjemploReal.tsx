@@ -3,7 +3,7 @@ import type { Grabacion } from '../../api/grabacion.ts'
 import { nombreHerramienta } from '../../contenido/herramientas.ts'
 import { INICIO } from '../../contenido/inicio.ts'
 import type { Personaje } from '../../contenido/personajes.ts'
-import { formatearDia, nombreAgente } from '../../contenido/textos.ts'
+import { formatearDia, nombreAgente, TEXTOS } from '../../contenido/textos.ts'
 import { DatosFicha } from '../molecules/DatosFicha.tsx'
 import { MensajeChat } from '../molecules/MensajeChat.tsx'
 import estilos from './EjemploReal.module.css'
@@ -22,6 +22,7 @@ export function EjemploReal({ personaje, grabacion, pregunta }: Props) {
   const turno = grabacion.turnos.at(pregunta - 1)
   if (turno === undefined) return null
   const { contexto } = grabacion
+  const agente = turno.eventos.find((e) => e.evento === 'agente_activo')?.datos.agente
   const desde = contexto?.creditos.find((c) => c.vencida_desde !== null)?.vencida_desde
   return (
     <div className={estilos.ejemplo}>
@@ -36,7 +37,7 @@ export function EjemploReal({ personaje, grabacion, pregunta }: Props) {
           )
         }
         if (evento.evento === 'respuesta') {
-          const autor = nombreAgente('estado_cuenta')
+          const autor = agente === undefined ? TEXTOS.conversacion.automatico : nombreAgente(agente)
           return <MensajeChat key={i} autor={autor} texto={evento.datos.texto} />
         }
         return null

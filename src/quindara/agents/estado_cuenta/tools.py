@@ -27,7 +27,7 @@ from quindara.agents.estado_cuenta.calculos import (
     sumar,
 )
 from quindara.config import fecha_referencia_desde_entorno
-from quindara.sesion import SesionRechazada, sesion_actual
+from quindara.sesion import sesion_de_cliente
 from quindara.tools.cuenta import RepositorioCuenta
 from quindara.tools.resumen import ResultadoHerramienta, a_json
 
@@ -119,7 +119,7 @@ def crear_herramientas(
         ctx: FunctionInvocationContext, credito_id: int | None, fecha: date
     ) -> list[SituacionCredito]:
         """Créditos del cliente en sesión; vacío si `credito_id` no es uno de ellos."""
-        creditos = repositorio.creditos(_cliente_en_sesion(ctx))
+        creditos = repositorio.creditos(sesion_de_cliente(ctx).persona_id)
         return [situacion(c, fecha) for c in creditos if credito_id in (None, c.id)]
 
     @tool(result_parser=a_json)
@@ -161,7 +161,7 @@ def crear_herramientas(
         ctx: FunctionInvocationContext, credito_id: CreditoOpcional = None
     ) -> ResultadoPagos | NoEncontrado:
         """Historial de pagos hechos por el cliente, del más reciente al más antiguo."""
-        cliente_id = _cliente_en_sesion(ctx)
+        cliente_id = sesion_de_cliente(ctx).persona_id
         # Se comprueba el crédito, no los pagos: uno propio puede no tener ninguno.
         if credito_id is not None and all(
             c.id != credito_id for c in repositorio.creditos(cliente_id)
@@ -191,7 +191,7 @@ def crear_herramientas(
         proximas = [c.proxima_cuota for c in creditos if c.proxima_cuota is not None]
         vencidas = sum(len(c.vencidas) for c in creditos)
         return ResultadoProximoPago(
-            resumen=f"{_contar(len(proximas), 'cuota')} por vencer, {vencidas} vencidas",
+            resumen=_resumen_de_cuotas(len(proximas), vencidas),
             fecha_consulta=fecha,
             creditos=[
                 PagoPorCredito(
@@ -233,12 +233,12 @@ def crear_herramientas(
     return [consultar_creditos, consultar_pagos, proximo_pago, generar_certificado_pdf]
 
 
-def _cliente_en_sesion(ctx: FunctionInvocationContext) -> int:
-    """Id del cliente. En el canal interno el mismo número es de un empleado: se rechaza."""
-    sesion = sesion_actual(ctx)
-    if sesion.canal != "clientes":
-        raise SesionRechazada
-    return sesion.persona_id
+def _resumen_de_cuotas(proximas: int, vencidas: int) -> str:
+    """Dice "próxima" porque cuenta una por crédito, no todas las que faltan."""
+    return (
+        f"{proximas} {'próxima cuota' if proximas == 1 else 'próximas cuotas'}, "
+        f"{vencidas} {'vencida' if vencidas == 1 else 'vencidas'}"
+    )
 
 
 def _contar(cantidad: int, nombre: str) -> str:

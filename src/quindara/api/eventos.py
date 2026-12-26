@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict
 from typing import Literal
+
+from quindara.agents.comun import Fuente
 
 
 def _evento(nombre: str, datos: Mapping[str, object]) -> bytes:
@@ -16,6 +19,13 @@ def _evento(nombre: str, datos: Mapping[str, object]) -> bytes:
 
 def agente_activo(agente: str) -> bytes:
     return _evento("agente_activo", {"agente": agente})
+
+
+def enrutamiento(opciones: Sequence[str], elegido: str | None, motivo: str) -> bytes:
+    """`elegido` es `None` si ningún agente atiende el tema."""
+    return _evento(
+        "enrutamiento", {"opciones": list(opciones), "elegido": elegido, "motivo": motivo}
+    )
 
 
 def herramienta(
@@ -32,8 +42,18 @@ def herramienta(
     )
 
 
-def respuesta(texto: str) -> bytes:
-    return _evento("respuesta", {"texto": texto})
+def respuesta(
+    texto: str,
+    fuentes: Sequence[Fuente] = (),
+    bloqueo: Literal["entrada", "salida"] | None = None,
+) -> bytes:
+    """`fuentes` solo va si hay alguna. `bloqueo`: el filtro que cambió la respuesta por `texto`."""
+    datos: dict[str, object] = {"texto": texto}
+    if bloqueo:
+        datos["bloqueo"] = bloqueo
+    if fuentes:
+        datos["fuentes"] = [asdict(fuente) for fuente in fuentes]
+    return _evento("respuesta", datos)
 
 
 def sin_cupo(motivo: Literal["codigo_vencido", "tope_diario", "proveedor"]) -> bytes:
