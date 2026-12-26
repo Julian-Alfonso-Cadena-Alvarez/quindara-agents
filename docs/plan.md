@@ -1,10 +1,11 @@
 # Plan del repo: plataforma multi-agente para una financiera
 
-Dec 20, 2026 · @Julian
+Plan inicial del 20 de diciembre de 2026. Es un documento histórico: varias decisiones cambiaron al construir. El
+estado actual está en el [README](../README.md) y las decisiones vigentes en [CLAUDE.md](../CLAUDE.md).
 
 ## Resumen
 
-El repo muestra una financiera ficticia, **Quindara Financiera**, atendida por cuatro agentes de IA especializados y un orquestador que decide quién responde. Está pensado para que un reclutador abra una sola URL, sin clonar ni instalar nada, y vea agentes que se consultan entre sí, con herramientas, RAG, guardrails y evaluación, no solo un chat.
+El repo muestra una financiera ficticia, **Quindara Financiera**, atendida por cuatro agentes de IA especializados y un orquestador que decide quién responde. Está pensado para que cualquier persona abra una sola URL, sin clonar ni instalar nada, y vea agentes que se consultan entre sí, con herramientas, RAG, guardrails y evaluación, no solo un chat.
 
 **La empresa (ficticia):** Quindara da crédito de consumo y libre inversión a personas en Colombia, con unos 15.000 clientes y 120 colaboradores. Tiene dos canales: el de clientes (web o WhatsApp) y el interno de colaboradores (Teams). Todos los datos del repo son sintéticos; ningún nombre, política o cifra viene de una empresa real.
 
@@ -18,25 +19,23 @@ El repo muestra una financiera ficticia, **Quindara Financiera**, atendida por c
 - Humano en el ciclo (human-in-the-loop) para acciones sensibles, como aprobar un acuerdo de pago.
 - Guardrails, trazas y un set de evaluación que corre en CI.
 
-**Nombre sugerido del repo:** `quindara-agents`.
-
 ## Demo pública
 
-El reclutador abre una URL y ve todo sin clonar ni instalar nada: la conversación con los agentes, sus consultas entre sí, el diagrama y los resultados de la evaluación. Por defecto la página reproduce conversaciones grabadas, así funciona siempre y no cuesta nada; un botón activa el modo en vivo con el modelo real y con límites.
+Quien visita la URL ve todo sin clonar ni instalar nada: la conversación con los agentes, sus consultas entre sí, el diagrama y los resultados de la evaluación. Por defecto la página reproduce conversaciones grabadas, así funciona siempre y no cuesta nada; un botón activa el modo en vivo con el modelo real y con límites.
 
 **Qué ve en la URL**, en una sola página con pestañas:
 
 - **Demo:** el chat, el panel en vivo de consultas entre agentes y un selector de personaje.
 - **Cómo funciona:** el diagrama de arquitectura y la tabla de quién consulta a quién.
 - **Evaluación:** el último reporte que genera CI: enrutamiento, herramientas y ataques bloqueados.
-- **Código:** enlaces al repo, a la carpeta de cada agente y a tu LinkedIn.
+- **Código:** enlaces al repo y a la carpeta de cada agente.
 
 **Dos modos**
 
 | Modo | Qué hace | Costo | Necesita backend |
 | --- | --- | --- | --- |
 | Demo (por defecto) | Reproduce 5 conversaciones grabadas de corridas reales: una por personaje, una con agentes consultándose y un ataque bloqueado. Muestra la fecha de grabación | $0 | No, son archivos JSON servidos con la página |
-| En vivo | El reclutador escribe y responde el modelo real. Se activa con un código de acceso | $0 en la capa gratis del modelo; si se agota, la página vuelve al modo demo | Sí: API, base de datos y modelo |
+| En vivo | La persona escribe y responde el modelo real. Se activa con un código de acceso | $0 en la capa gratis del modelo; si se agota, la página vuelve al modo demo | Sí: API, base de datos y modelo |
 
 Las grabaciones salen de `make record`, que corre los guiones contra el modelo real y guarda cada evento (agente activo, consultas, herramientas, respuesta) en `web/public/recordings/`. CI vuelve a grabar cuando cambia un prompt, para que la demo no muestre una versión vieja.
 
@@ -50,7 +49,7 @@ Las grabaciones salen de `make record`, que corre los guiones contra el modelo r
 | Base de datos y vectores | [Neon](https://neon.com/docs/introduction/free-plan), Postgres con pgvector | $0, 1 GB y 100 CU-horas al mes; se apaga tras 5 minutos sin uso |
 | Modelo y embeddings | [Gemini API de Google](https://aistudio.google.com/docs/pricing), capa gratis | $0 para `gemini-2.5-flash-lite`, los modelos Flash y `gemini-embedding-001`, con límites de uso |
 
-La capa gratis de Gemini usa el contenido para mejorar los productos de Google. Aquí no importa, porque todos los datos son sintéticos. Sin cuenta de facturación conectada, Google no puede cobrarte: ese es el límite duro de gasto.
+La capa gratis de Gemini usa el contenido para mejorar los productos de Google. Aquí no importa, porque todos los datos son sintéticos. Sin cuenta de facturación conectada, no puede generar cobros: ese es el límite duro de gasto.
 
 **AWS Amplify como alternativa:** el [plan Basic](https://aws.amazon.com/amplify/pricing/) es gratis y no cobra excedentes: al agotar un cupo, esa parte se pausa hasta el mes siguiente. Incluye 25 apps, 2 backends, Postgres de 1 GB por backend y 100 GB de transferencia. Sirve para alojar la página, pero no la API en Python: su código de servidor es el de frameworks web como o funciones Lambda que se cobran aparte, no documenta pgvector, y [un backend sin uso por 7 días queda pausado](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.html) hasta reanudarlo a mano. Por eso la API sigue en Render.
 
@@ -58,7 +57,7 @@ La página carga al instante porque es estática. La API y la base se apagan sin
 
 **Controles de costo del modo en vivo**
 
-1. **Código de acceso por reclutador:** generas uno por empresa con `make codigo empresa=Acme`, vence a los 7 días y tiene su propio cupo de mensajes. Lo pones en el correo o la hoja de vida que envías.
+1. **Código de acceso:** se genera uno por organización con `make codigo empresa=Acme`, vence a los 7 días y tiene su propio cupo de mensajes.
 2. **Interruptor:** una variable `LIVE_MODE=off` en Render apaga el modo en vivo al instante; la página sigue mostrando la demo grabada.
 3. **Tope diario de tokens:** un contador en Postgres. Al llegar al tope, la API responde que no hay cupo y la página pasa sola al modo demo con un aviso.
 4. **Límites por sesión:** 10 mensajes, respuestas cortas (tope técnico de 1.500 tokens, que incluye el razonamiento del modelo), historial de los últimos 6 turnos, máximo 2 saltos entre agentes y 6 llamadas a herramientas por turno.
@@ -66,11 +65,11 @@ La página carga al instante porque es estática. La API y la base se apagan sin
 6. **Anti-bots:** Turnstile antes de activar el modo en vivo y límite de solicitudes por IP en la API.
 7. **Caché:** las preguntas de los guiones se responden desde caché, sin llamar al modelo.
 8. **Clave solo en el servidor:** la clave del modelo vive en las variables secretas de Render, nunca en el navegador ni en el repo.
-9. **Proveedor con límite duro:** la capa gratis de Gemini sin facturación no puede generar cobros. Si algún día quieres más cupo, el plan B es [OpenRouter](https://openrouter.ai/docs/guides/best-practices/spend-controls.md) con crédito prepago y un límite diario por clave que bloquea las solicitudes al llegar al tope.
+9. **Proveedor con límite duro:** la capa gratis de Gemini sin facturación no puede generar cobros. Si hace falta más cupo, el plan B es [OpenRouter](https://openrouter.ai/docs/guides/best-practices/spend-controls.md) con crédito prepago y un límite diario por clave que bloquea las solicitudes al llegar al tope.
 
-**Costo mensual esperado:** $0 con la configuración recomendada. El único gasto opcional es un dominio propio; los subdominios gratis de Cloudflare y Render sirven. Con el plan B, el máximo que puedes gastar es el crédito que cargues.
+**Costo mensual esperado:** $0 con la configuración recomendada. El único gasto opcional es un dominio propio; los subdominios gratis de Cloudflare y Render sirven. Con el plan B, el gasto máximo es el crédito cargado.
 
-**Ruta a Azure:** el código no depende del proveedor. El modelo pasa por un cliente compatible con OpenAI de Agent Framework, configurado por variables de entorno, y el resto es Docker y Postgres estándar. Cuando tengas cuenta de Azure, cambias a Azure OpenAI, Azure Container Apps y Azure Database for PostgreSQL sin reescribir los agentes; eso es la fase 6.
+**Ruta a Azure:** el código no depende del proveedor. El modelo pasa por un cliente compatible con OpenAI de Agent Framework, configurado por variables de entorno, y el resto es Docker y Postgres estándar. Pasar a Azure OpenAI, Azure Container Apps y Azure Database for PostgreSQL no exige reescribir los agentes; eso es la fase 6.
 
 **README:** abre con la URL de la demo y un GIF corto, sigue con qué demuestra el repo y el diagrama, y deja al final cómo correrlo en local.
 
@@ -101,7 +100,7 @@ Talento Humano no consulta ni es consultado por los agentes de clientes, para ma
 - **Estado de cuenta** nunca toma el número de documento del texto del usuario. El `cliente_id` sale de la sesión autenticada y las herramientas lo reciben ya fijado.
 - **Cobranza** respeta la [Ley 2300 de 2023](https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=213990): contacto solo por canales autorizados, una vez al día como máximo, lunes a viernes de 7:00 a. m. a 7:00 p. m. y sábados de 8:00 a. m. a 3:00 p. m. Una regla en código bloquea `registrar_gestion` fuera de ese horario. La regla aplica a contactos salientes de la empresa, no a un chat que inicia el cliente.
 - **Cobranza** no cierra acuerdos sola: `proponer_acuerdo` pausa el flujo hasta que un asesor aprueba o rechaza.
-- **Talento Humano** solo existe en el canal interno y solo muestra datos del colaborador que pregunta. Es el agente donde puedes contar tu experiencia real con un caso parecido.
+- **Talento Humano** solo existe en el canal interno y solo muestra datos del colaborador que pregunta.
 
 **Extensión opcional, fase final:** un agente de Originación que lee cédula y extractos con Azure AI Document Intelligence y precalifica una solicitud.
 
@@ -127,9 +126,9 @@ La página web habla solo con la API y recibe cada paso en vivo. El orquestador 
 
 **Estado:** el historial de cada conversación se guarda en Postgres por `session_id`, así la API no guarda estado y se puede reiniciar sin perder conversaciones.
 
-## Stack recomendado
+## Stack
 
-Recomiendo Python con Microsoft Agent Framework sobre servicios gratis, sin cuenta de Azure. Agent Framework sigue siendo del ecosistema Microsoft que dominas, y el código queda listo para pasarse a Azure cambiando solo la configuración.
+El proyecto usa Python con Microsoft Agent Framework sobre servicios gratis, sin cuenta de Azure. El código queda listo para pasarse a Azure cambiando solo la configuración.
 
 | Pieza | Elección | Por qué |
 | --- | --- | --- |
@@ -138,16 +137,16 @@ Recomiendo Python con Microsoft Agent Framework sobre servicios gratis, sin cuen
 | Comunicación entre agentes | Agente como herramienta dentro del proceso; protocolo [A2A](https://learn.microsoft.com/agent-framework/integrations/by-component/agent-services/a2a) en la fase de servicios separados | Empezar dentro de un solo proceso es más simple y rápido. A2A permite luego que un agente en .NET hable con uno en Python |
 | Modelo | Gemini API en capa gratis, por el [cliente compatible con OpenAI](https://learn.microsoft.com/agent-framework/hosting/self-hosting/openai-endpoints) de Agent Framework | $0 y sin forma de generar cobros. El mismo cliente apunta luego a Azure OpenAI cambiando variables de entorno |
 | API | FastAPI con streaming de eventos (SSE), en Docker | Expone `/chat`, `/agentes` y `/acuerdos/{id}/aprobar`, y envía a la página cada paso: agente activo, consultas a otros agentes y herramientas |
-| Página web | React + Vite + TypeScript, con eventos del protocolo [AG-UI](https://learn.microsoft.com/agent-framework/integrations/by-component/ui/ag-ui/) | Una tarjeta por agente, el chat y un panel en vivo con las consultas entre agentes. React es lo que más piden las ofertas |
+| Página web | React + Vite + TypeScript, con eventos del protocolo [AG-UI](https://learn.microsoft.com/agent-framework/integrations/by-component/ui/ag-ui/) | Una tarjeta por agente, el chat y un panel en vivo con las consultas entre agentes |
 | Datos y vectores | PostgreSQL 16 con pgvector: Docker en local, Neon en la demo | Un solo servicio para datos del negocio y embeddings, igual en local y publicado |
 | Guardrails | Middleware propio + Pydantic | Reglas deterministas en código, sin depender de un servicio pagado |
 | Observabilidad | OpenTelemetry hacia Jaeger en local; logs estructurados en Render | Cada respuesta deja una traza con agentes, consultas entre ellos, herramientas y tokens |
 | Evaluación | pytest + LLM como juez propio | Pruebas deterministas con un modelo falso y evaluaciones con el modelo gratis |
 | CI | GitHub Actions | Lint, tipos y pruebas en cada push; evaluación con modelo real a mano |
-| Herramientas compartidas | Servidor MCP del “core bancario” | Los agentes consumen las herramientas por MCP; es un plus visible en entrevistas |
+| Herramientas compartidas | Servidor MCP del “core bancario” | Los agentes consumen las herramientas por MCP |
 | Demo pública | Cloudflare Pages (página y grabaciones), Render (API) y Neon (Postgres) | Una URL sin instalar nada, a $0 al mes |
 
-La alternativa fuerte a Agent Framework es LangGraph, que aparece seguido en ofertas de empleo. La elegiría solo si las ofertas que te interesan la piden por nombre.
+La principal alternativa evaluada fue LangGraph. Se eligió Agent Framework por el traspaso entre agentes, la aprobación humana de herramientas y la ruta a Azure y .NET.
 
 ## Estructura de carpetas
 
@@ -254,7 +253,7 @@ Las pruebas unitarias usan un modelo falso con respuestas grabadas, así corren 
 
 ## Cómo correrlo en local
 
-El reclutador no necesita esta parte; es para quien quiera revisar el código por dentro. Con Docker, `uv` y una clave gratis de la Gemini API (se crea en Google AI Studio), el repo arranca en cuatro comandos. Sin clave, las pruebas siguen corriendo con el modelo falso.
+Esta parte es para quien quiera revisar el código por dentro. Con Docker, `uv` y una clave gratis de la Gemini API (se crea en Google AI Studio), el repo arranca en cuatro comandos. Sin clave, las pruebas siguen corriendo con el modelo falso.
 
 ```bash
 cp .env.example .env        # clave de Gemini y proveedor del modelo
@@ -270,7 +269,7 @@ make dev                    # API en :8000 y página web en :5173
 
 ## Fases de construcción
 
-El primer hito es un solo agente funcionando de punta a punta, con datos, pruebas y README. Cada fase siguiente deja el repo mostrable, así puedes compartirlo desde la fase 1.
+El primer hito es un solo agente funcionando de punta a punta, con datos, pruebas y README. Cada fase siguiente deja el proyecto mostrable, desde la fase 1.
 
 1. **Fase 1, primer hito: Estado de cuenta con URL pública.** Esqueleto del repo, `docker-compose`, esquema SQL, generador de datos, el agente con `consultar_creditos` y `proximo_pago`, endpoint `/chat` y una página web mínima con el chat. Se graba la primera conversación y la página se publica en Cloudflare Pages en modo demo. 10 casos de evaluación y README que abre con la URL. Listo cuando cualquiera abre la URL y ve a la “clienta al día” preguntar “¿cuánto debo y cuándo pago?” con cifras que coinciden con la base.
 2. **Fase 2: Atención al cliente y orquestador.** Documentos de políticas, indexado en pgvector, agente RAG y enrutador entre los dos agentes. La página muestra una tarjeta por agente y cuál respondió. Listo cuando el enrutamiento acierta en 95 % del set.
@@ -279,11 +278,11 @@ El primer hito es un solo agente funcionando de punta a punta, con datos, prueba
 5. **Fase 5: Calidad visible.** Evaluación en GitHub Actions con el reporte publicado en la pestaña Evaluación, regrabación automática de la demo, trazas con OpenTelemetry, servidor MCP del core bancario y ADRs en `docs/decisiones/`.
 6. **Fase 6, opcional: Azure, servicios separados y .NET.** Migración a Azure OpenAI, Azure Container Apps y Azure Database for PostgreSQL cambiando configuración; cada agente como servicio propio que habla por A2A; el agente de Talento Humano reescrito en .NET; Azure AI Search, Prompt Shields o publicación en Teams con Microsoft 365 Agents SDK.
 
-Trabajar cada fase con una spec en `docs/specs/` antes del código deja visible tu forma de trabajar con Spec Driven Development y Claude Code.
+Cada fase empieza con una spec antes del código (Spec Driven Development).
 
 ## Validación con Spec Kit
 
-El plan pasó por [Spec Kit](https://github.com/github/spec-kit) 1.5.1 (constitución, spec, plan, tareas y análisis de consistencia) sin violar ningún principio. Los archivos quedan listos para copiar al repo: `.specify/memory/constitution.md` y `specs/001-plataforma-multiagente/` con spec, plan, research, modelo de datos, contratos, quickstart, 45 tareas y el análisis.
+El plan pasó por [Spec Kit](https://github.com/github/spec-kit) 1.5.1 (constitución, spec, plan, tareas y análisis de consistencia) sin violar ningún principio. Los archivos están en `.specify/memory/constitution.md` y `specs/001-plataforma-multiagente/` con spec, plan, research, modelo de datos, contratos, quickstart, 45 tareas y el análisis.
 
 | Hallazgo | Ajuste |
 | --- | --- |
@@ -296,16 +295,12 @@ El plan pasó por [Spec Kit](https://github.com/github/spec-kit) 1.5.1 (constitu
 
 La constitución fija 8 principios: solo datos sintéticos, identidad desde la sesión, cada agente dueño de sus datos, guardrails en código, evaluable antes que vistoso, costo cero por defecto, independencia del proveedor y simplicidad primero.
 
-## Decisiones pendientes
+## Decisiones y alternativas
 
-Cinco decisiones son tuyas antes de crear el repo; abajo va lo que recomiendo en cada una.
-
-| Decisión | Recomendación | Alternativa |
+| Decisión | Elegida | Alternativa evaluada |
 | --- | --- | --- |
-| Proveedor del modelo | Gemini API en capa gratis, sin facturación | OpenRouter con crédito prepago y límite diario; Azure OpenAI cuando tengas cuenta |
-| Framework de agentes | Microsoft Agent Framework | LangGraph, si las ofertas que te interesan lo piden |
-| Página web | React + Vite + TypeScript | Blazor, si prefieres practicar .NET también en el frontend |
-| Modo en vivo de la demo | Con código de acceso por reclutador que vence a los 7 días | Abierto a cualquiera con la URL, solo con topes |
-| Nombre, visibilidad e idioma | `quindara-agents`, público, README en español con un resumen corto en inglés | Solo español |
-
-El repo todavía no existe. Cuando lo confirmes lo creo en tu GitHub como privado, que es lo único que puedo crear desde aquí; tú lo cambias a público cuando la fase 1 esté lista.
+| Proveedor del modelo | Gemini API en capa gratis, sin facturación | OpenRouter con crédito prepago y límite diario; Azure OpenAI |
+| Framework de agentes | Microsoft Agent Framework | LangGraph |
+| Página web | React + Vite + TypeScript | Blazor |
+| Modo en vivo de la demo | Con código de acceso que vence a los 7 días | Abierto a cualquiera con la URL, solo con topes |
+| Idioma del README | Español con un resumen en inglés | Solo español |
