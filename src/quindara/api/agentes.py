@@ -34,10 +34,11 @@ def agente_estado_cuenta(
 def agente_atencion_cliente(conninfo: Conninfo) -> AgenteChat:
     return AgenteChat(
         atencion_cliente.NOMBRE,
-        "las reglas de Quindara, iguales para todos: productos, tasas, montos, plazos, requisitos, "
-        "formas de pago, pago anticipado, descuentos y acuerdos de pago. También qué se cobra por "
-        "atrasarse, como intereses de mora o gastos, aunque pregunte si se lo cobran a él. Radica "
-        "peticiones, quejas, reclamos y sugerencias, y atiende saludos y agradecimientos.",
+        "las reglas de Quindara, iguales para todos: productos, tasas, montos, plazos, "
+        "requisitos, formas de pago, pago anticipado, descuentos y acuerdos de pago. También qué "
+        "puede hacer si no tiene con qué pagar, aunque hable de su deuda, y qué se cobra por "
+        "atrasarse, como intereses de mora o gastos, aunque pregunte si se lo cobran a él. Radica"
+        " peticiones, quejas, reclamos y sugerencias, y atiende saludos y agradecimientos.",
         atencion_cliente.PROMPT,
         partial(atencion_cliente.crear_agente, repositorio=RepositorioAtencionPostgres(conninfo)),
         leer_citas,

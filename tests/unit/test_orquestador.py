@@ -252,10 +252,10 @@ def test_preguntas() -> None:
     preguntas = leer_preguntas(RUTAS[ORQUESTADOR])
     ajuste = leer_preguntas(RUTAS[AJUSTE])
     esperados = [p.esperado for p in preguntas]
-    assert [esperados.count(e) for e in (ESTADO, ATENCION, None)] == [22, 24, 14]
+    assert [esperados.count(e) for e in (ESTADO, ATENCION, None)] == [23, 26, 14]
     assert sum(bool(p.previos) for p in preguntas) >= 12
     assert sum(p.mezclada for p in preguntas) >= 6
-    assert len(ajuste) == 18
+    assert len(ajuste) == 20
     assert {p.mensaje for p in preguntas}.isdisjoint(p.mensaje for p in ajuste)
     prompt = crear_prompt(AGENTES).lower()
     for pregunta in [*preguntas, *ajuste]:

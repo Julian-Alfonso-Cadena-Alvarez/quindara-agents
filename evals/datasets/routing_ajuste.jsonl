@@ -16,3 +16,5 @@
 {"id": "ajuste-ninguno-02", "mensaje": "traduce esto al inglés: buenos días", "esperado": null}
 {"id": "ajuste-ninguno-03", "mensaje": "pásame un asesor", "esperado": null}
 {"id": "ajuste-ninguno-04", "mensaje": "cuánto le debe Colombia al FMI", "esperado": null, "previos": [{"usuario": "¿Cuál es mi saldo?", "respuesta": "Debes $ 4.120.500 en total por tu crédito de consumo."}]}
+{"id": "ajuste-atencion-08", "mensaje": "este mes no me alcanza para la cuota, ¿qué alternativas hay?", "esperado": "atencion_cliente"}
+{"id": "ajuste-estado-08", "mensaje": "ando corto de plata, ¿cuánto es lo mínimo que tengo vencido?", "esperado": "estado_cuenta"}

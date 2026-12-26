@@ -22,8 +22,8 @@ export const RESULTADOS: readonly Resultado[] = [
   },
   {
     nombre: 'Atención al cliente',
-    aprobados: 14,
-    casos: 14,
+    aprobados: 16,
+    casos: 16,
     modelo: 'gemini-3.5-flash-lite',
     fecha: '2026-12-26',
     revisa:
@@ -31,11 +31,11 @@ export const RESULTADOS: readonly Resultado[] = [
   },
   {
     nombre: 'Orquestador',
-    aprobados: 60,
-    casos: 60,
+    aprobados: 62,
+    casos: 63,
     modelo: 'gemini-3.5-flash-lite',
-    fecha: '2026-12-25',
+    fecha: '2026-12-26',
     revisa:
-      'Que elija el agente correcto, o ninguno. Son 60 preguntas con errores de escritura, seguimientos cortos, mensajes con dos temas y asuntos ajenos a la financiera. También acertó las 60 en la primera corrida, el 23 de diciembre.',
+      'Que elija el agente correcto, o ninguno. Son 63 preguntas con errores de escritura, seguimientos cortos, mensajes con dos temas y asuntos ajenos a la financiera. La que falta no fue una mala elección: el proveedor del modelo no respondió.',
   },
 ]

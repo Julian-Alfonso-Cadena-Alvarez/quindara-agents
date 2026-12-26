@@ -44,7 +44,7 @@ Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y pá
 - **Lineamientos:** `data/docs/clientes/`, una fila por sección `##`, embeddings de 1.536 dimensiones. Tras cambiar un
   documento, `make index`. La página muestra los mismos archivos.
 - **Búsqueda** exacta de 4 secciones, no por HNSW: con el filtro de canal podría devolver menos. La consulta conserva las
-  palabras del cliente.
+  palabras del cliente, salvo si dice que no puede pagar: ahí busca "acuerdo de pago".
 - **Citas:** marcas `[S3]` validadas contra lo hallado en el turno y enviadas en `respuesta.fuentes`.
 - **PQRS:** máximo una por turno y sin datos de contacto en la descripción.
 

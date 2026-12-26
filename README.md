@@ -110,8 +110,8 @@ devolvió **en ese turno**, así que una cita inventada no llega a la página. C
 | Conjunto | Resultado | Qué revisa | Fecha |
 |---|---|---|---|
 | Estado de cuenta | 10 de 10 | Herramienta correcta, cifras iguales a la base y negativas | 26-dic-2026 |
-| Atención al cliente | 14 de 14 | Búsqueda, cita correcta, PQRS y admitir que no sabe | 26-dic-2026 |
-| Orquestador | 60 de 60 | Agente correcto o ninguno, con errores de escritura y temas mezclados | 25-dic-2026 |
+| Atención al cliente | 16 de 16 | Búsqueda, cita correcta, PQRS y admitir que no sabe | 26-dic-2026 |
+| Orquestador | 62 de 63 | Agente correcto o ninguno, con errores de escritura y temas mezclados. El fallo fue un error del proveedor | 26-dic-2026 |
 
 Son conjuntos pequeños y el modelo no responde siempre igual: sirven para detectar errores, no para garantizar que
 no los haya. Las evaluaciones se corren a mano con `make eval`.
