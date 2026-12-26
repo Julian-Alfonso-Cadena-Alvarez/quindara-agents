@@ -581,7 +581,7 @@ def test_cors(escenario: Escenario) -> None:
 
 
 def test_health(escenario: Escenario) -> None:
-    assert escenario.api.get("/health").json() == {"estado": "ok", "modo_en_vivo": "on"}
+    assert escenario.api.get("/health").json() == {"estado": "ok", "modo_en_vivo": "local"}
 
 
 def test_uvicorn_real_enmascara_la_ip() -> None:

@@ -96,8 +96,8 @@ automático al modo grabado.
 
 **Acceptance Scenarios**:
 
-1. **Given** un código vigente, **When** el reclutador lo ingresa y pasa la verificación anti-bots,
-   **Then** puede enviar hasta 10 mensajes.
+1. **Given** un código vigente, **When** el reclutador lo ingresa y confirma que entiende que es una demo,
+   **Then** puede enviar hasta 10 mensajes por conversación.
 2. **Given** un código vencido o el tope diario agotado, **When** intenta escribir, **Then** la página
    lo informa y vuelve al modo grabado.
 3. **Given** el interruptor apagado, **When** alguien abre la página, **Then** solo ve el modo grabado.
@@ -172,10 +172,11 @@ corresponde a la última corrida de CI.
   autorizados, una vez al día, horario permitido).
 - **FR-011**: Talento Humano MUST responder saldo de vacaciones, desprendibles y políticas internas,
   solo en el canal interno y solo con datos de la colaboradora en sesión.
-- **FR-012**: El modo en vivo MUST requerir un código de acceso con vencimiento a 7 días y verificación
-  anti-bots.
-- **FR-013**: El modo en vivo MUST aplicar: 10 mensajes por sesión, respuestas cortas, historial de 6
-  turnos, tope diario de tokens e interruptor de apagado; al agotar cupo, MUST volver al modo grabado.
+- **FR-012**: El modo en vivo MUST requerir un código de acceso con vencimiento a 30 días y 40
+  mensajes, limitar los códigos equivocados por dirección IP y aclarar siempre que es una demo. La
+  verificación anti-bots con Turnstile queda para cuando haya abuso.
+- **FR-013**: El modo en vivo MUST aplicar: 10 mensajes por conversación, respuestas cortas, historial de 6
+  turnos, tope diario de 120 mensajes e interruptor de apagado; al agotar cupo, MUST volver al modo grabado.
 - **FR-014**: El sistema MUST bloquear inyección de prompt y solicitudes de datos de terceros.
 - **FR-015**: La página MUST mostrar arquitectura, evaluación y enlaces al código.
 
