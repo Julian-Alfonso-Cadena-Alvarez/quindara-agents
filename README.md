@@ -33,7 +33,7 @@ carga al instante, no cuesta nada y no depende del cupo de un proveedor.
 | Página de demo | Conversaciones, diagrama del recorrido, ficha de cada persona y lineamientos | ✅ Listo |
 | Cobranza | Simula acuerdos de pago y los propone; un asesor los aprueba | 🔜 Planeado |
 | Consultas entre agentes | Un agente le pide datos al dueño, con permisos y máximo 2 saltos | 🔜 Planeado |
-| Modo en vivo público | Código de acceso, topes de uso e interruptor. Hoy el chat en vivo solo corre en local | 🔜 Planeado |
+| Modo en vivo público | Código de acceso, topes de uso, interruptor y activación automática. Probado en local; falta alojar la API | 🚧 En curso |
 | Talento Humano | Vacaciones y nómina en un canal interno separado | 🔜 Planeado |
 | Observabilidad y MCP | Trazas con OpenTelemetry y las herramientas expuestas como servidor MCP | 🔜 Planeado |
 

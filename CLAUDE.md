@@ -48,6 +48,19 @@ Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y pá
 - **Citas:** marcas `[S3]` validadas contra lo hallado en el turno y enviadas en `respuesta.fuentes`.
 - **PQRS:** máximo una por turno y sin datos de contacto en la descripción.
 
+### Chat en vivo público (en construcción)
+
+- **Alojamiento:** Render (API, `Dockerfile` y `render.yaml`) y Neon (Postgres), gratis y sin medio de pago. Plan B:
+  AWS Lambda con Neon. Neon va con la dirección directa, no la de *pooler*: se usa un candado por conexión.
+- **`LIVE_MODE`:** `on` pide código, `off` apaga y `local` no pone topes. Si falta, pide código. `make dev` usa `local`.
+- **Códigos:** `make codigo empresa="Acme"`; 30 días, 40 mensajes y 10 por conversación. La base guarda solo su SHA-256.
+- **Tope general:** 120 mensajes al día. El cupo gratis de Gemini da para unos 160.
+- **Datos del día:** con `DATOS_DEL_DIA=on`, el primer uso del día regenera los datos y borra conversaciones y PQRS.
+- **Despertar:** Render duerme la API a los 15 minutos sin uso. Al abrir cualquier página se llama a `/health` en segundo
+  plano para que ya esté lista al entrar al chat.
+- **Siempre se dice que es una demo:** al entrar, en el chat y al quedarse sin cupo.
+- **Gemini gratis:** no se puede ofrecer a personas del EEE, Suiza ni el Reino Unido, ni a menores de 18.
+
 ### Página
 
 - **Diseño atómico** en `web/src/components/{atoms,molecules,organisms,templates}` y `web/src/pages`. Sin lógica de
