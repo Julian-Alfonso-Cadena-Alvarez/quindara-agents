@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import type { Acceso, Restantes } from '../api/acceso.ts'
 import { creditoDelCertificado, descargarCertificado } from '../api/certificado.ts'
 import { ErrorEnVivo } from '../api/clienteEnVivo.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
@@ -16,6 +17,9 @@ import { TEXTOS } from '../contenido/textos.ts'
 interface Props {
   apiUrl: string
   personaje: Personaje
+  acceso: Acceso
+  /** Para que otra persona empiece con lo que de verdad queda. */
+  onRestantes: (restantes: Restantes) => void
   onSinCupo: (motivo: MotivoSinCupo) => void
 }
 
@@ -28,16 +32,20 @@ function anuncio(fase: Fase, turno: Turno | undefined): string {
 }
 
 /** Chat con la API local. La página lo monta de nuevo por cada personaje. */
-export default function DemoEnVivo({ apiUrl, personaje, onSinCupo }: Props) {
-  const { estado, cliente } = useConversacionEnVivo(apiUrl, personaje.personaId)
+export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }: Props) {
+  const { estado, cliente } = useConversacionEnVivo(apiUrl, personaje.personaId, acceso)
   const turnos = useMemo(() => agruparPorTurno(estado.pasos, true), [estado.pasos])
   const ultimo = turnos.at(-1)
-  const { fase, error, sessionId } = estado
+  const { fase, error, sessionId, restantes } = estado
 
   const motivo = ultimo?.chat.find((e) => e.evento === 'sin_cupo')?.datos.motivo
   useEffect(() => {
-    if (motivo !== undefined) onSinCupo(motivo)
+    // Al tope de una conversación se sigue en vivo: basta con empezar otra.
+    if (motivo !== undefined && motivo !== 'tope_conversacion') onSinCupo(motivo)
   }, [motivo, onSinCupo])
+  useEffect(() => {
+    if (restantes) onRestantes(restantes)
+  }, [restantes, onRestantes])
 
   return (
     <Conversacion
@@ -49,15 +57,24 @@ export default function DemoEnVivo({ apiUrl, personaje, onSinCupo }: Props) {
       corrida={sessionId}
       anuncio={anuncio(fase, ultimo)}
       datos={
-        turnos.length > 0 && (
-          <div>
-            <Boton onClick={cliente.reiniciar}>{textos.nueva}</Boton>
-          </div>
-        )
+        <>
+          <p>
+            {textos.demo} {restantes && textos.restantes(restantes)}
+          </p>
+          {turnos.length > 0 && (
+            <div>
+              <Boton onClick={cliente.reiniciar}>{textos.nueva}</Boton>
+            </div>
+          )}
+        </>
       }
       inicio={textos.inicio}
       aviso={
-        error ? (
+        motivo === 'tope_conversacion' ? (
+          <Aviso urgente titulo={textos.topeTitulo}>
+            {TEXTOS.sinCupo.motivos[motivo]}
+          </Aviso>
+        ) : error ? (
           <Aviso
             urgente
             titulo={

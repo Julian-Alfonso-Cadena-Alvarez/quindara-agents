@@ -1,0 +1,68 @@
+.formulario {
+  display: grid;
+  gap: var(--espacio-4);
+  width: 100%;
+  max-width: var(--largo-linea);
+  margin-inline: auto;
+}
+
+.titulo {
+  font-size: var(--texto-l);
+}
+
+.avisos {
+  display: grid;
+  gap: var(--espacio-2);
+  padding-left: var(--espacio-4);
+  list-style: disc;
+}
+
+.casilla {
+  display: flex;
+  align-items: start;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3);
+  border: var(--trazo) solid var(--color-borde-control);
+  border-radius: var(--radio-s);
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: var(--icono);
+  height: var(--icono);
+  margin: var(--espacio-1) 0 0;
+  accent-color: var(--color-acento);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--espacio-2);
+}
+
+.campo {
+  display: grid;
+  flex: 1 1 var(--ancho-campo);
+  gap: var(--espacio-1);
+  min-width: 0;
+  font-weight: var(--peso-medio);
+}
+
+.codigo {
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: var(--espacio-1) var(--espacio-3);
+  border: var(--trazo) solid var(--color-borde-control);
+  border-radius: var(--radio-s);
+  background: var(--color-hoja);
+  font-weight: var(--peso-normal);
+}
+
+.error {
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio-s);
+  background: var(--color-aviso);
+  color: var(--color-aviso-tinta);
+}

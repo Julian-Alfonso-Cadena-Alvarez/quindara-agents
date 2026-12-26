@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 
+import type { Acceso } from '../api/acceso.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
 import type { ResumenGrabacion } from '../api/grabacion.ts'
 import { enlaceDemo, enteroDe, reemplazar, useRuta } from '../api/rutas.ts'
@@ -19,7 +20,7 @@ import { TEXTOS } from '../contenido/textos.ts'
 import { DemoGrabada } from './DemoGrabada.tsx'
 
 // Sin VITE_API_URL la condición es falsa al compilar y este código no llega al paquete.
-const DemoEnVivo = import.meta.env.VITE_API_URL ? lazy(() => import('./DemoEnVivo.tsx')) : null
+const EnVivo = import.meta.env.VITE_API_URL ? lazy(() => import('./EnVivo.tsx')) : null
 
 type Modo = 'grabada' | 'en_vivo'
 
@@ -37,8 +38,10 @@ export function Demo() {
   const { indice, reintentar } = useIndice()
   const [modo, setModo] = useState<Modo>('grabada')
   const [sinCupo, setSinCupo] = useState<MotivoSinCupo | null>(null)
+  // Aquí y no en el chat: sobrevive al cambiar de persona o al volver de una grabación.
+  const [acceso, setAcceso] = useState<Acceso | null>(null)
 
-  const enVivo = DemoEnVivo !== null && modo === 'en_vivo'
+  const enVivo = EnVivo !== null && modo === 'en_vivo'
   // En modo grabado solo aparece quien tenga grabación, aunque en vivo se haya elegido a otro.
   const personajes = enVivo
     ? PERSONAJES
@@ -68,7 +71,7 @@ export function Demo() {
           {personajes.length === 1 && (
             <QuienPregunta resumen={resumen(personajes[0])} nombre={personajes[0].nombre} />
           )}
-          {DemoEnVivo && (
+          {EnVivo && (
             <GrupoOpciones<Modo>
               titulo={TEXTOS.modo.titulo}
               opciones={[
@@ -86,20 +89,26 @@ export function Demo() {
       }
       aviso={
         sinCupo && (
-          <Aviso urgente titulo={TEXTOS.sinCupo.titulo}>
+          <Aviso
+            urgente
+            titulo={sinCupo === 'proveedor' ? TEXTOS.sinCupo.tituloCupo : TEXTOS.sinCupo.titulo}
+          >
             {TEXTOS.sinCupo.motivos[sinCupo]} {TEXTOS.sinCupo.volver}
           </Aviso>
         )
       }
     >
-      {DemoEnVivo && enVivo && personaje ? (
+      {EnVivo && enVivo && personaje ? (
         <Suspense fallback={<Cargando />}>
-          <DemoEnVivo
-            key={personaje.personaId}
+          <EnVivo
             apiUrl={import.meta.env.VITE_API_URL}
             personaje={personaje}
+            acceso={acceso}
+            onAcceso={setAcceso}
             onSinCupo={(motivo) => {
               setSinCupo(motivo)
+              // El cupo del modelo vuelve solo: el código sigue sirviendo.
+              if (motivo !== 'proveedor') setAcceso(null)
               setModo('grabada')
             }}
           />

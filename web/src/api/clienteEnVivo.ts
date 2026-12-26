@@ -1,3 +1,4 @@
+import { leerRestantes, type Restantes } from './acceso.ts'
 import { Escritor } from './escritor.ts'
 import { guionRespuesta } from './escritura.ts'
 import { NOMBRES_EVENTOS, type EventoAgente, type NombreEvento } from './eventos.ts'
@@ -21,11 +22,17 @@ export class ErrorEnVivo extends Error {
 export interface EstadoEnVivo extends EstadoFuente {
   /** Nuevo en cada conversación. También autoriza la descarga de certificados. */
   readonly sessionId: string
+  /** `null` si la API no pone topes. */
+  readonly restantes: Restantes | null
 }
 
 export interface OpcionesEnVivo {
   apiUrl: string
   personaId: number
+  /** Código de acceso; `null` en desarrollo local. */
+  codigo?: string | null
+  /** Lo que quedaba al entrar. */
+  restantes?: Restantes | null
   /** `false`: la respuesta se muestra completa apenas llega. */
   escribir?: boolean
 }
@@ -79,6 +86,7 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
       escribiendo: null,
       error: null,
       sessionId: crypto.randomUUID(),
+      restantes: opciones.restantes ?? null,
     }
   }
 
@@ -105,6 +113,7 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
       escribiendo: null,
       error: null,
       sessionId: crypto.randomUUID(),
+      restantes: this.#alEmpezar(),
     })
   }
 
@@ -161,7 +170,7 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
 
   /** Devuelve si llegó un evento final (`respuesta` o `sin_cupo`). */
   async #recibir(mensaje: string, turno: number, signal: AbortSignal): Promise<boolean> {
-    const { apiUrl, personaId } = this.#opciones
+    const { apiUrl, personaId, codigo } = this.#opciones
     let respuesta: Response
     try {
       respuesta = await fetch(urlApi(apiUrl, '/chat'), {
@@ -172,6 +181,7 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
           canal: 'clientes',
           persona_id: personaId,
           mensaje,
+          ...(codigo && { codigo_acceso: codigo }),
         }),
         signal,
       })
@@ -179,6 +189,8 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
       throw errorSinConexion(causa)
     }
     if (!respuesta.ok) throw errorHttp(respuesta.status)
+    const restantes = leerRestantes(respuesta.headers)
+    if (restantes) this.#cambiar({ restantes })
     if (respuesta.body === null) return false
 
     const flujo = respuesta.body.getReader()
@@ -202,6 +214,13 @@ export class ClienteEnVivo implements FuenteEventos<EstadoEnVivo> {
         if (signal.aborted) return completa
       }
     }
+  }
+
+  /** Una conversación nueva recupera sus mensajes; los del código no. */
+  #alEmpezar(): Restantes | null {
+    const inicial = this.#opciones.restantes ?? null
+    const codigo = this.#estado.restantes?.codigo
+    return inicial && codigo !== undefined ? { ...inicial, codigo } : inicial
   }
 
   #abortar(): void {

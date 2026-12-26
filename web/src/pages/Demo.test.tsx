@@ -448,6 +448,7 @@ describe('Demo en vivo', () => {
 
   async function abrirEnVivo() {
     await abrir({ apiUrl: API })
+    rutas[`${API}/health`] ??= () => Response.json({ estado: 'ok', modo_en_vivo: 'local' })
     await userEvent.click(screen.getByRole('radio', { name: TEXTOS.modo.enVivo }))
     return screen.findByLabelText(TEXTOS.enVivo.etiqueta)
   }
@@ -495,5 +496,94 @@ describe('Demo en vivo', () => {
     rutas[`${API}/chat`] = () => Promise.reject(new TypeError('red'))
     await userEvent.type(await abrirEnVivo(), 'Hola{Enter}')
     expect(await screen.findByRole('alert')).toHaveTextContent(TEXTOS.enVivo.apagadaTitulo)
+  })
+
+  describe('con código', () => {
+    const salud = (modo: string) => () => Response.json({ estado: 'ok', modo_en_vivo: modo })
+    const respuesta = (codigo: number, conversacion: number) => () =>
+      new Response(sse('respuesta', { texto: `Quedan ${codigo}` }), {
+        headers: {
+          'X-Restantes-Codigo': String(codigo),
+          'X-Restantes-Conversacion': String(conversacion),
+        },
+      })
+
+    async function entrar(codigo = 'QND-AAAA-BBBB-CCCC') {
+      await abrir({ apiUrl: API })
+      await userEvent.click(screen.getByRole('radio', { name: TEXTOS.modo.enVivo }))
+      await userEvent.type(await screen.findByLabelText(TEXTOS.entrada.codigo), codigo)
+      await userEvent.click(screen.getByRole('checkbox', { name: TEXTOS.entrada.confirmar }))
+      await userEvent.click(boton(TEXTOS.entrada.entrar))
+    }
+
+    beforeEach(() => {
+      rutas[`${API}/health`] = salud('on')
+      rutas[`${API}/acceso`] = () =>
+        Response.json({ restantes_codigo: 40, restantes_conversacion: 10 })
+    })
+
+    it('dice que es una demo y no entra sin aceptar', async () => {
+      await abrir({ apiUrl: API })
+      await userEvent.click(screen.getByRole('radio', { name: TEXTOS.modo.enVivo }))
+      expect(await screen.findByRole('heading', { name: 'Esto es una demo' })).toBeInTheDocument()
+      await userEvent.type(screen.getByLabelText(TEXTOS.entrada.codigo), 'QND{Enter}')
+      expect(falso.mock.calls.map(([url]) => url)).not.toContain(`${API}/acceso`)
+    })
+
+    it('explica por qué no sirve un código y deja corregirlo', async () => {
+      const bien = rutas[`${API}/acceso`]
+      rutas[`${API}/acceso`] = () => Response.json({ motivo: 'codigo_vencido' }, { status: 403 })
+      await entrar()
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        TEXTOS.sinCupo.motivos.codigo_vencido,
+      )
+      rutas[`${API}/acceso`] = bien
+      await userEvent.click(boton(TEXTOS.entrada.entrar))
+      expect(await screen.findByLabelText(TEXTOS.enVivo.etiqueta)).toBeInTheDocument()
+    })
+
+    it('envía el código, cuenta lo que queda y lo conserva al cambiar de persona', async () => {
+      const cuerpos: string[] = []
+      rutas[`${API}/chat`] = (init) => {
+        cuerpos.push(String(init?.body))
+        return respuesta(39, 9)()
+      }
+      await entrar()
+      await userEvent.type(await screen.findByLabelText(TEXTOS.enVivo.etiqueta), 'Hola{Enter}')
+      const queda = (codigo: number, conversacion: number) =>
+        screen.findByText(new RegExp(TEXTOS.enVivo.restantes({ codigo, conversacion })))
+      expect(await queda(39, 9)).toHaveTextContent(TEXTOS.enVivo.demo)
+      expect(JSON.parse(cuerpos[0]).codigo_acceso).toBe('QND-AAAA-BBBB-CCCC')
+      await userEvent.click(boton(TEXTOS.enVivo.nueva))
+      expect(await queda(39, 10)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('radio', { name: new RegExp(andres.nombre) }))
+      expect(await queda(39, 10)).toBeInTheDocument()
+    })
+
+    it('al tope de la conversación sigue en vivo y ofrece empezar otra', async () => {
+      rutas[`${API}/chat`] = () => new Response(sse('sin_cupo', { motivo: 'tope_conversacion' }))
+      await entrar()
+      await userEvent.type(await screen.findByLabelText(TEXTOS.enVivo.etiqueta), 'Hola{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent(TEXTOS.enVivo.topeTitulo)
+      expect(boton(TEXTOS.enVivo.nueva)).toBeInTheDocument()
+    })
+
+    it('si se agota el modelo avisa que es una demo y no vuelve a pedir el código', async () => {
+      rutas[`${API}/chat`] = () => new Response(sse('sin_cupo', { motivo: 'proveedor' }))
+      await entrar()
+      await userEvent.type(await screen.findByLabelText(TEXTOS.enVivo.etiqueta), 'Hola{Enter}')
+      const aviso = await screen.findByText(TEXTOS.sinCupo.tituloCupo)
+      expect(aviso.parentElement).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
+      await userEvent.click(screen.getByRole('radio', { name: TEXTOS.modo.enVivo }))
+      expect(await screen.findByLabelText(TEXTOS.enVivo.etiqueta)).toBeInTheDocument()
+    })
+
+    it('apagado no pide código', async () => {
+      rutas[`${API}/health`] = salud('off')
+      await abrir({ apiUrl: API })
+      await userEvent.click(screen.getByRole('radio', { name: TEXTOS.modo.enVivo }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(TEXTOS.sinCupo.motivos.apagado)
+      expect(screen.queryByLabelText(TEXTOS.entrada.codigo)).toBeNull()
+    })
   })
 })
