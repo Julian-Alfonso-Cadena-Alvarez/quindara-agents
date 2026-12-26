@@ -1,0 +1,10 @@
+# Solo entra lo que copia el Dockerfile. Así un `.env` nunca llega a la imagen.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src
+!data
+**/__pycache__
+**/.env*
