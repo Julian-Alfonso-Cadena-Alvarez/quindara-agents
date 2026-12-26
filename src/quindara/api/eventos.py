@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from typing import Literal
 
+from quindara.acceso import Motivo
 from quindara.agents.comun import Fuente
 
 
@@ -56,5 +57,5 @@ def respuesta(
     return _evento("respuesta", datos)
 
 
-def sin_cupo(motivo: Literal["codigo_vencido", "tope_diario", "proveedor"]) -> bytes:
+def sin_cupo(motivo: Motivo | Literal["proveedor"]) -> bytes:
     return _evento("sin_cupo", {"motivo": motivo})

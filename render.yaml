@@ -1,0 +1,23 @@
+# API del chat en vivo en Render. Las claves se escriben en su panel, nunca aquí.
+services:
+  - type: web
+    name: quindara-agents-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: LIVE_MODE # `off` apaga el chat en vivo; la página sigue con las grabaciones
+        value: "off"
+      - key: DATOS_DEL_DIA
+        value: "on"
+      - key: LLM_PROVIDER
+        value: openai_compatible
+      - key: LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: LLM_API_KEY
+        sync: false
+      - key: DATABASE_URL # la dirección directa de Neon, no la de "pooler"
+        sync: false

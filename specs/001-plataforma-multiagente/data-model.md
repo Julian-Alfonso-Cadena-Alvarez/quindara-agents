@@ -14,5 +14,7 @@
 | nomina | empleado_id, mes, devengado, deducciones | |
 | documentos | id, titulo, canal (clientes, interno), chunk, embedding (vector) | |
 | sesiones | session_id, canal, persona_id, historial (últimos 6 turnos) | |
-| codigos_acceso | codigo, empresa, vence, mensajes_usados | vence a los 7 días |
-| uso_diario | fecha, tokens | tope diario |
+| codigos_acceso | codigo (SHA-256), empresa, vence, mensajes_usados | vence a los 30 días; 40 mensajes |
+| uso_conversaciones | session_id, codigo, mensajes | 10 mensajes por conversación |
+| datos_del_dia | fecha | una fila: día de los datos sintéticos |
+| uso_diario | fecha, mensajes | tope de 120 mensajes al día |

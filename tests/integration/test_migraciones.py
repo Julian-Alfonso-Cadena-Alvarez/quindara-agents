@@ -45,6 +45,8 @@ TABLAS = set(CATALOGOS) | {
     "documentos",
     "sesiones",
     "codigos_acceso",
+    "datos_del_dia",
+    "uso_conversaciones",
     "uso_diario",
 }
 

@@ -2,7 +2,7 @@
 # sintaxis de shell. Los mensajes usan $(info) y no llevan tildes, que cmd puede mostrar mal.
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up down migrate seed index dev api web test eval record
+.PHONY: help setup up down migrate seed index dev api web test eval record codigo
 
 # Argumentos opcionales de eval y record, por ejemplo: make eval ARGS="mora-45 --pausa 30"
 ARGS ?=
@@ -20,6 +20,7 @@ help:
 	$(info test     Lint, formato, tipos y pruebas de backend y frontend)
 	$(info eval     Evalua los agentes y el orquestador con el modelo configurado (ARGS="id --agente orquestador --pausa 30"))
 	$(info record   Graba la demo con el modelo configurado (ARGS="id --pausa 30"))
+	$(info codigo   Crea un codigo del chat en vivo publico (empresa="Acme"; ARGS="--local" para probar))
 	@cd .
 
 setup:
@@ -48,6 +49,8 @@ MAKEFLAGS += -j2
 endif
 dev: api web
 
+# Sin codigo de acceso ni topes: solo para desarrollo.
+api: export LIVE_MODE ?= local
 api:
 	uv run python -m uvicorn quindara.api.app:app --port 8000
 
@@ -70,3 +73,7 @@ eval:
 
 record:
 	uv run python scripts/record.py $(ARGS)
+
+# La empresa y las opciones llegan tal cual; el codigo se muestra una sola vez.
+codigo:
+	uv run python -m quindara.acceso "$(empresa)" $(ARGS)

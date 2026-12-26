@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from collections.abc import MutableMapping
 from dataclasses import dataclass
 from time import perf_counter
@@ -36,6 +37,8 @@ class Conversador:
     """
 
     def __init__(self, app: ASGIApp, pausa_s: float = 0) -> None:
+        # En el mismo proceso no hay visitantes: sin código ni topes.
+        os.environ.setdefault("LIVE_MODE", "local")
         self._app = app
         self._pausa_s = pausa_s
         self._ultimo: float | None = None

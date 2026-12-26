@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncGenerator, Callable, Coroutine, Sequence
+from collections.abc import AsyncGenerator, Callable, Coroutine, Mapping, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass
 from time import perf_counter
@@ -21,11 +21,13 @@ from fastapi.responses import StreamingResponse
 from pydantic import SecretStr, StringConstraints
 from starlette.types import Send
 
+from quindara.acceso import Restantes
 from quindara.agents.comun import AgenteChat, Fuente
 from quindara.api import eventos
+from quindara.api.acceso import MensajePermitido, PeticionConCodigo
 from quindara.api.agentes import agente_fijo, agentes_del_canal
 from quindara.api.certificados import Conninfo
-from quindara.api.sesion import PeticionSesion, SesionAbierta, SesionDePeticion
+from quindara.api.sesion import SesionAbierta, SesionDePeticion
 from quindara.guardrails import revisar_entrada, revisar_salida
 from quindara.llm import ClienteChat, crear_cliente
 from quindara.orchestrator.enrutador import NOMBRE as ORQUESTADOR
@@ -49,14 +51,16 @@ _RELLENO_DEL_TOPE = "Function invocation limit reached before a final answer cou
 _log = logging.getLogger(__name__)
 _tareas: set[asyncio.Task[None]] = set()  # asyncio solo guarda referencias débiles
 
+# Mensajes que le quedan al código y a la conversación.
+CABECERAS_RESTANTES = ("X-Restantes-Codigo", "X-Restantes-Conversacion")
+
 router = APIRouter()
 
 
-class PeticionChat(PeticionSesion):
-    """Los dos últimos campos se aceptan por contrato; se validan desde T032–T034."""
+class PeticionChat(PeticionConCodigo):
+    """`token_turnstile` se acepta por contrato, pero todavía no se valida."""
 
     mensaje: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-    codigo_acceso: SecretStr | None = None
     token_turnstile: SecretStr | None = None
 
 
@@ -92,11 +96,11 @@ def fabrica_de_cliente() -> Callable[[], ClienteChat]:
 class _RespuestaSSE(StreamingResponse):
     """Cierra el generador también si el navegador se va mientras se le envía un evento."""
 
-    def __init__(self, flujo: AsyncGenerator[bytes]) -> None:
+    def __init__(self, flujo: AsyncGenerator[bytes], cabeceras: Mapping[str, str]) -> None:
         super().__init__(
             flujo,
             media_type="text/event-stream",
-            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no", **cabeceras},
         )
         self._flujo = flujo
 
@@ -108,6 +112,8 @@ class _RespuestaSSE(StreamingResponse):
 @router.post("/chat", response_class=StreamingResponse)
 async def chat(
     cuerpo: PeticionChat,
+    # Va antes que la sesión: sin permiso no se escribe nada en la base.
+    restantes: MensajePermitido,
     abierta: SesionDePeticion,
     conninfo: Conninfo,
     agentes: Annotated[tuple[AgenteChat, ...], Depends(agentes_del_canal)],
@@ -116,8 +122,16 @@ async def chat(
 ) -> StreamingResponse:
     """Responde un mensaje con eventos SSE."""
     return _RespuestaSSE(
-        _turno(Contexto(cuerpo.mensaje, abierta, conninfo, agentes, fijo, fabrica))
+        _turno(Contexto(cuerpo.mensaje, abierta, conninfo, agentes, fijo, fabrica)),
+        _cabeceras(restantes),
     )
+
+
+def _cabeceras(restantes: Restantes | None) -> dict[str, str]:
+    if restantes is None:
+        return {}
+    valores = (str(restantes.codigo), str(restantes.conversacion))
+    return dict(zip(CABECERAS_RESTANTES, valores, strict=True))
 
 
 async def _turno(ctx: Contexto) -> AsyncGenerator[bytes]:

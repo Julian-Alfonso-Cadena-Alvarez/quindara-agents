@@ -23,9 +23,17 @@ const Inicio = pagina(async () => (await import('./Inicio.tsx')).Inicio)
 const Demo = pagina(async () => (await import('./Demo.tsx')).Demo)
 const Lineamientos = pagina(async () => (await import('./Lineamientos.tsx')).Lineamientos)
 
+/** En cualquier página: así el chat en vivo ya está despierto cuando alguien lo elige. */
+function despertarChat() {
+  const apiUrl = import.meta.env.VITE_API_URL
+  // Si falla no se avisa: quien entre al chat verá el error y podrá reintentar.
+  if (apiUrl) import('../api/acceso.ts').then((m) => m.prepararApi(apiUrl)).catch(() => {})
+}
+
 export function App() {
   const ruta = useRuta()
   useEffect(interceptarEnlaces, [])
+  useEffect(despertarChat, [])
   return (
     <PlantillaSitio activa={ruta.pagina}>
       <Suspense fallback={null}>

@@ -35,6 +35,33 @@ const menu = () => within(screen.getByRole('navigation', { name: TEXTOS.menu.tit
 const titular = (name: string) => screen.findByRole('heading', { level: 1, name })
 const enlace = (name: string | RegExp) => screen.getByRole('link', { name })
 
+describe('activación del chat en vivo', () => {
+  const pedidas: string[] = []
+  beforeEach(() => {
+    pedidas.length = 0
+    const original = fetch
+    vi.stubGlobal('fetch', async (url: string) => {
+      pedidas.push(url)
+      return url.endsWith('/health') ? Response.json({ modo_en_vivo: 'on' }) : original(url)
+    })
+    return () => vi.unstubAllEnvs()
+  })
+
+  it('despierta la API al abrir el inicio, sin pasar por la demo', async () => {
+    vi.stubEnv('VITE_API_URL', 'http://api')
+    abrir('/')
+    await titular(INICIO.portada.titular)
+    await waitFor(() => expect(pedidas).toContain('http://api/health'))
+  })
+
+  it('no pide nada si la página no tiene API', async () => {
+    vi.stubEnv('VITE_API_URL', '')
+    abrir('/')
+    await titular(INICIO.portada.titular)
+    expect(pedidas.filter((url) => url.endsWith('/health'))).toEqual([])
+  })
+})
+
 describe('navegación', () => {
   it('cambia de página sin recargar, con título, foco y vuelta atrás', async () => {
     abrir('/')

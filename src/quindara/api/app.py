@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Literal
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -13,10 +12,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
-from quindara.api import certificados, chat
+from quindara.acceso import ModoEnVivo, SinAcceso
+from quindara.api import acceso, certificados, chat
 from quindara.privacidad import configurar_logging
 
-ORIGENES = ["http://localhost:5173", "http://127.0.0.1:5173"]
+ORIGENES = [
+    "https://quindara-agents.pages.dev",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
 # Deja pasar los 2.000 caracteres del guardrail aunque lleguen escapados (`\uXXXX\uXXXX`).
 MAX_CUERPO = 32 * 1024
 
@@ -36,10 +40,12 @@ app.add_middleware(
     allow_origins=ORIGENES,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-Session-Id"],
-    expose_headers=["Content-Disposition"],
+    expose_headers=["Content-Disposition", *chat.CABECERAS_RESTANTES],
 )
+app.include_router(acceso.router)
 app.include_router(chat.router)
 app.include_router(certificados.router)
+app.add_exception_handler(SinAcceso, acceso.responder_sin_acceso)
 
 
 @app.exception_handler(RequestValidationError)
@@ -50,11 +56,11 @@ async def _error_de_validacion(_: Request, error: RequestValidationError) -> JSO
 
 
 class Salud(BaseModel):
-    estado: Literal["ok"] = "ok"
-    # Fijo hasta que exista el interruptor `LIVE_MODE` (T033): hoy /chat siempre responde.
-    modo_en_vivo: Literal["on", "off"] = "on"
+    estado: str = "ok"
+    modo_en_vivo: ModoEnVivo
 
 
 @app.get("/health")
-async def health() -> Salud:
-    return Salud()
+async def health(modo: acceso.Modo) -> Salud:
+    """No toca la base: la página la llama para despertar el servicio."""
+    return Salud(modo_en_vivo=modo)

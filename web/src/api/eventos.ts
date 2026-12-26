@@ -3,7 +3,16 @@
  * `specs/001-plataforma-multiagente/contracts/api.md`: los usan igual el flujo SSE y las grabaciones.
  */
 
-export const MOTIVOS_SIN_CUPO = ['codigo_vencido', 'tope_diario', 'proveedor'] as const
+export const MOTIVOS_SIN_CUPO = [
+  'apagado',
+  'codigo_invalido',
+  'codigo_vencido',
+  'muchos_intentos',
+  'proveedor',
+  'tope_codigo',
+  'tope_conversacion',
+  'tope_diario',
+] as const
 export type MotivoSinCupo = (typeof MOTIVOS_SIN_CUPO)[number]
 
 /** `entrada` revisa la pregunta antes del modelo; `salida`, lo que escribió el modelo. */

@@ -61,9 +61,9 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 
 ## Phase 6: User Story 4 - Modo en vivo con código (P4)
 
-- [ ] T032 [US4] Tabla `codigos_acceso` y `make codigo empresa=X`
-- [ ] T033 [US4] Topes por sesión, tope diario e interruptor `LIVE_MODE`
-- [ ] T034 [US4] Turnstile y límite por IP
+- [X] T032 [US4] Tabla `codigos_acceso` y `make codigo empresa=X`
+- [X] T033 [US4] Topes por sesión, tope diario e interruptor `LIVE_MODE`
+- [X] T034 [US4] Límite por IP de códigos equivocados (Turnstile se aplaza: FR-012)
 - [ ] T035 [US4] Despliegue en Render con Neon; evento `sin_cupo` y vuelta al modo grabado
 
 ## Phase 7: User Story 5 - Talento Humano (P5)

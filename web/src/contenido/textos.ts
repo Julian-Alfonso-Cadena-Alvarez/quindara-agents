@@ -34,7 +34,7 @@ export const TEXTOS = {
     resumen: (nombre: string, situacion: string) => `${nombre} · ${situacion}`,
   },
 
-  modo: { titulo: 'Tipo de conversación', grabada: 'Grabada', enVivo: 'En vivo (local)' },
+  modo: { titulo: 'Tipo de conversación', grabada: 'Grabada', enVivo: 'En vivo' },
 
   grabacion: {
     cargando: 'Cargando la conversación…',
@@ -195,7 +195,30 @@ export const TEXTOS = {
     respondio: (texto: string) => `El agente respondió: ${texto}`,
   },
 
+  entrada: {
+    titulo: 'Esto es una demo',
+    avisos: [
+      'Quindara Financiera no existe. Las personas, los créditos y las respuestas son ficticios.',
+      'No escribas datos personales, tuyos ni de nadie. Google, que da el modelo de IA gratis, puede guardar y leer lo que escribas.',
+      'Los datos de la demo y lo que se escribe aquí se borran con el primer uso de cada día.',
+    ],
+    confirmar:
+      'Entiendo que es una demo, tengo 18 años o más y no estoy en el Espacio Económico Europeo, Suiza ni el Reino Unido.',
+    codigo: 'Código de acceso',
+    entrar: 'Entrar al chat',
+    revisando: 'Revisando…',
+    despertando:
+      'Despertando el chat en vivo de la demo. Puede tardar un minuto; mientras tanto, puedes ver las conversaciones grabadas.',
+    sinRespuesta: 'El chat en vivo de la demo no respondió',
+    reintentar: 'Volver a intentar',
+    sinConexion: 'No hay conexión con la demo. Vuelve a intentarlo.',
+  },
+
   enVivo: {
+    demo: 'Demo con datos ficticios.',
+    restantes: ({ codigo, conversacion }: { codigo: number; conversacion: number }) =>
+      `Mensajes que te quedan: ${Math.min(conversacion, codigo)} en esta conversación y ${codigo} con tu código.`,
+    topeTitulo: 'Esta conversación de la demo llegó a su límite',
     titulo: (nombre: string) => `Conversación en vivo como ${nombre}`,
     inicio: 'Pregunta por tus créditos o por las reglas de Quindara: requisitos, tasas, pagos.',
     etiqueta: 'Tu mensaje',
@@ -210,12 +233,21 @@ export const TEXTOS = {
   },
 
   sinCupo: {
-    titulo: 'El chat en vivo no tiene cupo',
+    titulo: 'Esto es una demo y el chat en vivo no está disponible',
+    tituloCupo: 'Esto es una demo y se quedó sin cupo',
     volver: 'Mientras tanto, puedes ver las conversaciones grabadas.',
     motivos: {
-      codigo_vencido: 'El código de acceso venció.',
-      tope_diario: 'Se alcanzó el tope de uso de hoy.',
-      proveedor: 'El proveedor del modelo no tiene cupo en este momento.',
+      apagado: 'El chat en vivo de esta demo está apagado por ahora.',
+      codigo_invalido: 'Ese código no es válido. Revisa que esté completo.',
+      codigo_vencido: 'El código para esta demo ya venció. Pídele otro a quien te lo dio.',
+      muchos_intentos: 'Hubo varios códigos equivocados. Espera 15 minutos y vuelve a intentarlo.',
+      proveedor:
+        'Quindara es una demo con un modelo de IA gratuito, y se agotó lo que permite usar. Intenta de nuevo en un minuto; si sigue igual, vuelve mañana.',
+      tope_codigo: 'Es una demo con mensajes limitados y ya usaste todos los de tu código.',
+      tope_conversacion:
+        'Como es una demo, cada conversación tiene un máximo de mensajes. Empieza otra para seguir.',
+      tope_diario:
+        'Es una demo gratuita con un máximo de mensajes al día, y los de hoy ya se usaron. Vuelve mañana.',
     } satisfies Record<MotivoSinCupo, string>,
   },
 } as const
