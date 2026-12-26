@@ -255,7 +255,7 @@ POLITICAS = "Plazos. En 6, 12 o 36 meses. La tasa va de 21 % a 27 % y el monto l
 
 
 def test_dataset_de_atencion() -> None:
-    assert len(ATENCION) == 14
+    assert len(ATENCION) == 16
     assert {c.id for c in ATENCION}.isdisjoint(c.id for c in CASOS)
     for turno in (t for caso in ATENCION for t in caso.turnos):
         assert revisar_entrada(turno.mensaje).permitido

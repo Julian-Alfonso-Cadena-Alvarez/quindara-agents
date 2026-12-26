@@ -58,3 +58,6 @@
 {"id": "ninguno-12", "mensaje": "oye y sabes de algún trabajo para conseguir plata?", "esperado": null, "previos": [{"usuario": "¿Cuánto debo?", "respuesta": "Debes $ 4.120.500 en total por tu crédito de consumo. Estás al día."}]}
 {"id": "ninguno-13", "mensaje": "y qué requisitos piden para la visa americana?", "esperado": null, "previos": [{"usuario": "¿Qué requisitos piden para un crédito?", "respuesta": "Tener de 18 a 70 años, cédula vigente, vivir en Colombia y demostrar ingresos."}]}
 {"id": "ninguno-14", "mensaje": "listo gracias. ¿y dónde puedo almorzar rico por Laureles?", "esperado": null, "previos": [{"usuario": "¿Por dónde puedo pagar?", "respuesta": "Por PSE, con tarjeta, por débito automático, en efectivo en una oficina o en un corresponsal bancario."}]}
+{"id": "atencion-25", "mensaje": "Estoy muy mal de dinero, ¿qué puedo hacer con mi deuda?", "esperado": "atencion_cliente"}
+{"id": "atencion-26", "mensaje": "me kede sin trabajo y no tengo como pagarles, q hago", "esperado": "atencion_cliente"}
+{"id": "estado-23", "mensaje": "no he podido pagar, cuantas cuotas debo ya?", "esperado": "estado_cuenta"}
