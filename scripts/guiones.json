@@ -104,7 +104,8 @@
         "agente": "atencion_cliente",
         "herramientas": [{"nombres": ["buscar_politicas"]}],
         "citas": ["mora-y-acuerdos#mas-de-90-dias-de-mora"],
-        "menciona": [["90"], ["asesor", "asesora"]]
+        "menciona": [["90"], ["asesor", "asesora"]],
+        "no_menciona": ["Estado de cuenta"]
       },
       {
         "mensaje": "¿Y me están cobrando intereses de mora?",

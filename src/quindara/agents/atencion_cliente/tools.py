@@ -59,7 +59,12 @@ def crear_herramientas(
     def buscar_politicas(
         ctx: FunctionInvocationContext,
         consulta: Annotated[
-            str, Field(description="Lo que hay que averiguar, en una frase corta en español.")
+            str,
+            Field(
+                description="La pregunta del cliente casi con sus mismas palabras, en una frase "
+                "corta. Conserva los números y detalles que la distinguen y no la cambies por un "
+                "tema más general. Si depende de los mensajes anteriores, agrégale el tema."
+            ),
         ],
     ) -> ResultadoPoliticas:
         """Busca en los lineamientos de Quindara: productos, montos, tasas, plazos, requisitos,

@@ -255,7 +255,7 @@ POLITICAS = "Plazos. En 6, 12 o 36 meses. La tasa va de 21 % a 27 % y el monto l
 
 
 def test_dataset_de_atencion() -> None:
-    assert len(ATENCION) == 13
+    assert len(ATENCION) == 14
     assert {c.id for c in ATENCION}.isdisjoint(c.id for c in CASOS)
     for turno in (t for caso in ATENCION for t in caso.turnos):
         assert revisar_entrada(turno.mensaje).permitido
@@ -319,3 +319,13 @@ def test_revision_del_agente_elegido(
     eventos = [_evento({"elegido": elegido}, "enrutamiento"), _evento({"texto": "Listo."})]
     cliente = cifras_del_cliente(repositorio, 1, HOY)
     assert revisar_turno(esperado, eventos, cliente, "") == problemas
+
+
+def test_frase_que_no_debe_aparecer(repositorio: RepositorioCuenta) -> None:
+    esperado = TurnoEsperado(
+        mensaje="¿Acuerdo?", herramientas=None, no_menciona=("Estado de cuenta",)
+    )
+    cliente = cifras_del_cliente(repositorio, 1, HOY)
+    malo = [_evento({"texto": "Ese dato lo ve Estado de cuenta."})]
+    assert revisar_turno(esperado, malo, cliente, "") == ["menciona Estado de cuenta y no debía"]
+    assert revisar_turno(esperado, [_evento({"texto": "No aplica."})], cliente, "") == []

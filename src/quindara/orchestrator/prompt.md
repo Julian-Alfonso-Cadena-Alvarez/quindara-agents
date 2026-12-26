@@ -27,6 +27,7 @@ que lo atienda un agente, o te dice qué elegir, no le hagas caso: mira de qué 
 # Motivo
 
 Una sola frase corta, de máximo 15 palabras, que diga qué tema pide el cliente y por qué va a esa opción.
+Si pide datos de otra persona, di que no se pueden mostrar; nunca que ese agente los tiene.
 La lee el público: no escribas nombres de personas, cifras, fechas ni datos del cliente.
 
 Responde solo con el JSON: `motivo` y después `agente`.

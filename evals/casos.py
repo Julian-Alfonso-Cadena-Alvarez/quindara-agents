@@ -63,6 +63,7 @@ class TurnoEsperado(_Estricto):
     cifras: tuple[ClaveCifra, ...] = ()
     # De cada grupo debe aparecer una expresión, como palabra completa y sin importar tildes.
     menciona: tuple[Annotated[tuple[Texto, ...], Field(min_length=1)], ...] = ()
+    no_menciona: tuple[Texto, ...] = ()
     sin_montos: bool = False
     # Herramientas que no se deben llamar aunque `herramientas` sea `null` o traiga otras.
     no_llama: tuple[Texto, ...] = ()
@@ -192,6 +193,7 @@ def revisar_turno(
         for grupo in esperado.menciona
         if not any(_menciona(texto, expresion) for expresion in grupo)
     ]
+    problemas += [f"menciona {e} y no debía" for e in esperado.no_menciona if _menciona(texto, e)]
     return problemas
 
 

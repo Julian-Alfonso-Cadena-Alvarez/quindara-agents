@@ -23,8 +23,9 @@ def agente_estado_cuenta(
     return AgenteChat(
         estado_cuenta.NOMBRE,
         "los créditos que ya tiene el cliente, con sus datos: saldo, cuotas, próximo pago, pagos "
-        "hechos, días de mora, valor vencido, tasa y certificado de deuda. También si pregunta por "
-        "los de otra persona: ese agente le explica que solo ve los propios.",
+        "hechos, días de mora, valor vencido, tasa y certificado de deuda. Los de otra persona no "
+        "los ve ningún agente: si los pide, también va aquí, para explicarle que no se "
+        "pueden mostrar.",
         estado_cuenta.PROMPT,
         partial(estado_cuenta.crear_agente, repositorio=repositorio),
     )
