@@ -21,7 +21,8 @@ La demo responde cuatro preguntas:
 4. **¿Cómo se sabe que funciona?** Hay evaluaciones con el modelo real, además de las pruebas automáticas.
 
 Las conversaciones de la página son **grabaciones de corridas reales** con el modelo, con su fecha. Así la demo
-carga al instante, no cuesta nada y no depende del cupo de un proveedor.
+carga al instante, no cuesta nada y no depende del cupo de un proveedor. Con un código de acceso también se puede
+chatear en vivo; si no hay cupo, la página lo avisa y sigue con las grabaciones.
 
 ## Alcance
 
@@ -33,7 +34,7 @@ carga al instante, no cuesta nada y no depende del cupo de un proveedor.
 | Página de demo | Conversaciones, diagrama del recorrido, ficha de cada persona y lineamientos | ✅ Listo |
 | Cobranza | Simula acuerdos de pago y los propone; un asesor los aprueba | 🔜 Planeado |
 | Consultas entre agentes | Un agente le pide datos al dueño, con permisos y máximo 2 saltos | 🔜 Planeado |
-| Modo en vivo público | Código de acceso, topes de uso, interruptor y activación automática. Probado en local; falta alojar la API | 🚧 En curso |
+| Modo en vivo público | Código de acceso, topes de uso, interruptor y activación automática. API en Render y base en Neon | ✅ Listo |
 | Talento Humano | Vacaciones y nómina en un canal interno separado | 🔜 Planeado |
 | Observabilidad y MCP | Trazas con OpenTelemetry y las herramientas expuestas como servidor MCP | 🔜 Planeado |
 
@@ -180,7 +181,8 @@ specs/              especificación, plan técnico, contratos y tareas
 
 ## Limitaciones
 
-- El chat público reproduce grabaciones; escribirle al agente solo funciona en local.
+- El chat en vivo es una demo: pide código, tiene topes de mensajes y depende del cupo gratis de Gemini. Tras un rato
+  sin uso, la API tarda cerca de medio minuto en despertar.
 - No hay inicio de sesión real: se elige una persona de la demo.
 - Los filtros son reglas propias. Reducen el riesgo de inyección de prompt, pero no lo eliminan.
 - La página se probó en Chromium; falta Safari, Firefox y lector de pantalla.
