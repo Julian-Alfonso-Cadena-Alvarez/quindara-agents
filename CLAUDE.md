@@ -48,11 +48,15 @@ Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y pá
 - **Citas:** marcas `[S3]` validadas contra lo hallado en el turno y enviadas en `respuesta.fuentes`.
 - **PQRS:** máximo una por turno y sin datos de contacto en la descripción.
 
-### Chat en vivo público (en construcción)
+### Chat en vivo público
 
 - **Alojamiento:** Render (API, `Dockerfile` y `render.yaml`) y Neon (Postgres), gratis y sin medio de pago. Plan B:
   AWS Lambda con Neon. Neon va con la dirección directa, no la de *pooler*: se usa un candado por conexión.
 - **`LIVE_MODE`:** `on` pide código, `off` apaga y `local` no pone topes. Si falta, pide código. `make dev` usa `local`.
+- **Apagarlo:** `LIVE_MODE=off` en el panel de Render tiene efecto al terminar el despliegue. Cámbialo también en
+  `render.yaml`: si no, el próximo cambio de ese archivo lo vuelve a encender.
+- **Desplegar la API:** al fusionar se aplica `render.yaml`, pero un cambio de código en `src/` o `data/` hay que
+  desplegarlo a mano en Render. Las migraciones de Neon también se corren a mano, antes.
 - **Códigos:** `make codigo empresa="Acme"`; 30 días, 40 mensajes y 10 por conversación. La base guarda solo su SHA-256.
 - **Tope general:** 120 mensajes al día. El cupo gratis de Gemini da para unos 160.
 - **Datos del día:** con `DATOS_DEL_DIA=on`, el primer uso del día regenera los datos y borra conversaciones y PQRS.
@@ -65,7 +69,7 @@ Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y pá
 
 - **Diseño atómico** en `web/src/components/{atoms,molecules,organisms,templates}` y `web/src/pages`. Sin lógica de
   negocio en los átomos. CSS Modules con variables de diseño, en claro y oscuro.
-- Rutas: `/`, `/demo` y `/lineamientos`. La versión pública solo reproduce grabaciones; el chat en vivo es local.
+- Rutas: `/`, `/demo` y `/lineamientos`. La versión pública trae las grabaciones y el chat en vivo con código.
 - El efecto de escritura es visual: el texto llega completo después del filtro. Tiempos en `web/src/api/ritmo.ts`.
 - **SC-001:** el primer intercambio completo se ve en menos de 10 s desde `/demo`.
 - **Guiones** en `scripts/guiones.json`: mínimo 5 preguntas por persona. El home enlaza Mariana 5 y Andrés 4: no cambiar
