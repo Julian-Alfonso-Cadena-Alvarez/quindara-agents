@@ -4,6 +4,7 @@ services:
     name: quindara-agents-api
     runtime: docker
     plan: free
+    region: virginia # junto a la base de Neon (AWS us-east-1); no se puede cambiar después
     healthCheckPath: /health
     autoDeployTrigger: "off"
     envVars:
