@@ -1,6 +1,7 @@
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    # Las mismas versiones que Neon y que el CI.
+    image: pgvector/pgvector:0.8.7-pg18
     # El volumen ya inicializado conserva su timezone; el -c lo fija en cada arranque.
     command: ["postgres", "-c", "timezone=America/Bogota"]
     ports:
@@ -12,9 +13,11 @@ services:
       TZ: America/Bogota
       PGTZ: America/Bogota
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Desde la 18 la imagen guarda los datos en una subcarpeta por versión.
+      - pgdata18:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Por red: durante la inicialización el servidor temporal solo escucha en el socket.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -27,4 +30,4 @@ services:
       - "4318:4318" # OTLP HTTP
 
 volumes:
-  pgdata:
+  pgdata18:

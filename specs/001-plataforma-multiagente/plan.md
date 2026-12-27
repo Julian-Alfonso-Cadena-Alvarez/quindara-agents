@@ -14,7 +14,7 @@ que reproduce conversaciones grabadas o habla con la API en vivo. Todo en servic
 
 **Primary Dependencies**: Microsoft Agent Framework, FastAPI, Pydantic, psycopg, React + Vite
 
-**Storage**: PostgreSQL 16 con pgvector (Docker en local, Neon en la demo)
+**Storage**: PostgreSQL 18 con pgvector (Docker en local, Neon en la demo)
 
 **Testing**: pytest con modelo falso; evaluación con el modelo real a mano
 

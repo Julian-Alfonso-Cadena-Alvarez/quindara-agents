@@ -36,7 +36,7 @@ Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y pá
 
 ### Datos
 
-- **Postgres 16 con pgvector.** Migraciones `.sql` numeradas en `data/migrations/`, con script propio. Estados y canales
+- **Postgres 18 con pgvector 0.8.7**, igual en local, CI y Neon. Migraciones `.sql` numeradas en `data/migrations/`, con script propio. Estados y canales
   en tablas catálogo.
 - **Zona horaria `America/Bogota`** en Postgres, en cada conexión y en Python.
 - **Generador** con semilla fija y listas propias. Borra y repuebla la base con fechas relativas a hoy;
@@ -79,8 +79,8 @@ Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y pá
 
 - **pnpm, no npm.** Versiones con al menos 7 días de publicadas (`minimumReleaseAge` y `exclude-newer`), scripts de
   instalación bloqueados e instalación con lockfile.
-- **CI** en cada PR y en cada push a `main`, con acciones fijadas por SHA y permisos de solo lectura. No tiene Postgres:
-  las pruebas de integración se saltan y hay que correrlas en local.
+- **CI** en cada PR y en cada push a `main`, con acciones fijadas por SHA y permisos de solo lectura. Las
+  pruebas de integración corren contra un Postgres temporal; si no responde, el CI falla en vez de saltarlas.
 - **Despliegue** a Cloudflare Pages al fusionar, solo con CI en verde y si hay grabaciones. `wrangler` va fijo en
   `infra/cloudflare/`.
 
