@@ -7,7 +7,7 @@ export const INICIO = {
     texto:
       'Quindara es una financiera ficticia. Un orquestador lee cada pregunta de un cliente y elige quién la atiende: Estado de cuenta, que consulta sus créditos, o Atención al cliente, que busca en las reglas de la financiera.',
     aclaracion:
-      'Las conversaciones con el modelo son reales, pero están grabadas. Las personas y sus datos son inventados.',
+      'Esto es una demo: las personas y sus datos son inventados. Puedes ver conversaciones reales grabadas o, con un código de acceso, chatear en vivo.',
     demo: 'Ver la demo',
     codigo: 'Ver el código',
   },
@@ -182,11 +182,15 @@ export const INICIO = {
       },
       {
         nombre: 'React y TypeScript',
-        texto: 'Esta página: reproduce las grabaciones y dibuja el recorrido de cada pregunta.',
+        texto: 'Esta página: reproduce las grabaciones, ofrece el chat en vivo y dibuja el recorrido de cada pregunta.',
       },
       {
         nombre: 'GitHub Actions y Cloudflare Pages',
         texto: 'Prueban cada cambio y publican la página.',
+      },
+      {
+        nombre: 'Render y Neon',
+        texto: 'Alojan la API y la base de datos del chat en vivo.',
       },
     ],
   },

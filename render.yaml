@@ -9,7 +9,7 @@ services:
     autoDeployTrigger: "off"
     envVars:
       - key: LIVE_MODE # `off` apaga el chat en vivo; la página sigue con las grabaciones
-        value: "off"
+        value: "on"
       - key: DATOS_DEL_DIA
         value: "on"
       - key: LLM_PROVIDER
