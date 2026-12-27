@@ -118,7 +118,7 @@ Son conjuntos pequeños y el modelo no responde siempre igual: sirven para detec
 no los haya. Las evaluaciones se corren a mano con `make eval`.
 
 En cada PR, el CI corre las pruebas unitarias de backend y frontend, los tipos, el lint y el build, con un modelo
-falso y sin costo. Las de integración necesitan Postgres y por ahora solo corren en local. Al fusionar a `main`, si todo pasa, la página se publica en Cloudflare Pages.
+falso y sin costo. Las de integración corren contra un Postgres temporal. Al fusionar a `main`, si todo pasa, la página se publica en Cloudflare Pages.
 
 ## Tecnologías
 
@@ -127,7 +127,7 @@ falso y sin costo. Las de integración necesitan Postgres y por ahora solo corre
 | Agentes | [Microsoft Agent Framework](https://learn.microsoft.com/agent-framework/overview/), Python 3.12 | Herramientas tipadas y middleware, sin atarse a un proveedor de modelo |
 | Modelo y embeddings | Gemini, por su endpoint compatible con OpenAI | Capa gratis; cambiar de proveedor es cuestión de configuración |
 | API | FastAPI con SSE | La página recibe cada paso, no solo el texto final |
-| Datos y vectores | PostgreSQL 16 con pgvector | Un solo servicio para el negocio y los embeddings |
+| Datos y vectores | PostgreSQL 18 con pgvector | Un solo servicio para el negocio y los embeddings |
 | Página | React, TypeScript, Vite y CSS Modules | Diseño atómico y archivos estáticos, sin servidor |
 | Calidad | pytest, mypy estricto, ruff, Vitest y oxlint | Todo corre en CI |
 | Despliegue | GitHub Actions y Cloudflare Pages | Publicación automática a $0 al mes |

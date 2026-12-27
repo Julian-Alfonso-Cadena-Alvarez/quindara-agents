@@ -138,7 +138,7 @@ El proyecto usa Python con Microsoft Agent Framework sobre servicios gratis, sin
 | Modelo | Gemini API en capa gratis, por el [cliente compatible con OpenAI](https://learn.microsoft.com/agent-framework/hosting/self-hosting/openai-endpoints) de Agent Framework | $0 y sin forma de generar cobros. El mismo cliente apunta luego a Azure OpenAI cambiando variables de entorno |
 | API | FastAPI con streaming de eventos (SSE), en Docker | Expone `/chat`, `/agentes` y `/acuerdos/{id}/aprobar`, y envía a la página cada paso: agente activo, consultas a otros agentes y herramientas |
 | Página web | React + Vite + TypeScript, con eventos del protocolo [AG-UI](https://learn.microsoft.com/agent-framework/integrations/by-component/ui/ag-ui/) | Una tarjeta por agente, el chat y un panel en vivo con las consultas entre agentes |
-| Datos y vectores | PostgreSQL 16 con pgvector: Docker en local, Neon en la demo | Un solo servicio para datos del negocio y embeddings, igual en local y publicado |
+| Datos y vectores | PostgreSQL 18 con pgvector: Docker en local, Neon en la demo | Un solo servicio para datos del negocio y embeddings, igual en local y publicado |
 | Guardrails | Middleware propio + Pydantic | Reglas deterministas en código, sin depender de un servicio pagado |
 | Observabilidad | OpenTelemetry hacia Jaeger en local; logs estructurados en Render | Cada respuesta deja una traza con agentes, consultas entre ellos, herramientas y tokens |
 | Evaluación | pytest + LLM como juez propio | Pruebas deterministas con un modelo falso y evaluaciones con el modelo gratis |
