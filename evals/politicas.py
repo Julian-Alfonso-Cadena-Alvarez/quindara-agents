@@ -14,8 +14,8 @@ from typing import Annotated
 from fastapi import Depends, FastAPI
 from pydantic import ValidationError
 
-from quindara.agents.atencion_cliente.citas import leer_citas
-from quindara.agents.atencion_cliente.tools import PqrsCreada, ResultadoPoliticas
+from quindara.agents.atencion_cliente.tools import PqrsCreada
+from quindara.agents.citas import ResultadoPoliticas, leer_citas
 from quindara.agents.comun import AgenteChat, Fuente
 from quindara.api.agentes import agente_atencion_cliente, agente_fijo
 from quindara.api.certificados import Conninfo

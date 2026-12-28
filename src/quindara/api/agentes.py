@@ -8,13 +8,15 @@ from typing import Annotated
 from fastapi import Depends
 
 from quindara.agents.atencion_cliente import agent as atencion_cliente
-from quindara.agents.atencion_cliente.citas import leer_citas
+from quindara.agents.citas import leer_citas
 from quindara.agents.comun import AgenteChat
 from quindara.agents.estado_cuenta import agent as estado_cuenta
+from quindara.agents.talento_humano import agent as talento_humano
 from quindara.api.certificados import Conninfo, repositorio_cuenta
 from quindara.api.sesion import SesionDePeticion
 from quindara.tools.atencion import RepositorioAtencionPostgres
 from quindara.tools.cuenta import RepositorioCuenta
+from quindara.tools.talento import RepositorioTalentoPostgres
 
 
 def agente_estado_cuenta(
@@ -41,6 +43,20 @@ def agente_atencion_cliente(conninfo: Conninfo) -> AgenteChat:
         " peticiones, quejas, reclamos y sugerencias, y atiende saludos y agradecimientos.",
         atencion_cliente.PROMPT,
         partial(atencion_cliente.crear_agente, repositorio=RepositorioAtencionPostgres(conninfo)),
+        leer_citas,
+    )
+
+
+def agente_talento_humano(conninfo: Conninfo) -> AgenteChat:
+    return AgenteChat(
+        talento_humano.NOMBRE,
+        "todo lo que una persona que trabaja en Quindara pregunta sobre su trabajo: sus días y "
+        "solicitudes de vacaciones, su desprendible de nómina, su salario y las reglas internas, "
+        "como jornada, permisos, licencias e incapacidades. Los datos de otra persona no los ve "
+        "ningún agente: si los pide, también va aquí, para explicarle que no se pueden mostrar. "
+        "Atiende saludos y agradecimientos.",
+        talento_humano.PROMPT,
+        partial(talento_humano.crear_agente, repositorio=RepositorioTalentoPostgres(conninfo)),
         leer_citas,
     )
 

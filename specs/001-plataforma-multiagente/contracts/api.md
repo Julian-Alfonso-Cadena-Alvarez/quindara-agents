@@ -7,7 +7,7 @@
 | POST /ficha | persona_id, codigo_acceso | créditos y pagos de un personaje con los datos de hoy, igual que `contexto` en las grabaciones; no gasta mensajes. 403 o 429 con `motivo`; 404 si no es de la demo |
 | GET /agentes?canal= | canal | Lista de agentes visibles con nombre y descripción |
 | POST /acuerdos/{id}/aprobar | decision (aprobar, rechazar) | Acuerdo con estado nuevo |
-| POST /vacaciones/{id}/aprobar | decision | Solicitud con estado nuevo |
+| POST /vacaciones/{id}/aprobar | decision | Solicitud con estado nuevo. Por construir: falta definir quién aprueba |
 | GET /certificados/{id} | id = credito_id; cabecera `X-Session-Id` (nunca en la URL) de una sesión ya abierta del canal clientes | PDF generado al pedirlo; 403 si la sesión no sirve, 404 si el crédito es ajeno o no existe, 422 si el formato es inválido |
 | GET /health | | estado, modo_en_vivo (`on`: con código; `off`: apagado; `local`: sin código ni topes) |
 
@@ -38,6 +38,9 @@ llegar en cualquier punto y termina el turno.
   canal; en `elegido`, uno de ellos, o `null` si ninguno atiende el tema; y en `motivo`, la frase corta
   que dio el orquestador, sin cifras ni datos personales. Si esa frase no se puede mostrar, llega un
   texto fijo.
+- `pendiente_aprobacion` va justo después de la `herramienta` que creó la solicitud. `tipo` es `vacaciones`
+  e `id`, el número de la solicitud. Llega aunque después falle o se bloquee la respuesta: la solicitud ya
+  existe.
 - Con `elegido` en `null` no hay `agente_activo`: sigue `respuesta` con un texto fijo que sugiere hablar
   con un asesor.
 - Si el filtro de entrada bloquea el mensaje, o el canal no tiene agentes, el turno es solo `respuesta`.
@@ -49,4 +52,5 @@ llegar en cualquier punto y termina el turno.
 lineamientos que citó el agente, en el orden en que las usó. `documento` es el nombre del archivo sin
 número ni extensión, `titulo` y `seccion` son los títulos que se muestran, y `ancla` solo es única dentro
 de su documento. Solo aparecen secciones que la búsqueda devolvió en ese turno. El campo falta si no se
-citó ninguna, y Estado de cuenta nunca lo envía.
+citó ninguna, y Estado de cuenta nunca lo envía. En el canal interno son secciones del reglamento interno,
+que la página de lineamientos no tiene.

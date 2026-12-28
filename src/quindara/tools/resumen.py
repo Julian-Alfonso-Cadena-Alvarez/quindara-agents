@@ -10,13 +10,26 @@ from __future__ import annotations
 import json
 
 from agent_framework import Content
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 SIN_RESULTADO = "La herramienta no devolvió un resultado"
 
 
 class ResultadoHerramienta(BaseModel):
     resumen: str = Field(max_length=100)  # sin nombres, documentos ni cifras de dinero
+
+
+class Pendiente(BaseModel):
+    """Lo que debe aprobar una persona. Sale en el evento `pendiente_aprobacion`."""
+
+    tipo: str
+    id: int
+
+
+class ResultadoPendiente(ResultadoHerramienta):
+    """De una herramienta que deja algo pendiente de aprobación."""
+
+    pendiente_aprobacion: Pendiente
 
 
 def a_json(resultado: ResultadoHerramienta) -> str:
@@ -33,3 +46,13 @@ def resumen_de_resultado(contenido: Content) -> str:
     except (ValueError, KeyError, TypeError):
         return SIN_RESULTADO
     return resumen if isinstance(resumen, str) else SIN_RESULTADO
+
+
+def pendiente_de_resultado(contenido: Content) -> Pendiente | None:
+    """Lo que la herramienta dejó pendiente de aprobación, si dejó algo."""
+    if contenido.exception is not None:
+        return None
+    try:
+        return ResultadoPendiente.model_validate_json(str(contenido.result)).pendiente_aprobacion
+    except ValidationError:  # la mayoría de las herramientas no dejan nada pendiente
+        return None

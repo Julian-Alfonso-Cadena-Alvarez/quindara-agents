@@ -43,6 +43,10 @@ def herramienta(
     )
 
 
+def pendiente_aprobacion(tipo: str, id_: int) -> bytes:
+    return _evento("pendiente_aprobacion", {"tipo": tipo, "id": id_})
+
+
 def respuesta(
     texto: str,
     fuentes: Sequence[Fuente] = (),

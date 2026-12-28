@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import httpx2
 import pytest
 from openai import OpenAI
 
-from quindara.config import MODELO_EMBEDDING, ConfigLLM, cargar_config_llm
+from quindara.config import MODELO_EMBEDDING, RAIZ, ConfigLLM, cargar_config_llm
 from quindara.guardrails import revisar_salida
 from quindara.llm import embeddings
 from quindara.llm.embeddings import (
@@ -45,6 +46,23 @@ def test_el_guardrail_deja_pasar_los_lineamientos(seccion: object) -> None:
     texto = getattr(seccion, "texto", "")
     assert texto
     assert revisar_salida(texto).permitido
+
+
+def test_reglamento_interno() -> None:
+    """Va aparte de los lineamientos: otra carpeta, otro canal y ningún documento en común."""
+    internas = leer_carpeta(DIRECTORIO_DOCUMENTOS / "interno")
+    assert len(internas) == 18
+    assert {s.documento for s in internas}.isdisjoint(s.documento for s in SECCIONES)
+
+
+def test_la_pagina_solo_incluye_los_lineamientos_de_clientes() -> None:
+    fuentes = [r for r in (RAIZ / "web" / "src").rglob("*.ts*") if ".test." not in r.name]
+    citadas = [
+        carpeta
+        for ruta in fuentes
+        for carpeta in re.findall(r"data/docs/?([^\s'\"`]*)", ruta.read_text(encoding="utf-8"))
+    ]
+    assert citadas == ["clientes/*.md"]
 
 
 def test_ancla() -> None:
