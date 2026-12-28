@@ -1,6 +1,6 @@
 import type { Ref } from 'react'
 
-import { Retrato } from '../atoms/Retrato.tsx'
+import { Avatar } from '../atoms/Avatar.tsx'
 import estilos from './CambioDeRol.module.css'
 
 interface Props {
@@ -16,11 +16,11 @@ export function CambioDeRol({ a, titulo, id, ref }: Props) {
   return (
     <header className={estilos.banda}>
       <div className={estilos.roles}>
-        <Retrato rol={a === 'asesor' ? 'cliente' : 'asesor'} />
+        <Avatar quien={a === 'asesor' ? 'cliente' : 'asesor'} />
         <svg className={estilos.flecha} viewBox="0 0 26 16" aria-hidden="true">
           <path d="M2 8h20M16 2.5l6 5.5-6 5.5" />
         </svg>
-        <Retrato rol={a} />
+        <Avatar quien={a} />
       </div>
       <h3 ref={ref} id={id} tabIndex={-1} className={estilos.titulo}>
         {titulo}

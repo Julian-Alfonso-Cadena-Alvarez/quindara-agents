@@ -78,6 +78,14 @@ const LINEAS: [frente: string, fondo: string][] = [
   ['hoja', 'tinta'],
   ['borde-control', 'hoja'],
   ['borde-control', 'fondo'],
+  // Casillas del medidor de contexto, que va sobre acento-tenue.
+  ['borde-control', 'acento-tenue'],
+  ['acento', 'acento-tenue'],
+  // Avatares: cara y accesorio sobre el círculo de cada bot, y silueta del cliente.
+  ...['tinta', 'tinta-suave', ...BOTS].flatMap((circulo): [string, string][] => [
+    ['sobre-acento', circulo],
+    ['bot-adorno', circulo],
+  ]),
 ]
 
 describe.each<Tema>(['claro', 'oscuro'])('contraste en %s', (tema) => {

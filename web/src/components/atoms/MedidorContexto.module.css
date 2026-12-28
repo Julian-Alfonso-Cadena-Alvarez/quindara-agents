@@ -1,0 +1,28 @@
+.medidor {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--espacio-1);
+}
+
+.llena,
+.nueva,
+.vacia {
+  height: var(--alto-casilla);
+  border: var(--trazo) solid var(--color-acento);
+  border-radius: var(--radio-s);
+}
+
+.llena {
+  background: var(--color-acento);
+}
+
+.nueva {
+  border-color: var(--color-recorrido);
+  background: var(--color-recorrido);
+}
+
+.vacia {
+  border-color: var(--color-borde-control);
+  background: var(--color-hoja);
+}

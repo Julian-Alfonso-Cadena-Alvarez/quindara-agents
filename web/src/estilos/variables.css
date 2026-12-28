@@ -29,6 +29,7 @@
   --color-bot-atencion-cliente: #a34815;
   --color-bot-cobranza: #5b3f8c;
   --color-bot-talento-humano: #8a2f52;
+  --color-bot-adorno: #ffd3b5; /* accesorio, sobre el círculo de cualquier bot */
   --color-aviso: #fff0c2;
   --color-aviso-tinta: #4f3b00;
   --color-velo: rgb(30 37 71 / 45%);
@@ -81,7 +82,11 @@
   --alto-pie: 7.5rem; /* la barra fija más alta: el formulario en vivo */
   --alto-barra: 0.5rem;
   --icono: 1.125rem;
-  --retrato: 2.25rem;
+  --avatar-s: 1.75rem;
+  --avatar-m: 2.75rem;
+  --avatar-l: 3.25rem;
+  --retrato: 2.25rem; /* avatares de la aprobación: el aviso y la tarjeta de asesor */
+  --alto-casilla: 0.625rem; /* medidor de contexto */
   --punto: 0.4375rem;
   --alto-cursor: 1.15em;
   --numero: 1.375rem;
@@ -144,6 +149,7 @@
     --color-bot-atencion-cliente: #f5a878;
     --color-bot-cobranza: #c4adf0;
     --color-bot-talento-humano: #f0a3c0;
+    --color-bot-adorno: #6b3b1d;
     --color-aviso: #43380f;
     --color-aviso-tinta: #ffe9a6;
     --color-velo: rgb(0 0 0 / 60%);

@@ -5,6 +5,8 @@
 }
 
 .aviso {
+  --avatar-lado: var(--retrato);
+
   display: flex;
   align-items: center;
   gap: var(--espacio-3);

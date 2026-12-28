@@ -1,0 +1,123 @@
+/* Tres colores por dibujo: el círculo, la figura que va encima y el adorno del bot. */
+.avatar {
+  --avatar-figura: var(--color-sobre-acento);
+
+  flex: none;
+  /* Quien lo contiene puede fijar otra medida con --avatar-lado. */
+  width: var(--avatar-lado, var(--avatar-medida));
+  height: var(--avatar-lado, var(--avatar-medida));
+}
+
+.s {
+  --avatar-medida: var(--avatar-s);
+}
+
+.m {
+  --avatar-medida: var(--avatar-m);
+}
+
+.l {
+  --avatar-medida: var(--avatar-l);
+}
+
+.cliente {
+  --avatar-fondo: var(--color-acento-tenue);
+  --avatar-figura: var(--color-acento);
+}
+
+.asesor,
+.aviso {
+  --avatar-fondo: var(--color-aviso);
+  --avatar-figura: var(--color-aviso-tinta);
+}
+
+.orquestador {
+  --avatar-fondo: var(--color-tinta);
+}
+
+.desconocido {
+  --avatar-fondo: var(--color-tinta-suave);
+}
+
+.estadoCuenta {
+  --avatar-fondo: var(--color-bot-estado-cuenta);
+}
+
+.atencionCliente {
+  --avatar-fondo: var(--color-bot-atencion-cliente);
+}
+
+.cobranza {
+  --avatar-fondo: var(--color-bot-cobranza);
+}
+
+.talentoHumano {
+  --avatar-fondo: var(--color-bot-talento-humano);
+}
+
+.fondo {
+  fill: var(--avatar-fondo);
+}
+
+.figura {
+  fill: var(--avatar-figura);
+}
+
+.adorno {
+  fill: var(--color-bot-adorno);
+}
+
+.antena,
+.boca,
+.gafas,
+.arco,
+.microfono,
+.cinta,
+.exclamacion {
+  fill: none;
+  stroke: var(--avatar-fondo);
+  stroke-linecap: round;
+}
+
+.antena {
+  stroke: var(--avatar-figura);
+  stroke-width: 2.4;
+}
+
+.boca,
+.cinta {
+  stroke-width: 1.8;
+}
+
+.cinta {
+  stroke-linecap: butt;
+}
+
+.gafas {
+  stroke-width: 1.6;
+}
+
+.arco,
+.microfono {
+  stroke: var(--color-bot-adorno);
+}
+
+.arco {
+  stroke-linecap: butt;
+  stroke-width: 2.6;
+}
+
+.microfono {
+  stroke-width: 2;
+}
+
+.senal {
+  fill: var(--avatar-figura);
+  stroke: var(--avatar-figura);
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+
+.exclamacion {
+  stroke-width: 3.4;
+}
