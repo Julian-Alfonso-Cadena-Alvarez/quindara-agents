@@ -76,6 +76,26 @@ Decisiones que el spec deja abiertas y este plan fija:
 
 ---
 
+## Avance
+
+Hechas las tareas 1 a 4. Sigue la 5. Las tareas 3 a 10 cambian la página: su commit espera el sí sobre las capturas.
+
+Decisiones tomadas al ejecutar:
+
+- La tarea 5 también actualiza `EjemploReal`: `MensajeChat.quien` es obligatorio.
+- `DatosGrabacion.archivo` es opcional en la tarea 8 y obligatorio en la 9, al retirar `ListaGrabaciones`.
+- El borde de lo consultado usa `--color-recorrido`, como el mockup.
+- Albert Sans no trae cifras tabulares: "Paso n de m" tiene ancho fijo y los montos no se alinean dígito a dígito.
+- El accesorio de Talento Humano es un corazón, no una flor. Un agente desconocido va en gris.
+- `TiraCuotas` sigue en 12 px; si hace falta más alta, se ve en la tarea 7.
+
+Pendiente de resolver:
+
+- Tarea 7: `ultimos_pagos` trae 3 entre todos los créditos, así que el rótulo es "Últimos pagos".
+- Tarea 9: falta la foto, y decidir el lema de la barra en el inicio ("Demo de agentes de IA" en el mockup).
+- Tarea 11: en `api.md`, `creditos` son los que trae el resultado; y una aserción débil en `test_agente_cobranza.py:382`.
+- El aviso de aprobación tapa parte del menú a 1280 px cuando la página está arriba.
+
 ### Task 1: La API dice qué créditos leyó y qué respuesta es una disculpa
 
 **Files:**
@@ -91,7 +111,7 @@ Decisiones que el spec deja abiertas y este plan fija:
 - Produces (TS): `herramienta.creditos?: number[]`, `respuesta.fallo?: true`;
   `herramienta(nombre, resultado_resumido?, creditos?: number[])` en `pruebas/eventos.ts`.
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 En `test_chat.py`: `test_formato_sse_exacto` espera `"resultado_resumido": "1 crédito, 0 en mora", "creditos": [1]}`. Toda
 aserción que hoy compara la disculpa pasa a `{"texto": FALLO, "fallo": True}`. Nuevas:
@@ -127,24 +147,24 @@ evento `herramienta` con `agente == "estado_cuenta"` traiga `creditos`.
 En `validacion.test.ts`: acepta un evento con `creditos: [1, 2]` y otro sin el campo; rechaza `creditos: ['1']` y
 `creditos: 1`; acepta `fallo: true` y su ausencia; rechaza `fallo: 'sí'` y `fallo: false`.
 
-- [ ] **Step 2: Correr y ver que fallan**
+- [x] **Step 2: Correr y ver que fallan**
 
 Run: `uv run pytest -q tests/unit/test_chat.py` y `pnpm --dir web exec vitest run src/api/validacion.test.ts`
 Expected: FAIL por `creditos` y `fallo` ausentes.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 `creditos_de_resultado` recorre el JSON del resultado a cualquier profundidad y junta los `credito_id` enteros, sin repetir
 y en orden de aparición. Devuelve `[]` si la herramienta falló o el resultado no es JSON. `_evento_herramienta` lo pasa a
 `eventos.herramienta`, que escribe el campo solo si hay alguno; con eso cubre también a los agentes consultados. En
 `_turno`, la rama de error emite `eventos.respuesta(FALLO, fallo=True)`.
 
-- [ ] **Step 4: Actualizar el contrato y el formato de grabaciones**
+- [x] **Step 4: Actualizar el contrato y el formato de grabaciones**
 
 `api.md`: los dos campos en la tabla; que `creditos` son los que leyó la herramienta y no los que menciona la respuesta;
 que falta si no leyó ninguno; y que un turno con `fallo` o `bloqueo` no entra al historial.
 
-- [ ] **Step 5: Correr todo en verde y commit**
+- [x] **Step 5: Correr todo en verde y commit**
 
 No cambia nada visible: sin capturas. `git commit -m "feat(api): créditos consultados y aviso de fallo en los eventos"`
 
@@ -193,7 +213,7 @@ export function quienResponde(turno: Turno): string
 export const terminado = (turno: Turno): boolean // ya tiene `respuesta` o `sin_cupo`
 ```
 
-- [ ] **Step 1: Escribir las pruebas que fallan**
+- [x] **Step 1: Escribir las pruebas que fallan**
 
 `historial.test.ts`:
 
@@ -225,9 +245,9 @@ export const terminado = (turno: Turno): boolean // ya tiene `respuesta` o `sin_
 `turnos.test.ts`, `quienResponde`: agente → su código; `elegido: null` → `orquestador`; bloqueo de entrada, bloqueo de
 salida aunque haya agente, fallo y turno que solo trae la respuesta → `aviso`; sin terminar → el agente o `orquestador`.
 
-- [ ] **Step 2: Correr y ver que fallan.** Run: `pnpm --dir web exec vitest run src/api`. Expected: FAIL, módulos inexistentes.
-- [ ] **Step 3: Implementar las funciones con esas firmas.** Sin importar nada de `contenido/`: devuelven datos, no textos.
-- [ ] **Step 4: Todo en verde y commit.** `git commit -m "feat(web): contexto y consultas de cada pregunta"`
+- [x] **Step 2: Correr y ver que fallan.** Run: `pnpm --dir web exec vitest run src/api`. Expected: FAIL, módulos inexistentes.
+- [x] **Step 3: Implementar las funciones con esas firmas.** Sin importar nada de `contenido/`: devuelven datos, no textos.
+- [x] **Step 4: Todo en verde y commit.** `git commit -m "feat(web): contexto y consultas de cada pregunta"`
 
 ---
 
@@ -245,7 +265,7 @@ salida aunque haya agente, fallo y turno que solo trae la respuesta → `aviso`;
   vencidas; reemplaza `--color-vencida`), `--color-borde-control`, `--color-bot-estado-cuenta`,
   `--color-bot-atencion-cliente`, `--color-bot-cobranza`, `--color-bot-talento-humano`.
 
-- [ ] **Step 1: Escribir la prueba de contraste que falla**
+- [x] **Step 1: Escribir la prueba de contraste que falla**
 
 `contraste.test.ts` lee `variables.css`, saca los valores de `:root` y del bloque oscuro, y calcula la razón WCAG en ambos:
 
@@ -255,8 +275,8 @@ salida aunque haya agente, fallo y turno que solo trae la respuesta → `aviso`;
 - 3 o más: `recorrido` y `borde-control` sobre hoja y fondo.
 - Los valores del spec, exactos: un `it.each` con la tabla "Aspecto" y los bots.
 
-- [ ] **Step 2: Correr y ver que falla.** Run: `pnpm --dir web exec vitest run src/estilos`
-- [ ] **Step 3: Cambiar las variables**
+- [x] **Step 2: Correr y ver que falla.** Run: `pnpm --dir web exec vitest run src/estilos`
+- [x] **Step 3: Cambiar las variables**
 
 Valores del spec, más los que el spec no fija:
 
@@ -272,16 +292,16 @@ Valores del spec, más los que el spec no fija:
 Si uno de estos no llega al contraste, se ajusta ese y no los del spec. Los de aviso y velo se conservan.
 `--color-consulta-tinta` se retira y se usa la tinta.
 
-- [ ] **Step 4: Fuente.** `pnpm --dir web add @fontsource-variable/albert-sans@5.3.1`; importarla en `main.tsx`.
+- [x] **Step 4: Fuente.** `pnpm --dir web add @fontsource-variable/albert-sans@5.3.1`; importarla en `main.tsx`.
   `--fuente-texto: 'Albert Sans Variable', system-ui, sans-serif`; `--fuente-rotulo` pasa a ser la misma. Cifras de tablas
   y fichas con `font-variant-numeric: tabular-nums`. Comprobar con la red del navegador que nada se pide a otro dominio.
-- [ ] **Step 5: Marco.** Barra con `--color-banda` en todas las páginas y pie nuevo: "Quindara", "Esto es una demo: la
+- [x] **Step 5: Marco.** Barra con `--color-banda` en todas las páginas y pie nuevo: "Quindara", "Esto es una demo: la
   empresa, las personas y sus datos son inventados." y el enlace "Ver la demo". `Boton` y `EnlaceBoton` aceptan
   `variante: 'principal' | 'secundario' | 'llamado'`. Prueba en `App.test.tsx`: el pie (`contentinfo`) sale en las tres
   páginas con ese texto y enlaza a `/demo`.
-- [ ] **Step 6: Todo en verde, capturas de `/`, `/demo` y `/lineamientos`, y el sí del usuario.** En esta tarea el inicio y
+- [x] **Step 6: Todo en verde, capturas de `/`, `/demo` y `/lineamientos`, y el sí del usuario.** En esta tarea el inicio y
   la demo conservan su estructura: se aprueban colores, fuente y marco.
-- [ ] **Step 7: Commit.** `git commit -m "feat(web): colores, fuente y marco del rediseño"`
+- [x] **Step 7: Commit.** `git commit -m "feat(web): colores, fuente y marco del rediseño"`
 
 ---
 
@@ -302,15 +322,15 @@ MedidorContexto({ llenas, nueva }: { llenas: number; nueva?: boolean }) // 6 cas
 NombreIcono += 'documento' | 'herramienta' | 'abrir'
 ```
 
-- [ ] **Step 1: Prueba que falla.** `Avatar` se marca `aria-hidden`; cada uno de los cinco bots tiene un accesorio distinto
+- [x] **Step 1: Prueba que falla.** `Avatar` se marca `aria-hidden`; cada uno de los cinco bots tiene un accesorio distinto
   (`data-accesorio`: `gafas`, `diadema`, `corbatin`, `flor`, `antenas`); un código desconocido, incluido
   `constructor`, dibuja el bot sin accesorio y no falla; `asesor` lleva carné.
-- [ ] **Step 2: Implementar.** Dibujos del mockup, `viewBox="0 0 48 48"`: Estado de cuenta con gafas, Atención con diadema,
+- [x] **Step 2: Implementar.** Dibujos del mockup, `viewBox="0 0 48 48"`: Estado de cuenta con gafas, Atención con diadema,
   Cobranza con corbatín, Talento Humano con flor, orquestador con dos antenas. Los colores salen de `--color-bot-*`.
   Medidas `--avatar-s/m/l`: 1.75, 2.75 y 3.25rem. `TiraCuotas` usa `--color-recorrido` para las vencidas.
-- [ ] **Step 3: Reemplazar `Retrato`** en `AvisoSolicitud` y `CambioDeRol` sin tocar sus animaciones.
-- [ ] **Step 4: Todo en verde, capturas del aviso y la tarjeta de asesor con una lámina de los siete avatares, y el sí.**
-- [ ] **Step 5: Commit.** `git commit -m "feat(web): un bot distinto por agente"`
+- [x] **Step 3: Reemplazar `Retrato`** en `AvisoSolicitud` y `CambioDeRol` sin tocar sus animaciones.
+- [x] **Step 4: Todo en verde, capturas del aviso y la tarjeta de asesor con una lámina de los siete avatares, y el sí.**
+- [x] **Step 5: Commit.** `git commit -m "feat(web): un bot distinto por agente"`
 
 ---
 
