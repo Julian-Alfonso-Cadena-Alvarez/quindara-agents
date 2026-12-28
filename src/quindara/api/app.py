@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
 from quindara.acceso import ModoEnVivo, SinAcceso
-from quindara.api import acceso, certificados, chat
+from quindara.api import acceso, acuerdos, certificados, chat
 from quindara.privacidad import configurar_logging
 
 ORIGENES = [
@@ -45,6 +45,7 @@ app.add_middleware(
 app.include_router(acceso.router)
 app.include_router(chat.router)
 app.include_router(certificados.router)
+app.include_router(acuerdos.router)
 app.add_exception_handler(SinAcceso, acceso.responder_sin_acceso)
 
 

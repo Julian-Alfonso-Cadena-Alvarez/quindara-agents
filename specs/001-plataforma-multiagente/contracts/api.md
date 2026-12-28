@@ -6,7 +6,7 @@
 | POST /acceso | codigo_acceso | restantes_codigo, restantes_conversacion; no gasta mensajes. 403 o 429 con `motivo` si no se puede entrar |
 | POST /ficha | persona_id, codigo_acceso | créditos y pagos de un personaje con los datos de hoy, igual que `contexto` en las grabaciones; no gasta mensajes. 403 o 429 con `motivo`; 404 si no es de la demo |
 | GET /agentes?canal= | canal | Lista de agentes visibles con nombre y descripción |
-| POST /acuerdos/{id}/aprobar | decision (aprobar, rechazar) | Acuerdo con estado nuevo |
+| POST /acuerdos/{id}/aprobar | decision (aprobar, rechazar) | id, credito_id, cuotas_propuestas, valor_cuota {valor, texto} y estado (aprobado, rechazado); 403 si no es un asesor, 404 si no existe, 409 si ya no está pendiente. **Por ahora siempre 403:** falta definir cómo se identifica un asesor |
 | POST /vacaciones/{id}/aprobar | decision | Solicitud con estado nuevo |
 | GET /certificados/{id} | id = credito_id; cabecera `X-Session-Id` (nunca en la URL) de una sesión ya abierta del canal clientes | PDF generado al pedirlo; 403 si la sesión no sirve, 404 si el crédito es ajeno o no existe, 422 si el formato es inválido |
 | GET /health | | estado, modo_en_vivo (`on`: con código; `off`: apagado; `local`: sin código ni topes) |

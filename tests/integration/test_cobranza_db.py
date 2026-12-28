@@ -98,6 +98,34 @@ def test_propuestas_simultaneas_dejan_una(cobranza: RepositorioCobranzaPostgres)
     assert len(cobranza.acuerdos(MORA_45)) == 1
 
 
+def test_decidir(base: str, cobranza: RepositorioCobranzaPostgres) -> None:
+    numero = cobranza.proponer(MORA_45, CREDITO_45, 6, VALOR)
+    assert numero is not None
+    decidido = cobranza.decidir(numero, "rechazado", "Asesora de prueba")
+    assert decidido is not None and decidido.estado == "rechazado"
+    assert cobranza.decidir(numero, "aprobado", "Otra") is None
+    assert cobranza.acuerdos(MORA_45) == (decidido,)
+    with conectar(base) as conn:
+        fila = conn.execute("SELECT aprobado_por FROM acuerdos WHERE id = %s", (numero,)).fetchone()
+    assert fila == ("Asesora de prueba",)
+    with pytest.raises(LookupError):
+        cobranza.decidir(999_999, "aprobado", "Asesora de prueba")
+    # Rechazado el anterior, puede pedir otro.
+    assert cobranza.proponer(MORA_45, CREDITO_45, 3, VALOR) is not None
+
+
+def test_decisiones_simultaneas(cobranza: RepositorioCobranzaPostgres) -> None:
+    numero = cobranza.proponer(MORA_45, CREDITO_45, 6, VALOR)
+    assert numero is not None
+    estados: list[Any] = ["aprobado", "rechazado"] * 4
+    with ThreadPoolExecutor(8) as hilos:
+        decididos = [
+            d for d in hilos.map(lambda e: cobranza.decidir(numero, e, "Asesor"), estados) if d
+        ]
+    assert len(decididos) == 1
+    assert cobranza.acuerdos(MORA_45) == tuple(decididos)
+
+
 # --- `/chat` ---
 
 

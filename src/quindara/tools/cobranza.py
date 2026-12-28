@@ -42,6 +42,12 @@ class RepositorioCobranza(Protocol):
         no es del cliente."""
         ...
 
+    def decidir(
+        self, acuerdo_id: int, estado: Literal["aprobado", "rechazado"], asesor: str
+    ) -> Acuerdo | None:
+        """El acuerdo ya decidido; `None` si no estaba pendiente. `LookupError` si no existe."""
+        ...
+
 
 _ACUERDOS = """
 SELECT a.id, a.credito_id, a.cuotas_propuestas, a.valor_cuota, a.estado, a.creado_en
@@ -57,6 +63,13 @@ INSERT INTO acuerdos (credito_id, cuotas_propuestas, valor_cuota)
 SELECT id, %s, %s FROM creditos WHERE id = %s AND cliente_id = %s
 ON CONFLICT (credito_id) WHERE estado = 'pendiente' DO NOTHING
 RETURNING id
+"""
+
+# Solo desde pendiente: con dos decisiones a la vez, la segunda no encuentra la fila.
+_DECIDIR = """
+UPDATE acuerdos SET estado = %s, aprobado_por = %s
+WHERE id = %s AND estado = 'pendiente'
+RETURNING id, credito_id, cuotas_propuestas, valor_cuota, estado, creado_en
 """
 
 
@@ -75,6 +88,17 @@ class RepositorioCobranzaPostgres:
         with conectar(self.conninfo) as conn:
             fila = conn.execute(_PROPONER, (cuotas, valor_cuota, credito_id, cliente_id)).fetchone()
         return None if fila is None else int(fila[0])
+
+    def decidir(
+        self, acuerdo_id: int, estado: Literal["aprobado", "rechazado"], asesor: str
+    ) -> Acuerdo | None:
+        with conectar(self.conninfo) as conn:
+            fila = conn.execute(_DECIDIR, (estado, asesor, acuerdo_id)).fetchone()
+            if fila is not None:
+                return Acuerdo(*fila)
+            if conn.execute("SELECT 1 FROM acuerdos WHERE id = %s", (acuerdo_id,)).fetchone():
+                return None
+        raise LookupError(f"No existe el acuerdo {acuerdo_id}")
 
 
 # --- Gestiones ---

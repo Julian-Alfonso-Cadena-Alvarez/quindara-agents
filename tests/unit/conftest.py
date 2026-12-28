@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 
@@ -81,6 +82,17 @@ class CobranzaFalsa:
         nuevo = Acuerdo(numero, credito_id, cuotas, valor_cuota, "pendiente", creado)
         self.guardados.append(nuevo)
         return numero
+
+    def decidir(
+        self, acuerdo_id: int, estado: Literal["aprobado", "rechazado"], asesor: str
+    ) -> Acuerdo | None:
+        for i, acuerdo in enumerate(self.guardados):
+            if acuerdo.id == acuerdo_id:
+                if acuerdo.estado != "pendiente":
+                    return None
+                self.guardados[i] = replace(acuerdo, estado=estado)
+                return self.guardados[i]
+        raise LookupError
 
 
 @pytest.fixture(scope="session")
