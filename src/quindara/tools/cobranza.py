@@ -41,8 +41,8 @@ class RepositorioCobranza(Protocol):
     def proponer(
         self, sesion: Sesion, credito_id: int, cuotas: int, valor_cuota: Decimal
     ) -> int | None:
-        """Número del acuerdo, que queda pendiente. `None` si el crédito ya tiene uno pendiente en
-        esta conversación o no es del cliente."""
+        """Número del acuerdo, que queda pendiente. `None` si el crédito ya tiene uno pendiente o
+        aprobado en esta conversación, o no es del cliente."""
         ...
 
     def pedido(self, sesion: Sesion, acuerdo_id: int) -> Acuerdo:
@@ -75,7 +75,12 @@ WHERE a.id = %s AND a.session_id = %s AND cr.cliente_id = %s
 # El índice único parcial decide: dos propuestas a la vez dejan una sola pendiente.
 _PROPONER = """
 INSERT INTO acuerdos (credito_id, cuotas_propuestas, valor_cuota, session_id)
-SELECT id, %s, %s, %s FROM creditos WHERE id = %s AND cliente_id = %s
+SELECT cr.id, %s, %s, %s FROM creditos cr
+WHERE cr.id = %s AND cr.cliente_id = %s AND NOT EXISTS (
+    SELECT 1 FROM acuerdos a
+    WHERE a.credito_id = cr.id AND a.estado = 'aprobado'
+    AND (a.session_id = %s OR a.session_id IS NULL)
+)
 ON CONFLICT (credito_id, session_id) WHERE estado = 'pendiente' DO NOTHING
 RETURNING id
 """
@@ -100,7 +105,8 @@ class RepositorioCobranzaPostgres:
     def proponer(
         self, sesion: Sesion, credito_id: int, cuotas: int, valor_cuota: Decimal
     ) -> int | None:
-        datos = (cuotas, valor_cuota, sesion.session_id, credito_id, sesion.persona_id)
+        conversacion = sesion.session_id
+        datos = (cuotas, valor_cuota, conversacion, credito_id, sesion.persona_id, conversacion)
         with conectar(self.conninfo) as conn:
             fila = conn.execute(_PROPONER, datos).fetchone()
         return None if fila is None else int(fila[0])

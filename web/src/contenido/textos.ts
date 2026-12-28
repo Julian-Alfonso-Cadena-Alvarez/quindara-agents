@@ -249,7 +249,7 @@ export const TEXTOS = {
     propuesta: 'Propuesta',
     cuotas: (cuotas: number, valor: string) => `${cuotas} cuotas de ${valor}`,
     regla: (dias: number, maximo: number) =>
-      `Cumple las reglas: tiene ${dias} días de mora, el máximo es ${maximo}, y no hay otro acuerdo pendiente.`,
+      `Cumple las reglas: tiene ${dias} días de mora, el máximo es ${maximo}, y no hay otro acuerdo pendiente ni aprobado.`,
     cargando: 'Buscando la solicitud…',
     aprobar: 'Aprobar',
     rechazar: 'Rechazar',

@@ -299,7 +299,7 @@ def cifras_del_cliente(repositorio: RepositorioCuenta, cliente_id: int, hoy: dat
         cuotas_de_acuerdo=frozenset(
             valor_cuota(s.valor_vencido.valor, n)
             for s in situaciones
-            if impedimento(s.dias_mora, tiene_pendiente=False) is None
+            if impedimento(s.dias_mora) is None
             for n in OPCIONES_DE_CUOTAS
         ),
     )

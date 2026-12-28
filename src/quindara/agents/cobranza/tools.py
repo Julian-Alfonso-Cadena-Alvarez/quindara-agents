@@ -143,7 +143,7 @@ def crear_herramientas(
         if not hallados:
             return NoEncontrado()
         [(credito, acuerdos)] = hallados
-        motivo = impedimento(credito.dias_mora, _tiene_pendiente(acuerdos))
+        motivo = impedimento(credito.dias_mora, [a.estado for a in acuerdos])
         if motivo is None and cuotas is not None and cuotas not in OPCIONES_DE_CUOTAS:
             motivo = "cuotas"
         return credito if motivo is None else _no_aplica(motivo)
@@ -229,10 +229,6 @@ def crear_herramientas(
     return [consultar_mora, simular_acuerdo, proponer_acuerdo]
 
 
-def _tiene_pendiente(acuerdos: list[Acuerdo]) -> bool:
-    return any(a.estado == "pendiente" for a in acuerdos)
-
-
 def _no_aplica(motivo: Impedimento) -> NoAplica:
     return NoAplica(
         motivo=motivo, mensaje=EXPLICACION[motivo], pasa_a_asesor=motivo == "mora_mayor"
@@ -240,7 +236,7 @@ def _no_aplica(motivo: Impedimento) -> NoAplica:
 
 
 def _mora(credito: SituacionCredito, acuerdos: list[Acuerdo]) -> MoraConsultada:
-    motivo = impedimento(credito.dias_mora, _tiene_pendiente(acuerdos))
+    motivo = impedimento(credito.dias_mora, [a.estado for a in acuerdos])
     return MoraConsultada(
         credito_id=credito.credito_id,
         producto=credito.producto,

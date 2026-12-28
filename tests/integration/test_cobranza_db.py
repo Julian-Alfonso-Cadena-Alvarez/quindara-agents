@@ -133,6 +133,15 @@ def test_los_del_historial_se_ven_pero_no_se_deciden(
             cobranza.decidir(sesion, fila[0], "aprobado", "Asesora de prueba")
 
 
+def test_con_uno_aprobado_no_se_crea_otro(cobranza: RepositorioCobranzaPostgres) -> None:
+    numero = cobranza.proponer(ANDRES, CREDITO_45, 6, VALOR)
+    assert numero is not None
+    assert cobranza.decidir(ANDRES, numero, "aprobado", "Asesora de prueba") is not None
+    assert cobranza.proponer(ANDRES, CREDITO_45, 3, VALOR) is None
+    # El de otra conversación no estorba.
+    assert cobranza.proponer(OTRO_ANDRES, CREDITO_45, 3, VALOR) is not None
+
+
 def test_propuestas_simultaneas_dejan_una(cobranza: RepositorioCobranzaPostgres) -> None:
     with ThreadPoolExecutor(8) as hilos:
         numeros = list(

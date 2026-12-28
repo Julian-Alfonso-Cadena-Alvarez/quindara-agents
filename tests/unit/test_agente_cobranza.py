@@ -55,6 +55,7 @@ def test_los_topes_son_los_del_documento() -> None:
     }
     quien = secciones["quien-puede-pedir-un-acuerdo-de-pago"]
     assert f"de 1 a {DIAS_MORA_MAXIMO} días de mora" in quien
+    assert "no tienen otro acuerdo pendiente de aprobación ni uno aprobado" in quien
     assert f"Con más de {DIAS_MORA_MAXIMO} días" in secciones["mas-de-90-dias-de-mora"]
     condiciones = secciones["condiciones-del-acuerdo"]
     assert f"{CUOTAS_MINIMO} a {CUOTAS_MAXIMO} cuotas mensuales iguales" in condiciones
@@ -62,19 +63,20 @@ def test_los_topes_son_los_del_documento() -> None:
 
 
 @pytest.mark.parametrize(
-    ("dias", "pendiente", "esperado"),
+    ("dias", "acuerdos", "esperado"),
     [
-        (0, False, "sin_mora"),
-        (1, False, None),
-        (45, False, None),
-        (90, False, None),
-        (90, True, "acuerdo_pendiente"),
-        (91, False, "mora_mayor"),
-        (120, True, "mora_mayor"),
+        (0, [], "sin_mora"),
+        (1, [], None),
+        (45, ["rechazado"], None),
+        (90, [], None),
+        (90, ["rechazado", "pendiente"], "acuerdo_pendiente"),
+        (90, ["rechazado", "aprobado"], "acuerdo_aprobado"),
+        (91, [], "mora_mayor"),
+        (120, ["pendiente"], "mora_mayor"),
     ],
 )
-def test_quien_puede_pedirlo(dias: int, pendiente: bool, esperado: str | None) -> None:
-    assert impedimento(dias, pendiente) == esperado
+def test_quien_puede_pedirlo(dias: int, acuerdos: list[Any], esperado: str | None) -> None:
+    assert impedimento(dias, acuerdos) == esperado
 
 
 def test_valor_de_la_cuota() -> None:
@@ -166,6 +168,11 @@ def test_el_cliente_ve_la_decision(
     cobranza_falsa.guardados = [replace(cobranza_falsa.guardados[0], estado=estado)]
     [credito] = llamar("consultar_mora")["creditos"]
     assert credito["acuerdos"][0]["estado"] == f"{estado.capitalize()} por un asesor"
+    # Con uno aprobado no puede pedir otro; con uno rechazado, sí.
+    assert credito["puede_pedir_acuerdo"] is (estado == "rechazado")
+    otro = llamar("proponer_acuerdo", credito_id=CREDITO_45, cuotas=3)
+    assert otro.get("motivo") == ("acuerdo_aprobado" if estado == "aprobado" else None)
+    assert len(cobranza_falsa.guardados) == (1 if estado == "aprobado" else 2)
 
 
 @pytest.mark.parametrize("nombre", ["simular_acuerdo", "proponer_acuerdo"])

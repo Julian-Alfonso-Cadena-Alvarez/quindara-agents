@@ -59,7 +59,7 @@ class RepositorioFalso:
 
 
 class CobranzaFalsa:
-    """Acuerdos en memoria: uno pendiente por crédito en cada conversación."""
+    """Acuerdos en memoria: uno pendiente o aprobado por crédito en cada conversación."""
 
     def __init__(self, cuenta: RepositorioCuenta) -> None:
         self._cuenta = cuenta
@@ -80,8 +80,8 @@ class CobranzaFalsa:
     def proponer(
         self, sesion: Sesion, credito_id: int, cuotas: int, valor_cuota: Decimal
     ) -> int | None:
-        pendientes = {a.credito_id for a in self.acuerdos(sesion) if a.estado == "pendiente"}
-        if credito_id in pendientes or credito_id not in self._propios(sesion.persona_id):
+        ocupados = {a.credito_id for a in self.acuerdos(sesion) if a.estado != "rechazado"}
+        if credito_id in ocupados or credito_id not in self._propios(sesion.persona_id):
             return None
         numero = 21 + len(self.guardados)
         creado = datetime(2026, 12, 21, 10, tzinfo=ZONA)

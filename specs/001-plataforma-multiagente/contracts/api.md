@@ -62,4 +62,4 @@ tope de 2) llega como `herramienta`, con el resultado "No se hizo la consulta".
 
 `pendiente_aprobacion` llega justo después de la `herramienta` que lo dejó. `tipo` es `acuerdo` o
 `vacaciones`, e `id`, su número. Llega aunque después falle o se bloquee la respuesta: la
-solicitud ya existe. Un crédito tiene máximo un acuerdo pendiente.
+solicitud ya existe. Un crédito tiene máximo un acuerdo pendiente, y ninguno nuevo si ya hay uno aprobado.
