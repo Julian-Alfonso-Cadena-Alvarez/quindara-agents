@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from datetime import date
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -11,12 +12,14 @@ import pytest
 from generator.generacion import DatosSinteticos, generar
 from quindara.api import chat as modulo_chat
 from quindara.api import sesion as api_sesion
-from quindara.api.agentes import agente_estado_cuenta, agente_fijo
+from quindara.api.agentes import agente_estado_cuenta, agente_fijo, repositorio_cobranza
 from quindara.api.app import app
 from quindara.api.certificados import repositorio_cuenta
 from quindara.api.chat import fabrica_de_cliente
+from quindara.config import ZONA
 from quindara.db.migrate import obtener_database_url
 from quindara.llm import ClienteChat, ModeloFalso
+from quindara.tools.cobranza import Acuerdo
 from quindara.tools.cuenta import Credito, Cuota, Pago, RepositorioCuenta, Titular
 
 
@@ -53,6 +56,33 @@ class RepositorioFalso:
         return tuple(Pago(p.credito_id, p.fecha, p.valor, p.canal) for p in filas)
 
 
+class CobranzaFalsa:
+    """Acuerdos en memoria, con la regla de uno pendiente por crédito."""
+
+    def __init__(self, cuenta: RepositorioCuenta) -> None:
+        self._cuenta = cuenta
+        self.guardados: list[Acuerdo] = []
+
+    def _propios(self, cliente_id: int) -> set[int]:
+        return {c.id for c in self._cuenta.creditos(cliente_id)}
+
+    def acuerdos(self, cliente_id: int) -> tuple[Acuerdo, ...]:
+        propios = self._propios(cliente_id)
+        return tuple(a for a in reversed(self.guardados) if a.credito_id in propios)
+
+    def proponer(
+        self, cliente_id: int, credito_id: int, cuotas: int, valor_cuota: Decimal
+    ) -> int | None:
+        pendientes = {a.credito_id for a in self.guardados if a.estado == "pendiente"}
+        if credito_id in pendientes or credito_id not in self._propios(cliente_id):
+            return None
+        numero = 21 + len(self.guardados)
+        creado = datetime(2026, 12, 21, 10, tzinfo=ZONA)
+        nuevo = Acuerdo(numero, credito_id, cuotas, valor_cuota, "pendiente", creado)
+        self.guardados.append(nuevo)
+        return numero
+
+
 @pytest.fixture(scope="session")
 def datos_cuenta() -> DatosSinteticos:
     return generar(date(2026, 12, 21))
@@ -64,8 +94,13 @@ def repositorio(datos_cuenta: DatosSinteticos) -> RepositorioCuenta:
 
 
 @pytest.fixture
+def cobranza_falsa(repositorio: RepositorioCuenta) -> CobranzaFalsa:
+    return CobranzaFalsa(repositorio)
+
+
+@pytest.fixture
 def modelos(
-    monkeypatch: pytest.MonkeyPatch, repositorio: RepositorioCuenta
+    monkeypatch: pytest.MonkeyPatch, repositorio: RepositorioCuenta, cobranza_falsa: CobranzaFalsa
 ) -> Iterator[Callable[..., None]]:
     """App real sin base. `modelos(t1, t2, …)` fija el modelo de cada turno que llegue a usarlo.
 
@@ -77,6 +112,7 @@ def modelos(
     monkeypatch.setattr(modulo_chat, "guardar_turno", lambda *_: None)
     app.dependency_overrides[obtener_database_url] = lambda: "sin-base"
     app.dependency_overrides[repositorio_cuenta] = lambda: repositorio
+    app.dependency_overrides[repositorio_cobranza] = lambda: cobranza_falsa
     app.dependency_overrides[agente_fijo] = agente_estado_cuenta
 
     def fijar(*turnos: Any) -> None:

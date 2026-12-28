@@ -10,6 +10,7 @@ from typing import Literal
 from quindara.acceso import Motivo
 from quindara.agents.comun import Fuente
 from quindara.interagent import PasoConsulta
+from quindara.tools.resumen import PendienteDeAprobacion
 
 
 def _evento(nombre: str, datos: Mapping[str, object]) -> bytes:
@@ -46,6 +47,10 @@ def herramienta(
 
 def consulta_agente(consulta: PasoConsulta) -> bytes:
     return _evento("consulta_agente", asdict(consulta))
+
+
+def pendiente_aprobacion(pendiente: PendienteDeAprobacion) -> bytes:
+    return _evento("pendiente_aprobacion", pendiente.model_dump())
 
 
 def respuesta(

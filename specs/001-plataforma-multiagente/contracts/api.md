@@ -31,7 +31,7 @@ Con `modo_en_vivo` en `on`, cada mensaje aceptado de `/chat` trae las cabeceras 
 | respuesta | texto, fuentes (opcional), bloqueo (opcional: entrada, salida) |
 | sin_cupo | motivo (apagado, codigo_invalido, codigo_vencido, muchos_intentos, proveedor, tope_codigo, tope_conversacion, tope_diario) |
 
-Orden de un turno: `enrutamiento`, `agente_activo`, las herramientas y `respuesta`. `sin_cupo` puede
+Orden de un turno: `enrutamiento`, `agente_activo`, las herramientas y consultas, y `respuesta`. `sin_cupo` puede
 llegar en cualquier punto y termina el turno.
 
 - `enrutamiento` trae en `opciones` los códigos de los agentes que el orquestador podía elegir en ese
@@ -56,3 +56,6 @@ con su nombre en `agente`. `salto` es el número de la consulta en ese turno: un
 el 2 y llega antes que la que la contiene. `pregunta` y `respuesta_resumida` van en una línea, sin datos
 personales y con máximo 300 y 200 caracteres. Una consulta que no se hizo (sin permiso, de vuelta o pasado el
 tope de 2) llega como `herramienta`, con el resultado "No se hizo la consulta".
+
+`pendiente_aprobacion` llega justo después de la `herramienta` que lo dejó. `tipo` es `acuerdo` e `id`, el número
+del acuerdo. Un crédito tiene máximo uno pendiente.

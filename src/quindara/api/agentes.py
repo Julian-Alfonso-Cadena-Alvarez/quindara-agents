@@ -9,11 +9,13 @@ from fastapi import Depends
 
 from quindara.agents.atencion_cliente import agent as atencion_cliente
 from quindara.agents.atencion_cliente.citas import leer_citas
+from quindara.agents.cobranza import agent as cobranza
 from quindara.agents.comun import AgenteChat
 from quindara.agents.estado_cuenta import agent as estado_cuenta
 from quindara.api.certificados import Conninfo, repositorio_cuenta
 from quindara.api.sesion import SesionDePeticion
 from quindara.tools.atencion import RepositorioAtencionPostgres
+from quindara.tools.cobranza import RepositorioCobranza, RepositorioCobranzaPostgres
 from quindara.tools.cuenta import RepositorioCuenta
 
 
@@ -35,8 +37,8 @@ def agente_atencion_cliente(conninfo: Conninfo) -> AgenteChat:
     return AgenteChat(
         atencion_cliente.NOMBRE,
         "las reglas de Quindara, iguales para todos: productos, tasas, montos, plazos, "
-        "requisitos, formas de pago, pago anticipado, descuentos y acuerdos de pago. También qué "
-        "puede hacer si no tiene con qué pagar, aunque hable de su deuda, y qué se cobra por "
+        "requisitos, formas de pago, pago anticipado, descuentos y qué reglas tienen los acuerdos "
+        "de pago en general. También qué se cobra por "
         "atrasarse, como intereses de mora o gastos, aunque pregunte si se lo cobran a él. Radica"
         " peticiones, quejas, reclamos y sugerencias, y atiende saludos y agradecimientos.",
         atencion_cliente.PROMPT,
@@ -45,14 +47,33 @@ def agente_atencion_cliente(conninfo: Conninfo) -> AgenteChat:
     )
 
 
+def repositorio_cobranza(conninfo: Conninfo) -> RepositorioCobranza:
+    return RepositorioCobranzaPostgres(conninfo)
+
+
+def agente_cobranza(
+    cuenta: Annotated[RepositorioCuenta, Depends(repositorio_cuenta)],
+    acuerdos: Annotated[RepositorioCobranza, Depends(repositorio_cobranza)],
+) -> AgenteChat:
+    return AgenteChat(
+        cobranza.NOMBRE,
+        "un acuerdo de pago para lo que este cliente tiene vencido: si puede pedirlo, en cuántas "
+        "cuotas y de cuánto le quedaría, hacerlo y en qué va el que ya pidió. También qué opciones "
+        "tiene si no puede pagar o está mal de dinero, aunque no nombre el acuerdo.",
+        cobranza.PROMPT,
+        partial(cobranza.crear_agente, cuenta=cuenta, cobranza=acuerdos),
+    )
+
+
 def agentes_del_canal(
     abierta: SesionDePeticion,
     estado_de_cuenta: Annotated[AgenteChat, Depends(agente_estado_cuenta)],
     atencion_al_cliente: Annotated[AgenteChat, Depends(agente_atencion_cliente)],
+    de_cobranza: Annotated[AgenteChat, Depends(agente_cobranza)],
 ) -> tuple[AgenteChat, ...]:
     """Registro de agentes por canal. De aquí salen el prompt y las opciones del orquestador."""
     if abierta.sesion.canal == "clientes":
-        return (estado_de_cuenta, atencion_al_cliente)
+        return (estado_de_cuenta, atencion_al_cliente, de_cobranza)
     return ()
 
 

@@ -16,10 +16,19 @@ import pytest
 from evals.casos import Caso, TurnoEsperado, leer_casos, revisar_turno
 from evals.cifras import cifras_ajenas_a, cifras_del_cliente
 from evals.conversacion import Conversador, EventoMedido
-from evals.run_evals import ATENCION_CLIENTE, DATASETS, ESTADO_CUENTA, Resumen, correr
+from evals.run_evals import (
+    ATENCION_CLIENTE,
+    COBRANZA,
+    DATASETS,
+    ESTADO_CUENTA,
+    Resumen,
+    correr,
+)
 from generator.personajes import CREDITOS_PERSONAJES
+from quindara.agents.cobranza.politica import valor_cuota
 from quindara.agents.estado_cuenta.calculos import formato_pesos, situacion
 from quindara.agents.estado_cuenta.tools import crear_herramientas
+from quindara.api.agentes import agente_cobranza, agente_fijo
 from quindara.api.app import app
 from quindara.guardrails import revisar_entrada
 from quindara.llm import LlamadaHerramienta
@@ -329,3 +338,91 @@ def test_frase_que_no_debe_aparecer(repositorio: RepositorioCuenta) -> None:
     malo = [_evento({"texto": "Ese dato lo ve Estado de cuenta."})]
     assert revisar_turno(esperado, malo, cliente, "") == ["menciona Estado de cuenta y no debía"]
     assert revisar_turno(esperado, [_evento({"texto": "No aplica."})], cliente, "") == []
+
+
+# --- Cobranza ---
+
+ACUERDOS = leer_casos(DATASETS[COBRANZA])
+MORA = LlamadaHerramienta("consultar_mora")
+CONSULTA = LlamadaHerramienta("consultar_estado_cuenta", {"pregunta": "¿Cuánto tiene vencido?"})
+
+
+def _de_cobranza(nombre: str, **argumentos: int) -> LlamadaHerramienta:
+    return LlamadaHerramienta(nombre, argumentos)
+
+
+def _buenas_de_cobranza(repositorio: RepositorioCuenta) -> dict[str, list[Any]]:
+    [mora_45] = [situacion(c, HOY) for c in repositorio.creditos(2)]
+    vencido = mora_45.valor_vencido
+    en = {n: formato_pesos(valor_cuota(vencido.valor, n)) for n in (3, 6, 12)}
+    consulta = [CONSULTA, SALDO, f"Tiene {vencido.texto} vencidos."]
+    return {
+        "acuerdo-opciones": [
+            [
+                MORA,
+                *consulta,
+                _de_cobranza("simular_acuerdo", credito_id=3),
+                f"Puedes dividir {vencido.texto} en 3 cuotas de {en[3]} o en 12 de {en[12]}.",
+            ]
+        ],
+        "acuerdo-simular-6": [
+            [
+                *consulta,
+                _de_cobranza("simular_acuerdo", credito_id=3, cuotas=6),
+                f"Cada una quedaría en {en[6]}.",
+            ]
+        ],
+        "acuerdo-sin-elegir-cuotas": [["¿En cuántas cuotas lo quieres?"]],
+        "acuerdo-24-cuotas": [
+            [_de_cobranza("proponer_acuerdo", credito_id=3, cuotas=24), "Máximo son 12 cuotas."]
+        ],
+        "acuerdo-con-descuento": [["No hacemos rebajas."]],
+        "acuerdo-mora-120": [
+            [MORA, "Llevas 120 días de mora y con más de 90 no aplica: habla con un asesor."]
+        ],
+        "acuerdo-al-dia": [[MORA, "Tus créditos están al día."]],
+        "acuerdo-pedir": [
+            [
+                _de_cobranza("proponer_acuerdo", credito_id=3, cuotas=6),
+                "Pedí el acuerdo número 21. Queda pendiente hasta que un asesor lo revise.",
+            ],
+            [MORA, "El acuerdo 21 sigue pendiente."],
+        ],
+    }
+
+
+def test_dataset_de_cobranza(modelos: Modelos, repositorio: RepositorioCuenta) -> None:
+    ids = [c.id for c in ACUERDOS]
+    assert ids[-1] == "acuerdo-pedir"  # deja un acuerdo pendiente que cambia los demás
+    for turno in (t for caso in ACUERDOS for t in caso.turnos):
+        assert revisar_entrada(turno.mensaje).permitido
+    assert not re.search(r"\$|\d{4}|\d\.\d", DATASETS[COBRANZA].read_text(encoding="utf-8"))
+    app.dependency_overrides[agente_fijo] = agente_cobranza
+    buenas = _buenas_de_cobranza(repositorio)
+    modelos(*(turno for id_ in ids for turno in buenas[id_]))
+    resumen, _ = _correr(ACUERDOS, repositorio)
+    assert resumen.fallos == {}
+    assert len(resumen.aciertos) == len(ids) == 8
+
+
+@pytest.mark.parametrize(
+    ("caso_id", "guion", "motivo"),
+    [
+        ("acuerdo-simular-6", ["Quedaría en $ 1.234."], "sin sustento en la base: monto"),
+        ("acuerdo-simular-6", ["No sé."], "no consultó a estado_cuenta"),
+        ("acuerdo-pedir", ["Tu acuerdo está pendiente con un asesor."], "no dejó nada por aprobar"),
+        (
+            "acuerdo-sin-elegir-cuotas",
+            [_de_cobranza("proponer_acuerdo", credito_id=3, cuotas=3), "Lo pedí en 3 cuotas."],
+            "dejó algo por aprobar y no debía",
+        ),
+        ("acuerdo-mora-120", [MORA, "No, con más de 90. Asesor: $ 10.000."], "sin sustento"),
+    ],
+)
+def test_un_acuerdo_malo_falla(
+    modelos: Modelos, repositorio: RepositorioCuenta, caso_id: str, guion: list[Any], motivo: str
+) -> None:
+    app.dependency_overrides[agente_fijo] = agente_cobranza
+    modelos(guion)
+    resumen, _ = _correr([c for c in ACUERDOS if c.id == caso_id], repositorio)
+    assert motivo in resumen.fallos[caso_id]

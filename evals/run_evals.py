@@ -2,7 +2,8 @@
 
 Uso: `uv run python evals/run_evals.py [id ...] [--agente NOMBRE] [--pausa SEGUNDOS]`
 
-Usa la app real y la base local (`make up seed index`); los casos de PQRS crean filas en ella. Sale
+Usa la app real y la base local (`make up seed index`). Los casos crean PQRS y un acuerdo pendiente:
+hay que repetir `make seed` antes de volver a correr los de Cobranza. Sale
 con 0 si todos los casos pasan y el orquestador llega a su meta, 1 si no y 2 si no se pudo correr o
 se acabó el cupo. No guarda reporte: eso llega con T039.
 """
@@ -39,7 +40,7 @@ from evals.entorno import (  # noqa: E402
     preparar_consola,
 )
 from evals.politicas import atiende, atiende_atencion_cliente  # noqa: E402
-from quindara.api.agentes import agente_estado_cuenta  # noqa: E402
+from quindara.api.agentes import agente_cobranza, agente_estado_cuenta  # noqa: E402
 from quindara.api.app import app  # noqa: E402
 from quindara.config import (  # noqa: E402
     ErrorConfiguracion,
@@ -50,10 +51,10 @@ from quindara.db.migrate import obtener_database_url  # noqa: E402
 from quindara.llm import crear_cliente  # noqa: E402
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres  # noqa: E402
 
-ESTADO_CUENTA, ATENCION_CLIENTE = "estado_cuenta", "atencion_cliente"
+ESTADO_CUENTA, ATENCION_CLIENTE, COBRANZA = "estado_cuenta", "atencion_cliente", "cobranza"
 DATASETS = {
     agente: RAIZ / "evals" / "datasets" / f"{agente}.jsonl"
-    for agente in (ESTADO_CUENTA, ATENCION_CLIENTE)
+    for agente in (ESTADO_CUENTA, ATENCION_CLIENTE, COBRANZA)
 }
 # Una sola llamada corta por pregunta. Las de ajuste sirven para afinar el prompt: no cuentan ni
 # corren si no se piden por su nombre.
@@ -119,8 +120,8 @@ def _correr_agente(
 ) -> Resumen:
     """Corre los casos con ese agente fijo, sin orquestador: así se mide solo al agente."""
     repositorio = RepositorioCuentaPostgres(conninfo)
-    if agente == ESTADO_CUENTA:
-        with atiende(app, agente_estado_cuenta):
+    if agente in (ESTADO_CUENTA, COBRANZA):
+        with atiende(app, agente_estado_cuenta if agente == ESTADO_CUENTA else agente_cobranza):
             return asyncio.run(correr(casos, conversador, repositorio, hoy))
     with atiende_atencion_cliente(app) as consultado:
         return asyncio.run(

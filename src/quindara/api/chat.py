@@ -35,7 +35,7 @@ from quindara.orchestrator.enrutador import NOMBRE as ORQUESTADOR
 from quindara.orchestrator.enrutador import elegir
 from quindara.privacidad import enmascarar_estructura
 from quindara.sesion import Turno, guardar_turno
-from quindara.tools.resumen import resumen_de_resultado
+from quindara.tools.resumen import pendiente_de_resultado, resumen_de_resultado
 
 SIN_AGENTE = "Por ahora no hay un agente disponible en este canal."
 NINGUN_AGENTE = (
@@ -245,6 +245,8 @@ async def _correr_agente(
                     llamada = llamadas.pop(contenido.call_id)
                     if not fue_consultado(contenido):
                         yield _evento_herramienta(definicion.nombre, llamada, contenido)
+                    if pendiente := pendiente_de_resultado(contenido):
+                        yield eventos.pendiente_aprobacion(pendiente)
                     textos.clear()
                     fin = None  # el de la llamada anterior no dice nada de lo que sigue
                 elif contenido.type == "text":

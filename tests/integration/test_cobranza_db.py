@@ -1,0 +1,154 @@
+"""Cobranza contra un Postgres real: acuerdos de punta a punta.
+
+Crea una base temporal en el servidor de DATABASE_URL, la puebla y la borra al final. Si no hay
+Postgres alcanzable, las pruebas se saltan (en CI fallan).
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
+
+from generator.base import poblar
+from generator.generacion import generar
+from quindara.api.agentes import agente_cobranza, agente_fijo
+from quindara.api.app import app
+from quindara.api.chat import fabrica_de_cliente
+from quindara.db.conexion import conectar
+from quindara.db.migrate import obtener_database_url
+from quindara.llm import LlamadaHerramienta, ModeloFalso
+from quindara.tools.cobranza import RepositorioCobranzaPostgres
+
+FECHA = date(2026, 6, 15)
+AL_DIA, MORA_45, MORA_120 = 1, 2, 3  # clientes
+CREDITO_45 = 3
+VALOR = Decimal("250000.00")
+
+
+@pytest.fixture(scope="module")
+def base() -> Iterator[str]:
+    try:
+        url = obtener_database_url()
+        admin = psycopg.connect(make_conninfo(url, connect_timeout=3), autocommit=True)
+    except (RuntimeError, psycopg.OperationalError) as error:
+        pytest.skip(f"Postgres no disponible: {error}")
+    nombre = f"quindara_prueba_{uuid.uuid4().hex[:8]}"
+    with admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(nombre)))
+        try:
+            conninfo = make_conninfo(url, dbname=nombre)
+            poblar(conninfo, generar(FECHA))
+            yield conninfo
+        finally:
+            admin.execute(
+                sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(nombre))
+            )
+
+
+@pytest.fixture
+def cobranza(base: str) -> Iterator[RepositorioCobranzaPostgres]:
+    """Sin acuerdos de los personajes al empezar y al terminar."""
+
+    def limpiar() -> None:
+        with conectar(base) as conn:
+            conn.execute("DELETE FROM acuerdos WHERE credito_id <= 4")
+
+    limpiar()
+    yield RepositorioCobranzaPostgres(base)
+    limpiar()
+
+
+# --- Acuerdos ---
+
+
+def test_proponer_y_listar(cobranza: RepositorioCobranzaPostgres) -> None:
+    numero = cobranza.proponer(MORA_45, CREDITO_45, 6, VALOR)
+    [acuerdo] = cobranza.acuerdos(MORA_45)
+    assert (acuerdo.id, acuerdo.credito_id, acuerdo.cuotas) == (numero, CREDITO_45, 6)
+    assert (acuerdo.valor_cuota, acuerdo.estado) == (VALOR, "pendiente")
+    assert acuerdo.creado_en.tzinfo is not None
+    assert cobranza.acuerdos(AL_DIA) == cobranza.acuerdos(MORA_120) == ()
+
+
+def test_no_se_propone_sobre_un_credito_ajeno(cobranza: RepositorioCobranzaPostgres) -> None:
+    assert cobranza.proponer(AL_DIA, CREDITO_45, 6, VALOR) is None
+    assert cobranza.proponer(AL_DIA, 999_999, 6, VALOR) is None
+    assert cobranza.acuerdos(MORA_45) == ()
+
+
+def test_propuestas_simultaneas_dejan_una(cobranza: RepositorioCobranzaPostgres) -> None:
+    with ThreadPoolExecutor(8) as hilos:
+        numeros = list(
+            hilos.map(lambda n: cobranza.proponer(MORA_45, CREDITO_45, n, VALOR), range(3, 11))
+        )
+    assert sum(n is not None for n in numeros) == 1
+    assert len(cobranza.acuerdos(MORA_45)) == 1
+
+
+# --- `/chat` ---
+
+
+@pytest.fixture
+def chat(base: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+    monkeypatch.setenv("FECHA_REFERENCIA", FECHA.isoformat())
+    app.dependency_overrides[obtener_database_url] = lambda: base
+    app.dependency_overrides[agente_fijo] = agente_cobranza
+    with TestClient(app) as api:
+
+        def preguntar(persona_id: int, *guion: Any) -> list[tuple[str, dict[str, Any]]]:
+            app.dependency_overrides[fabrica_de_cliente] = lambda: lambda: ModeloFalso(guion)
+            datos = {"canal": "clientes", "persona_id": persona_id, "mensaje": "hola"}
+            flujo = api.post("/chat", json=datos | {"session_id": str(uuid.uuid4())}).text
+            bloques = [b.split("\ndata: ") for b in flujo.strip().split("\n\n")]
+            return [(e.removeprefix("event: "), json.loads(d)) for e, d in bloques]
+
+        yield preguntar
+    app.dependency_overrides.clear()
+
+
+# El valor vencido, sin pasar por el código de Python.
+_VENCIDO = """
+SELECT sum(valor) FROM cuotas WHERE credito_id = %s AND estado = 'vencida'
+"""
+
+
+def test_acuerdo_por_el_chat(base: str, chat: Any, cobranza: RepositorioCobranzaPostgres) -> None:
+    consulta = LlamadaHerramienta("consultar_estado_cuenta", {"pregunta": "¿Cuánto tiene vencido?"})
+    propuesta = LlamadaHerramienta("proponer_acuerdo", {"credito_id": CREDITO_45, "cuotas": 6})
+    eventos = chat(
+        MORA_45,
+        consulta,
+        LlamadaHerramienta("proximo_pago"),
+        "Tiene dos cuotas vencidas.",
+        propuesta,
+        "Quedó pendiente.",
+    )
+    [acuerdo] = cobranza.acuerdos(MORA_45)
+    assert ("pendiente_aprobacion", {"tipo": "acuerdo", "id": acuerdo.id}) in eventos
+    assert [d["a"] for e, d in eventos if e == "consulta_agente"] == ["estado_cuenta"]
+    with conectar(base) as conn:
+        fila = conn.execute(_VENCIDO, (CREDITO_45,)).fetchone()
+    assert fila is not None
+    assert 0 <= acuerdo.valor_cuota * 6 - fila[0] < 6
+    # Otra conversación ve el mismo pendiente y no crea uno más.
+    otra = chat(MORA_45, propuesta, "Ya tienes uno.")
+    assert otra[1][1]["resultado_resumido"] == "No aplica el acuerdo de pago"
+    assert len(cobranza.acuerdos(MORA_45)) == 1
+
+
+def test_con_120_dias_no_se_crea(chat: Any, cobranza: RepositorioCobranzaPostgres) -> None:
+    propuesta = LlamadaHerramienta("proponer_acuerdo", {"credito_id": 4, "cuotas": 6})
+    eventos = chat(MORA_120, propuesta, "Un asesor debe revisar tu caso.")
+    assert "pendiente_aprobacion" not in [e for e, _ in eventos]
+    assert cobranza.acuerdos(MORA_120) == ()

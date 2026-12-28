@@ -19,12 +19,18 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from evals.casos import CANAL, Identificador, Texto
 from quindara.agents.comun import AgenteChat
-from quindara.api.agentes import agente_atencion_cliente, agente_estado_cuenta, agentes_del_canal
+from quindara.api.agentes import (
+    agente_atencion_cliente,
+    agente_cobranza,
+    agente_estado_cuenta,
+    agentes_del_canal,
+)
 from quindara.api.chat import es_falta_de_cupo
 from quindara.api.sesion import SesionAbierta
 from quindara.llm import ClienteChat
 from quindara.orchestrator.enrutador import NINGUNO, elegir
 from quindara.sesion import Sesion, Turno
+from quindara.tools.cobranza import RepositorioCobranzaPostgres
 from quindara.tools.cuenta import RepositorioCuentaPostgres
 
 META = 0.95
@@ -67,10 +73,12 @@ def leer_preguntas(ruta: Path) -> list[Pregunta]:
 
 def agentes_de_clientes(conninfo: str) -> tuple[AgenteChat, ...]:
     """Los del registro. No consultan la base: aquí solo se usan su nombre y su descripción."""
+    cuenta = RepositorioCuentaPostgres(conninfo)
     return agentes_del_canal(
         SesionAbierta(Sesion(CANAL, 1, str(uuid4())), ()),
-        agente_estado_cuenta(RepositorioCuentaPostgres(conninfo)),
+        agente_estado_cuenta(cuenta),
         agente_atencion_cliente(conninfo),
+        agente_cobranza(cuenta, RepositorioCobranzaPostgres(conninfo)),
     )
 
 
