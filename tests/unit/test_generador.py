@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -17,9 +18,11 @@ from generator.generacion import (
     TOTAL_PQRS,
     Cuota,
     DatosSinteticos,
+    Nomina,
     dias_mora,
     estado_credito,
     generar,
+    sumar_meses,
 )
 from generator.personajes import (
     DIAS_MORA_MAXIMO_ACUERDO,
@@ -109,6 +112,30 @@ def test_colaboradora_con_12_dias(datos: DatosSinteticos) -> None:
         COLABORADORA_VACACIONES.persona_id,
         COLABORADORA_VACACIONES.nombre,
     )
+
+
+def test_vacaciones_coherentes_con_la_antiguedad(datos: DatosSinteticos) -> None:
+    """Nadie tiene más días que los causados: 15 hábiles por cada año trabajado."""
+    ingresos = {e.id: e.fecha_ingreso for e in datos.empleados}
+    assert [v.empleado_id for v in datos.vacaciones] == list(ingresos)
+    for vacacion in datos.vacaciones:
+        antiguedad = (datos.fecha_referencia - ingresos[vacacion.empleado_id]).days
+        assert 0 <= vacacion.dias_disponibles * 365 <= 15 * antiguedad
+        assert vacacion.dias_disponibles % Decimal("0.5") == 0
+
+
+def test_nomina_de_los_ultimos_doce_meses_completos(datos: DatosSinteticos) -> None:
+    fin = datos.fecha_referencia.replace(day=1)
+    meses = [sumar_meses(fin, -n) for n in range(12, 0, -1)]
+    por_empleado: dict[int, list[Nomina]] = {}
+    for fila in datos.nomina:
+        por_empleado.setdefault(fila.empleado_id, []).append(fila)
+    ingresos = {e.id: e.fecha_ingreso for e in datos.empleados}
+    assert por_empleado.keys() == ingresos.keys()
+    for empleado_id, filas in por_empleado.items():
+        assert [f.mes for f in filas] == meses
+        assert ingresos[empleado_id] <= meses[0]
+        assert all(0 < f.deducciones < f.devengado for f in filas)
 
 
 def test_estado_del_credito_coherente_con_sus_cuotas(datos: DatosSinteticos) -> None:

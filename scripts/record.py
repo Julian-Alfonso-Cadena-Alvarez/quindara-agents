@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import psycopg
-from pydantic import AwareDatetime, BaseModel, TypeAdapter
+from pydantic import AwareDatetime, BaseModel, Field, TypeAdapter
 
 RAIZ = Path(__file__).resolve().parents[1]
 if __package__ in (None, ""):
@@ -35,6 +35,7 @@ from evals.casos import (  # noqa: E402
     Caso,
     Identificador,
     Texto,
+    TurnoEsperado,
     TurnoFallido,
     atendio,
     correr_caso,
@@ -49,6 +50,7 @@ from evals.entorno import (  # noqa: E402
 )
 from evals.politicas import escucha_politicas  # noqa: E402
 from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE  # noqa: E402
+from quindara.agents.cobranza.agent import NOMBRE as COBRANZA  # noqa: E402
 from quindara.api.app import app  # noqa: E402
 from quindara.config import (  # noqa: E402
     ZONA,
@@ -88,9 +90,17 @@ class EventoGrabado(BaseModel):
     datos: dict[str, Any]
 
 
+class DecisionGrabada(BaseModel):
+    """La del asesor sobre el acuerdo que se pidió en ese turno; ocurre después de la respuesta."""
+
+    acuerdo_id: int
+    estado: Literal["aprobado", "rechazado"]
+
+
 class TurnoGrabado(BaseModel):
     mensaje_usuario: str
     eventos: list[EventoGrabado]
+    decision: DecisionGrabada | None = Field(default=None, exclude_if=lambda d: d is None)
 
 
 class EntradaIndice(BaseModel):
@@ -136,6 +146,17 @@ def turnos_sin_motivo(turnos: Sequence[Sequence[EventoMedido]]) -> list[int]:
     ]
 
 
+def _decision(turno: TurnoEsperado, eventos: Sequence[EventoMedido]) -> DecisionGrabada | None:
+    """`correr_caso` ya la tomó por la API; si no se pudo, no hay grabación."""
+    if turno.decision is None:
+        return None
+    pedido = next(e.datos["id"] for e in reversed(eventos) if e.evento == "pendiente_aprobacion")
+    estado: Literal["aprobado", "rechazado"] = (
+        "aprobado" if turno.decision == "aprobar" else "rechazado"
+    )
+    return DecisionGrabada(acuerdo_id=pedido, estado=estado)
+
+
 async def grabar(
     guion: Guion,
     conversador: Conversador,
@@ -176,6 +197,7 @@ async def grabar(
                 eventos=[
                     EventoGrabado(t_ms=e.t_ms, evento=e.evento, datos=e.datos) for e in eventos
                 ],
+                decision=_decision(esperado, eventos),
             )
             for esperado, eventos in zip(guion.turnos, turnos, strict=True)
         ],
@@ -199,13 +221,16 @@ def con_ficha(grabacion: Grabacion, repositorio: RepositorioCuenta) -> Grabacion
     fecha = grabacion.fecha_grabacion.astimezone(ZONA).date()
     cliente = cifras_del_cliente(repositorio, grabacion.persona_id, fecha)
     dicho = ""
+    acuerdos: list[int] = []
     for numero, turno in enumerate(grabacion.turnos, start=1):
         dicho += f"\n{turno.mensaje_usuario}"
         eventos = [EventoMedido(e.t_ms, e.evento, e.datos) for e in turno.eventos]
         if atendio(eventos, ATENCION_CLIENTE):  # sus cifras son de los lineamientos
             continue
         texto = str(turno.eventos[-1].datos.get("texto", ""))
-        if ajenas := cifras_sin_sustento(texto, cliente, dicho):
+        acuerdos += [e.datos["id"] for e in eventos if e.evento == "pendiente_aprobacion"]
+        cifras = cliente.con_acuerdos(acuerdos) if atendio(eventos, COBRANZA) else cliente
+        if ajenas := cifras_sin_sustento(texto, cifras, dicho):
             raise GrabacionRechazada(
                 f"La base no corresponde a esta grabación. Turno {numero}: {', '.join(ajenas)}"
             )

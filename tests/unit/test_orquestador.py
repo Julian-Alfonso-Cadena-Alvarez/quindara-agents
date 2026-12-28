@@ -19,7 +19,7 @@ from quindara.agents.atencion_cliente import agent as atencion
 from quindara.agents.estado_cuenta import agent as estado
 from quindara.api import chat as modulo_chat
 from quindara.api import sesion as api_sesion
-from quindara.api.agentes import agente_atencion_cliente, agente_fijo
+from quindara.api.agentes import agente_atencion_cliente, agente_fijo, agentes_del_canal
 from quindara.api.app import app
 from quindara.api.chat import FALLO, NINGUN_AGENTE, SIN_AGENTE
 from quindara.guardrails import MENSAJES, Regla, revisar_entrada, revisar_salida
@@ -30,7 +30,7 @@ from tests.unit.test_agente_atencion_cliente import RepositorioFalso, _vectoriza
 from tests.unit.test_chat import cuerpo, leer_sse
 
 AGENTES = agentes_de_clientes("sin-base")
-ESTADO, ATENCION = (a.nombre for a in AGENTES)
+ESTADO, ATENCION, COBRANZA = (a.nombre for a in AGENTES)
 MOTIVO = "Pregunta por el saldo de sus créditos."
 type Modelos = Callable[..., None]
 
@@ -41,7 +41,7 @@ def decision(agente: str, motivo: object = MOTIVO) -> str:
 
 def ruta(elegido: str | None, motivo: str = MOTIVO) -> tuple[str, dict[str, object]]:
     datos: dict[str, object] = {
-        "opciones": [ESTADO, ATENCION],
+        "opciones": [ESTADO, ATENCION, COBRANZA],
         "elegido": elegido,
         "motivo": motivo,
     }
@@ -123,7 +123,7 @@ def test_lo_que_recibe_el_modelo(conversacion: Conversacion) -> None:
     }
     opciones = modelo.peticiones[0].opciones
     esquema = opciones["response_format"]["json_schema"]["schema"]
-    assert esquema["properties"]["agente"]["enum"] == [ESTADO, ATENCION, NINGUNO]
+    assert esquema["properties"]["agente"]["enum"] == [ESTADO, ATENCION, COBRANZA, NINGUNO]
     assert "tools" not in opciones
 
 
@@ -164,7 +164,7 @@ def test_ningun_agente(conversacion: Conversacion) -> None:
 @pytest.mark.parametrize(
     "texto",
     [
-        decision("cobranza"),
+        decision("talento_humano"),
         decision("Estado_Cuenta"),
         decision(""),
         '{"motivo": "sin agente"}',
@@ -203,7 +203,8 @@ def test_el_filtro_bloquea_antes(conversacion: Conversacion) -> None:
     assert modelo.peticiones == []
 
 
-def test_canal_interno_sin_orquestador(conversacion: Conversacion) -> None:
+def test_canal_sin_agentes(conversacion: Conversacion) -> None:
+    app.dependency_overrides[agentes_del_canal] = lambda: ()
     modelo = ModeloFalso([])
     eventos = conversacion.enviar("¿Mis vacaciones?", modelo, canal="interno")
     assert eventos == [("respuesta", {"texto": SIN_AGENTE})]
@@ -240,7 +241,7 @@ def test_motivo_ausente_enmascarado_o_con_saltos(conversacion: Conversacion) -> 
     correo = decision(ESTADO, "Escribe desde ana@correo.co por su saldo.")
     eventos = conversacion.enviar("hola", ModeloFalso([correo, "Listo."]))
     assert eventos[0] == ruta(ESTADO, "Escribe desde [CORREO] por su saldo.")
-    for motivo in ("Es de Quindara:\n saldo.", "Lo ve Estado de cuenta.", "Quiere pagar por PSE."):
+    for motivo in ("Es de Quindara:\n saldo.", "Lo ve Estado de cuenta.", "Va a Cobranza por PSE."):
         eventos = conversacion.enviar("hola", ModeloFalso([decision(ESTADO, motivo), "Listo."]))
         assert eventos[0] == ruta(ESTADO, " ".join(motivo.split()))
 
@@ -252,14 +253,14 @@ def test_preguntas() -> None:
     preguntas = leer_preguntas(RUTAS[ORQUESTADOR])
     ajuste = leer_preguntas(RUTAS[AJUSTE])
     esperados = [p.esperado for p in preguntas]
-    assert [esperados.count(e) for e in (ESTADO, ATENCION, None)] == [23, 26, 14]
+    assert [esperados.count(e) for e in (ESTADO, ATENCION, COBRANZA, None)] == [23, 23, 9, 14]
     assert sum(bool(p.previos) for p in preguntas) >= 12
     assert sum(p.mezclada for p in preguntas) >= 6
-    assert len(ajuste) == 20
+    assert len(ajuste) == 23
     assert {p.mensaje for p in preguntas}.isdisjoint(p.mensaje for p in ajuste)
     prompt = crear_prompt(AGENTES).lower()
     for pregunta in [*preguntas, *ajuste]:
-        assert pregunta.esperado in (ESTADO, ATENCION, None)
+        assert pregunta.esperado in (ESTADO, ATENCION, COBRANZA, None)
         assert revisar_entrada(pregunta.mensaje).permitido  # llegaría al orquestador
         assert pregunta.mensaje.lower() not in prompt
 

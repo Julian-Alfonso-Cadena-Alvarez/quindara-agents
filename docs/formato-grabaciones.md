@@ -32,7 +32,8 @@ Los cuatro campos repiten los de cada grabación y el `id` no se repite.
   "turnos": [
     {
       "mensaje_usuario": string,
-      "eventos": [ { "t_ms": number, "evento": string, "datos": object } ]
+      "eventos": [ { "t_ms": number, "evento": string, "datos": object } ],
+      "decision": { "acuerdo_id": number, "estado": "aprobado" | "rechazado" }
     }
   ]
 }
@@ -45,6 +46,8 @@ Los cuatro campos repiten los de cada grabación y el `id` no se repite.
 - `turnos` y `eventos`: al menos un elemento cada uno.
 - `t_ms`: milisegundos desde el inicio del turno; no negativo y nunca menor que el del evento anterior.
   Se guarda el tiempo real: el reproductor recorta las esperas largas.
+- `decision`: opcional. Lo que decidió el asesor sobre el acuerdo que se pidió en ese turno. La grabadora la toma por
+  la API después de la respuesta, con la misma sesión, y la página la muestra al final del turno.
 - Los campos adicionales se ignoran.
 
 ## `contexto`

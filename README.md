@@ -32,10 +32,10 @@ chatear en vivo; si no hay cupo, la página lo avisa y sigue con las grabaciones
 | Atención al cliente | Productos, tasas, requisitos, pagos y acuerdos con RAG y citas; radica PQRS | ✅ Listo |
 | Orquestador | Elige agente, o ninguno, con salida estructurada y un motivo visible | ✅ Listo |
 | Página de demo | Conversaciones, diagrama del recorrido, ficha de cada persona y lineamientos | ✅ Listo |
-| Cobranza | Simula acuerdos de pago y los propone; un asesor los aprueba | 🔜 Planeado |
-| Consultas entre agentes | Un agente le pide datos al dueño, con permisos y máximo 2 saltos | 🔜 Planeado |
+| Cobranza | Simula acuerdos de pago y los pide; en el chat en vivo, quien conversa los aprueba como asesor | ✅ Listo |
+| Consultas entre agentes | Un agente le pide datos al dueño, con permisos y máximo 2 saltos | ✅ Listo |
 | Modo en vivo público | Código de acceso, topes de uso, interruptor y activación automática. API en Render y base en Neon | ✅ Listo |
-| Talento Humano | Vacaciones y nómina en un canal interno separado | 🔜 Planeado |
+| Talento Humano | Vacaciones, nómina y reglamento en un canal interno separado | 🔧 En la API local; falta quién aprueba y la página |
 | Observabilidad y MCP | Trazas con OpenTelemetry y las herramientas expuestas como servidor MCP | 🔜 Planeado |
 
 El detalle está en la [lista de tareas](specs/001-plataforma-multiagente/tasks.md).
@@ -52,17 +52,20 @@ flowchart TD
     O -->|ninguno aplica| R
     O --> EC[Estado de cuenta]
     O --> AC[Atención al cliente]
-    O -.-> CO[Cobranza]
-    CO -.->|consulta| EC
+    O --> CO[Cobranza]
+    CO -->|consulta| EC
     EC <--> DB[(Postgres: créditos, cuotas y pagos)]
     AC <--> V[(pgvector: lineamientos)]
     AC -->|radica| P[(Postgres: PQRS)]
     EC --> FS{Filtro de salida}
     AC --> FS
+    CO -->|pide un acuerdo| A[(Postgres: acuerdos)]
+    AS[Asesor: quien conversa] -->|aprueba o rechaza| A
+    CO --> FS
     FS --> R
 ```
 
-Las líneas punteadas son la parte planeada. Todo corre en un solo proceso de API y un solo Postgres.
+Todo corre en un solo proceso de API y un solo Postgres.
 
 ### Recorrido de una pregunta
 
@@ -83,8 +86,8 @@ Las líneas punteadas son la parte planeada. Todo corre en un solo proceso de AP
 |---|---|---|
 | [Estado de cuenta](src/quindara/agents/estado_cuenta/) | `consultar_creditos`, `consultar_pagos`, `proximo_pago`, `generar_certificado_pdf` | Tablas de créditos, cuotas y pagos |
 | [Atención al cliente](src/quindara/agents/atencion_cliente/) | `buscar_politicas`, `crear_pqrs` | [Lineamientos](data/docs/clientes/) en Markdown y tabla de PQRS |
-| Cobranza (planeado) | `consultar_mora`, `simular_acuerdo`, `proponer_acuerdo`, `registrar_gestion` | Acuerdos, gestiones y política de cobranza |
-| Talento Humano (planeado) | `saldo_vacaciones`, `solicitar_vacaciones`, `desprendible_nomina`, `buscar_politicas_rrhh` | Empleados, vacaciones, nómina y reglamento |
+| [Cobranza](src/quindara/agents/cobranza/) | `consultar_mora`, `simular_acuerdo`, `proponer_acuerdo`, `consultar_estado_cuenta` | Créditos, acuerdos y política de cobranza |
+| [Talento Humano](src/quindara/agents/talento_humano/) (solo en local) | `saldo_vacaciones`, `solicitar_vacaciones`, `desprendible_nomina`, `buscar_politicas_rrhh` | Empleados, vacaciones, nómina y [reglamento](data/docs/interno/) |
 
 ### RAG con citas comprobadas
 
@@ -96,6 +99,8 @@ devolvió **en ese turno**, así que una cita inventada no llega a la página. C
 
 - **Identidad desde la sesión.** Las herramientas reciben el cliente ya fijado; no aceptan un documento o un
   identificador escrito en el chat. Pedir datos de otra persona falla por diseño.
+- **Aprobación humana.** Cobranza solo pide el acuerdo. Lo decide una persona con un botón, desde la misma sesión que lo
+  pidió, y el agente no tiene ninguna herramienta para aprobarlo.
 - **Reglas en código.** Los filtros normalizan el texto antes de revisarlo: detectan letras cambiadas por números,
   caracteres parecidos y palabras separadas letra por letra.
 - **Registros sin datos personales.** Nombres, documentos, correos, teléfonos y secretos se enmascaran.
@@ -112,7 +117,8 @@ devolvió **en ese turno**, así que una cita inventada no llega a la página. C
 |---|---|---|---|
 | Estado de cuenta | 10 de 10 | Herramienta correcta, cifras iguales a la base y negativas | 26-dic-2026 |
 | Atención al cliente | 16 de 16 | Búsqueda, cita correcta, PQRS y admitir que no sabe | 26-dic-2026 |
-| Orquestador | 62 de 63 | Agente correcto o ninguno, con errores de escritura y temas mezclados. El fallo fue un error del proveedor | 26-dic-2026 |
+| Cobranza | 8 de 8 | Consulta a Estado de cuenta, cuotas correctas, pedir solo con el número de cuotas y negativas | 27-dic-2026 |
+| Orquestador | 67 de 69 | Agente correcto o ninguno, con errores de escritura y temas mezclados. Un fallo fue de elección y el otro, una llamada fallida al modelo | 27-dic-2026 |
 
 Son conjuntos pequeños y el modelo no responde siempre igual: sirven para detectar errores, no para garantizar que
 no los haya. Las evaluaciones se corren a mano con `make eval`.

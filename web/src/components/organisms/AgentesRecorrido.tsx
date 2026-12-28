@@ -46,7 +46,7 @@ export function AgentesRecorrido({ opciones, tramo, sigue, salida }: Props) {
 
   return (
     <div
-      className={estilos.agentes}
+      className={opciones.length > 2 ? `${estilos.agentes} ${estilos.juntos}` : estilos.agentes}
       style={{ '--columnas': opciones.length } as CSSProperties}
     >
       <span className={estilos.tallo}>

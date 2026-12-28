@@ -1,3 +1,4 @@
+import { DECISIONES, ESTADOS_ACUERDO, type Acuerdo } from './acuerdo.ts'
 import { FILTROS, MOTIVOS_SIN_CUPO, type EventoAgente, type Fuente } from './eventos.ts'
 import {
   CANALES,
@@ -207,7 +208,27 @@ function validarTurno(valor: unknown, ruta: string): TurnoGrabado {
       return { t_ms: t, ...validarEvento(evento.evento, evento.datos, rutaEvento) }
     },
   )
-  return { mensaje_usuario: texto(turno.mensaje_usuario, `${ruta}.mensaje_usuario`), eventos }
+  const mensaje_usuario = texto(turno.mensaje_usuario, `${ruta}.mensaje_usuario`)
+  if (turno.decision === undefined) return { mensaje_usuario, eventos }
+  return { mensaje_usuario, eventos, decision: validarDecision(turno.decision, eventos, ruta) }
+}
+
+/** Solo se puede decidir el acuerdo que se pidió en ese turno. */
+function validarDecision(
+  valor: unknown,
+  eventos: readonly EventoGrabado[],
+  ruta: string,
+): TurnoGrabado['decision'] {
+  const d = objeto(valor, `${ruta}.decision`)
+  const acuerdo_id = entero(d.acuerdo_id, `${ruta}.decision.acuerdo_id`)
+  const pedido = eventos.some(
+    (e) =>
+      e.evento === 'pendiente_aprobacion' &&
+      e.datos.tipo === 'acuerdo' &&
+      e.datos.id === acuerdo_id,
+  )
+  if (!pedido) fallar(`${ruta}.decision.acuerdo_id`, 'un acuerdo pedido en ese turno')
+  return { acuerdo_id, estado: unoDe(d.estado, DECISIONES, `${ruta}.decision.estado`) }
 }
 
 function validarCredito(valor: unknown, ruta: string): CreditoContexto {
@@ -271,6 +292,22 @@ function validarResumen(o: Objeto, prefijo: string): ResumenGrabacion {
     titulo: texto(o.titulo, `${prefijo}titulo`),
     personaje: texto(o.personaje, `${prefijo}personaje`),
     fecha_grabacion: fechaConZona(o.fecha_grabacion, `${prefijo}fecha_grabacion`),
+  }
+}
+
+export function validarAcuerdo(valor: unknown): Acuerdo {
+  const d = objeto(valor, 'acuerdo')
+  const dinero = (campo: string) => texto(objeto(d[campo], campo).texto, `${campo}.texto`)
+  return {
+    id: entero(d.id, 'id'),
+    creditoId: entero(d.credito_id, 'credito_id'),
+    producto: texto(d.producto, 'producto'),
+    valorVencido: dinero('valor_vencido'),
+    diasMora: cantidad(d.dias_mora, 'dias_mora'),
+    diasMoraMaximo: cantidad(d.dias_mora_maximo, 'dias_mora_maximo'),
+    cuotas: cantidad(d.cuotas_propuestas, 'cuotas_propuestas'),
+    valorCuota: dinero('valor_cuota'),
+    estado: unoDe(d.estado, ESTADOS_ACUERDO, 'estado'),
   }
 }
 

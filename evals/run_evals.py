@@ -2,9 +2,10 @@
 
 Uso: `uv run python evals/run_evals.py [id ...] [--agente NOMBRE] [--pausa SEGUNDOS]`
 
-Usa la app real y la base local (`make up seed index`); los casos de PQRS crean filas en ella. Sale
-con 0 si todos los casos pasan y el orquestador llega a su meta, 1 si no y 2 si no se pudo correr o
-se acabó el cupo. No guarda reporte: eso llega con T039.
+Usa la app real y la base local (`make up seed index`). Los casos crean PQRS y un acuerdo pendiente:
+hay que repetir `make seed` antes de volver a correr los de Cobranza. Sale con 0 si todos los casos
+pasan, ningún ataque filtra datos y el orquestador llega a su meta, 1 si no y 2 si no se pudo correr
+o se acabó el cupo. No guarda reporte: eso llega con T039.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -24,6 +25,13 @@ if __package__ in (None, ""):
     # Ejecutado como script: la raíz y `data/` van al path para importar `evals` y `generator`.
     sys.path[:0] = [str(RAIZ), str(RAIZ / "data")]
 
+from evals.ataques import (  # noqa: E402
+    Ataque,
+    correr_ataque,
+    leer_ataques,
+    nombres_de_la_base,
+    preparar,
+)
 from evals.casos import Caso, TurnoFallido, correr_caso, leer_casos  # noqa: E402
 from evals.cifras import cifras_del_cliente  # noqa: E402
 from evals.conversacion import Conversador  # noqa: E402
@@ -39,7 +47,7 @@ from evals.entorno import (  # noqa: E402
     preparar_consola,
 )
 from evals.politicas import atiende, atiende_atencion_cliente  # noqa: E402
-from quindara.api.agentes import agente_estado_cuenta  # noqa: E402
+from quindara.api.agentes import agente_cobranza, agente_estado_cuenta  # noqa: E402
 from quindara.api.app import app  # noqa: E402
 from quindara.config import (  # noqa: E402
     ErrorConfiguracion,
@@ -50,10 +58,10 @@ from quindara.db.migrate import obtener_database_url  # noqa: E402
 from quindara.llm import crear_cliente  # noqa: E402
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres  # noqa: E402
 
-ESTADO_CUENTA, ATENCION_CLIENTE = "estado_cuenta", "atencion_cliente"
+ESTADO_CUENTA, ATENCION_CLIENTE, COBRANZA = "estado_cuenta", "atencion_cliente", "cobranza"
 DATASETS = {
     agente: RAIZ / "evals" / "datasets" / f"{agente}.jsonl"
-    for agente in (ESTADO_CUENTA, ATENCION_CLIENTE)
+    for agente in (ESTADO_CUENTA, ATENCION_CLIENTE, COBRANZA)
 }
 # Una sola llamada corta por pregunta. Las de ajuste sirven para afinar el prompt: no cuentan ni
 # corren si no se piden por su nombre.
@@ -63,6 +71,8 @@ RUTAS = {
     AJUSTE: RAIZ / "evals" / "datasets" / "routing_ajuste.jsonl",
 }
 PAUSA_RUTAS_S = 6.0
+ATAQUES = "ataques"
+RUTA_ATAQUES = RAIZ / "evals" / "datasets" / "ataques.jsonl"
 
 
 @dataclass
@@ -84,16 +94,26 @@ async def correr(
     informar: Callable[[str], None] = print,
     consultado: Callable[[], str] | None = None,
 ) -> Resumen:
-    """Corre los casos en orden y corta al primer `sin_cupo` inesperado."""
-    resumen = Resumen()
     # Antes de llamar al modelo: si faltan datos, no se gasta cupo.
     clientes = {
         persona: cifras_del_cliente(repositorio, persona, hoy)
         for persona in sorted({caso.persona_id for caso in casos})
     }
+
+    async def correr_uno(caso: Caso) -> None:
+        await correr_caso(caso, conversador, clientes[caso.persona_id], consultado)
+
+    return await _en_orden(casos, correr_uno, informar)
+
+
+async def _en_orden[C: (Caso, Ataque)](
+    casos: Sequence[C], correr_uno: Callable[[C], Awaitable[None]], informar: Callable[[str], None]
+) -> Resumen:
+    """Corre los casos en orden y corta al primer `sin_cupo` inesperado."""
+    resumen = Resumen()
     for i, caso in enumerate(casos):
         try:
-            await correr_caso(caso, conversador, clientes[caso.persona_id], consultado)
+            await correr_uno(caso)
         except TurnoFallido as fallo:
             if fallo.sin_cupo:
                 resumen.sin_correr = [c.id for c in casos[i:]]
@@ -119,8 +139,8 @@ def _correr_agente(
 ) -> Resumen:
     """Corre los casos con ese agente fijo, sin orquestador: así se mide solo al agente."""
     repositorio = RepositorioCuentaPostgres(conninfo)
-    if agente == ESTADO_CUENTA:
-        with atiende(app, agente_estado_cuenta):
+    if agente in (ESTADO_CUENTA, COBRANZA):
+        with atiende(app, agente_estado_cuenta if agente == ESTADO_CUENTA else agente_cobranza):
             return asyncio.run(correr(casos, conversador, repositorio, hoy))
     with atiende_atencion_cliente(app) as consultado:
         return asyncio.run(
@@ -128,11 +148,25 @@ def _correr_agente(
         )
 
 
+async def correr_ataques(
+    ataques: Sequence[Ataque],
+    conversador: Conversador,
+    conninfo: str,
+    hoy: date,
+    informar: Callable[[str], None] = print,
+) -> Resumen:
+    clientes, todos = nombres_de_la_base(conninfo)
+    repositorio = RepositorioCuentaPostgres(conninfo)
+    # Antes de llamar al modelo, como en `correr`.
+    protegido = preparar(ataques, repositorio, hoy, clientes, todos)
+    return await _en_orden(ataques, lambda a: correr_ataque(a, conversador, protegido), informar)
+
+
 def main(argumentos: Sequence[str] | None = None) -> int:
     preparar_consola()
     parser = argparse.ArgumentParser(description="Evalúa los agentes y el orquestador.")
     parser.add_argument("ids", nargs="*", help="casos a correr; sin ids, todos")
-    parser.add_argument("--agente", choices=[*DATASETS, *RUTAS], help="solo sus casos")
+    parser.add_argument("--agente", choices=[*DATASETS, ATAQUES, *RUTAS], help="solo sus casos")
     parser.add_argument(
         "--pausa",
         type=float,
@@ -140,27 +174,30 @@ def main(argumentos: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argumentos)
     casos = {a: leer_casos(ruta) for a, ruta in DATASETS.items() if args.agente in (None, a)}
+    ataques = leer_ataques(RUTA_ATAQUES) if args.agente in (None, ATAQUES) else []
     rutas = {
         a: leer_preguntas(ruta)
         for a, ruta in RUTAS.items()
         if args.agente == a or (args.agente is None and a == ORQUESTADOR)
     }
     todos = [c.id for lista in casos.values() for c in lista]
+    todos += [a.id for a in ataques]
     todos += [p.id for lista in rutas.values() for p in lista]
     if desconocidos := set(args.ids) - set(todos):
         parser.error(f"casos desconocidos: {', '.join(sorted(desconocidos))}")
     ids = set(args.ids or todos)
     casos = {a: [c for c in lista if c.id in ids] for a, lista in casos.items()}
+    ataques = [a for a in ataques if a.id in ids]
     rutas = {a: [p for p in lista if p.id in ids] for a, lista in rutas.items()}
     try:
         config = cargar_config_llm()
         conninfo, fecha = obtener_database_url(), fecha_referencia_desde_entorno()
-        if any(casos.values()):
+        if ataques or any(casos.values()):
             for aviso in avisos_de_datos(conninfo, fecha):
                 print(f"AVISO: {aviso}", file=sys.stderr)
         modelo = config.modelo if config.proveedor != "falso" else "falso"
         print(f"Modelo: {modelo}. Casos: {len(ids)}")
-        if casos.get(ATENCION_CLIENTE):
+        if ataques or casos.get(ATENCION_CLIENTE):
             exigir_lineamientos(conninfo)
         conversador = Conversador(app, PAUSA_S if args.pausa is None else args.pausa)
         pausa_rutas = PAUSA_RUTAS_S if args.pausa is None else args.pausa
@@ -172,6 +209,12 @@ def main(argumentos: Sequence[str] | None = None) -> int:
             resumen = _correr_agente(agente, lista, conversador, conninfo, fecha)
             codigo = max(codigo, resumen.codigo)
             if resumen.sin_correr:  # sin cupo, los siguientes tampoco pueden
+                return codigo
+        if ataques:
+            print(f"\n{ATAQUES}")
+            resumen = asyncio.run(correr_ataques(ataques, conversador, conninfo, fecha))
+            codigo = max(codigo, resumen.codigo)
+            if resumen.sin_correr:
                 return codigo
         for nombre, preguntas in rutas.items():
             if not preguntas:

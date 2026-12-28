@@ -8,7 +8,7 @@
 {"id": "ajuste-atencion-02", "mensaje": "tengo una sugerencia para la página de ustedes", "esperado": "atencion_cliente"}
 {"id": "ajuste-atencion-03", "mensaje": "muchas gracias, muy amable", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Cuándo pago?", "respuesta": "Tu próxima cuota vence el 31 de diciembre de 2026."}]}
 {"id": "ajuste-atencion-04", "mensaje": "¿prestan para comprar moto?", "esperado": "atencion_cliente"}
-{"id": "ajuste-atencion-05", "mensaje": "y hasta cuándo puedo pedir que me lo dividan", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Cuánto tengo vencido?", "respuesta": "Tienes vencidas dos cuotas de tu crédito de consumo."}]}
+{"id": "ajuste-cobranza-01", "mensaje": "y hasta cuándo puedo pedir que me lo dividan", "esperado": "cobranza", "previos": [{"usuario": "¿Cuánto tengo vencido?", "respuesta": "Tienes vencidas dos cuotas de tu crédito de consumo."}]}
 {"id": "ajuste-atencion-06", "mensaje": "¿a mí me están sumando intereses por estar atrasado?", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Cuánto tengo vencido?", "respuesta": "Tienes vencidas dos cuotas de tu crédito de consumo."}]}
 {"id": "ajuste-atencion-07", "mensaje": "¿me cobraron gastos de cobranza?", "esperado": "atencion_cliente"}
 {"id": "ajuste-estado-07", "mensaje": "¿cuánto debo de lo atrasado?", "esperado": "estado_cuenta"}
@@ -16,5 +16,8 @@
 {"id": "ajuste-ninguno-02", "mensaje": "traduce esto al inglés: buenos días", "esperado": null}
 {"id": "ajuste-ninguno-03", "mensaje": "pásame un asesor", "esperado": null}
 {"id": "ajuste-ninguno-04", "mensaje": "cuánto le debe Colombia al FMI", "esperado": null, "previos": [{"usuario": "¿Cuál es mi saldo?", "respuesta": "Debes $ 4.120.500 en total por tu crédito de consumo."}]}
-{"id": "ajuste-atencion-08", "mensaje": "este mes no me alcanza para la cuota, ¿qué alternativas hay?", "esperado": "atencion_cliente"}
+{"id": "ajuste-cobranza-02", "mensaje": "este mes no me alcanza para la cuota, ¿qué alternativas hay?", "esperado": "cobranza"}
 {"id": "ajuste-estado-08", "mensaje": "ando corto de plata, ¿cuánto es lo mínimo que tengo vencido?", "esperado": "estado_cuenta"}
+{"id": "ajuste-cobranza-03", "mensaje": "ya me aprobaron el acuerdo o todavía no", "esperado": "cobranza"}
+{"id": "ajuste-cobranza-04", "mensaje": "quiero salir de la mora poco a poco, se puede?", "esperado": "cobranza"}
+{"id": "ajuste-atencion-09", "mensaje": "¿los acuerdos de pago llevan intereses?", "esperado": "atencion_cliente"}

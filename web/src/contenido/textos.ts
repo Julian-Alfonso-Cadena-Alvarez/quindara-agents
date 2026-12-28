@@ -222,7 +222,7 @@ export const TEXTOS = {
       `Mensajes que te quedan: ${Math.min(conversacion, codigo)} en esta conversación y ${codigo} con tu código.`,
     topeTitulo: 'Esta conversación de la demo llegó a su límite',
     titulo: (nombre: string) => `Conversación en vivo como ${nombre}`,
-    inicio: 'Pregunta por tus créditos o por las reglas de Quindara: requisitos, tasas, pagos.',
+    inicio: 'Pregunta por tus créditos, por un acuerdo de pago o por las reglas de Quindara: requisitos, tasas, pagos.',
     etiqueta: 'Tu mensaje',
     enviar: 'Enviar mensaje',
     detener: 'Detener',
@@ -232,6 +232,42 @@ export const TEXTOS = {
     apagadaTitulo: 'La API no responde',
     descargar: 'Descargar certificado',
     descargando: 'Descargando…',
+  },
+
+  /** Quien conversa toma también el papel del asesor que decide su solicitud. */
+  asesor: {
+    aviso: '1 solicitud por decidir',
+    anuncio: 'Tienes una solicitud por decidir como asesor.',
+    titulo: 'Ahora tomas el rol de asesor',
+    explicacion: (nombre: string) =>
+      `Como ${nombre} pediste un acuerdo de pago. Solo vale si lo aprueba una persona, y en esta demo esa persona eres tú.`,
+    acuerdo: 'Acuerdo',
+    numero: (id: number) => `número ${id}`,
+    credito: 'Crédito',
+    nombreCredito: (producto: string, id: number) => `${producto}, número ${id}`,
+    vencido: 'Vencido',
+    propuesta: 'Propuesta',
+    cuotas: (cuotas: number, valor: string) => `${cuotas} cuotas de ${valor}`,
+    regla: (dias: number, maximo: number) =>
+      `Cumple las reglas: tiene ${dias} días de mora, el máximo es ${maximo}, y no hay otro acuerdo pendiente ni aprobado.`,
+    cargando: 'Buscando la solicitud…',
+    aprobar: 'Aprobar',
+    rechazar: 'Rechazar',
+    despues: 'Decidir después',
+    reintentar: 'Reintentar',
+    vuelves: (nombre: string) => `Vuelves a ser ${nombre}`,
+    decidiste: {
+      aprobado: (id: number) => `Aprobaste el acuerdo ${id}.`,
+      rechazado: (id: number) => `Rechazaste el acuerdo ${id}.`,
+    },
+    guardado: 'Quedó guardado en la base y el agente ya lo sabe.',
+    preguntar: 'Preguntar en qué va mi acuerdo',
+    pregunta: '¿En qué va mi acuerdo?',
+    cerrar: 'Cerrar',
+    enElChat: {
+      aprobado: (id: number) => `Un asesor aprobó el acuerdo ${id}.`,
+      rechazado: (id: number) => `Un asesor rechazó el acuerdo ${id}.`,
+    },
   },
 
   sinCupo: {
@@ -264,6 +300,8 @@ const AGENTES: Readonly<Record<string, string>> = {
 
 /** Resumen de las descripciones de `src/quindara/api/agentes.py`, con las que decide el orquestador. */
 const TEMAS: Readonly<Record<string, string>> = {
+  cobranza:
+    'el acuerdo de pago de lo que la persona tiene vencido: si puede pedirlo, en cuántas cuotas, hacerlo y en qué va.',
   estado_cuenta: 'los créditos que ya tiene la persona: saldo, cuotas, pagos, mora y certificado.',
   atencion_cliente:
     'las reglas iguales para todos, como requisitos, tasas y acuerdos, y las peticiones, quejas y reclamos.',

@@ -10,7 +10,7 @@ El valor vencido es la suma de las cuotas vencidas. Quindara no cobra intereses 
 
 ## Quién puede pedir un acuerdo de pago
 
-Los créditos que tienen de 1 a 90 días de mora y no tienen otro acuerdo pendiente de aprobación.
+Los créditos que tienen de 1 a 90 días de mora y no tienen otro acuerdo pendiente de aprobación ni uno aprobado.
 
 ## Condiciones del acuerdo
 

@@ -23,6 +23,10 @@ from quindara.llm import ClienteChat
 MAX_TOKENS_RESPUESTA = 1500
 RAZONAMIENTO = "low"
 MAX_LLAMADAS_HERRAMIENTAS = 6
+# Texto en inglés que Agent Framework pone cuando se agota el tope y el modelo no escribe nada.
+RELLENO_DEL_TOPE = "Function invocation limit reached before a final answer could be produced."
+
+_CLAVE_LLAMADAS = "llamadas_quindara"
 
 _log = logging.getLogger(__name__)
 
@@ -50,6 +54,17 @@ class AgenteChat:
     leer_citas: Callable[[str, Sequence[str]], tuple[str, list[Fuente]]] | None = None
 
 
+@dataclass(slots=True)
+class Llamadas:
+    """Herramientas usadas en un turno. La comparten los agentes que se consultan entre sí."""
+
+    total: int = 0
+
+    def kwargs(self) -> dict[str, Any]:
+        """Para sumar a `function_invocation_kwargs`."""
+        return {_CLAVE_LLAMADAS: self}
+
+
 class _TopeDeLlamadas(FunctionMiddleware):
     """Tope exacto de llamadas y registro de cada una, sin argumentos ni resultados.
 
@@ -59,14 +74,15 @@ class _TopeDeLlamadas(FunctionMiddleware):
 
     def __init__(self, agente: str) -> None:
         self._agente = agente
-        self._llamadas = 0
+        self._propias = Llamadas()  # si la corrida no trae las del turno
 
     async def process(
         self, context: FunctionInvocationContext, call_next: Callable[[], Awaitable[None]]
     ) -> None:
-        self._llamadas += 1
+        llamadas = context.kwargs.get(_CLAVE_LLAMADAS, self._propias)
+        llamadas.total += 1
         nombre = context.function.name
-        if self._llamadas > MAX_LLAMADAS_HERRAMIENTAS:
+        if llamadas.total > MAX_LLAMADAS_HERRAMIENTAS:
             context.result = "No se ejecutó: se alcanzó el tope de llamadas de este turno."
             _log.warning("agente=%s herramienta=%s omitida por tope", self._agente, nombre)
             return

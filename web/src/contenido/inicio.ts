@@ -5,7 +5,7 @@ export const INICIO = {
   portada: {
     titular: 'Agentes de IA que consultan los datos antes de responder',
     texto:
-      'Quindara es una financiera ficticia. Un orquestador lee cada pregunta de un cliente y elige quién la atiende: Estado de cuenta, que consulta sus créditos, o Atención al cliente, que busca en las reglas de la financiera.',
+      'Quindara es una financiera ficticia. Un orquestador lee cada pregunta de un cliente y elige quién la atiende: Estado de cuenta, que consulta sus créditos; Atención al cliente, que busca en las reglas de la financiera, o Cobranza, que arma acuerdos de pago.',
     aclaracion:
       'Esto es una demo: las personas y sus datos son inventados. Puedes ver conversaciones reales grabadas o, con un código de acceso, chatear en vivo.',
     demo: 'Ver la demo',
@@ -56,7 +56,7 @@ export const INICIO = {
       {
         titulo: 'Agente elegido',
         texto:
-          'Pide lo que necesita con sus herramientas: los créditos de esa persona o los lineamientos.',
+          'Pide lo que necesita con sus herramientas: los créditos de esa persona o los lineamientos. Cobranza, además, le pregunta a Estado de cuenta.',
         consulta: 'Herramientas y base de datos',
       },
       {
@@ -96,8 +96,9 @@ export const INICIO = {
       },
       {
         codigo: 'cobranza',
-        disponible: false,
-        texto: 'Explicará la mora y propondrá acuerdos de pago, que tendrá que aprobar una persona.',
+        disponible: true,
+        texto:
+          'Explica la mora, calcula en cuántas cuotas se puede pagar lo vencido y pide el acuerdo, que solo vale si lo aprueba una persona. En el chat en vivo, esa persona eres tú: tomas el papel del asesor y lo apruebas o lo rechazas.',
       },
       {
         codigo: 'talento_humano',
@@ -131,7 +132,12 @@ export const INICIO = {
       {
         titulo: 'La identidad sale de la sesión',
         texto:
-          'El modelo no puede cambiarla. Aunque la pregunta nombre a otra persona, las herramientas solo leen los créditos de quien está en la sesión, y una queja queda a su nombre. En esta demo no hay contraseña: la persona se elige en la página.',
+          'El modelo no puede cambiarla. Aunque la pregunta nombre a otra persona, las herramientas solo leen los créditos de quien está en la sesión, y una queja o un acuerdo quedan a su nombre. En esta demo no hay contraseña: la persona se elige en la página.',
+      },
+      {
+        titulo: 'Un acuerdo lo aprueba una persona',
+        texto:
+          'El agente de Cobranza solo puede pedirlo: no tiene ninguna herramienta para aprobarlo, aunque se lo ordenen en el chat. Se decide con un botón, fuera de la conversación con el modelo.',
       },
       {
         titulo: 'Un filtro revisa cada pregunta',
@@ -174,7 +180,7 @@ export const INICIO = {
         nombre: 'FastAPI',
         texto: 'La API del chat. Envía cada paso apenas ocurre, por SSE (eventos del servidor).',
       },
-      { nombre: 'PostgreSQL', texto: 'Guarda los clientes, créditos, cuotas, pagos y quejas de la demo.' },
+      { nombre: 'PostgreSQL', texto: 'Guarda los clientes, créditos, cuotas, pagos, acuerdos y quejas de la demo.' },
       {
         nombre: 'pgvector y embeddings',
         texto:

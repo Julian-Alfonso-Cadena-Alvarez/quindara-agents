@@ -1,0 +1,92 @@
+/* En celular ocupa una fila sobre el formulario; en pantallas anchas, arriba a la derecha. */
+.entrada {
+  width: fit-content;
+  margin: 0 0 var(--espacio-3) auto;
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: var(--alto-control);
+  padding: var(--espacio-1) var(--espacio-5) var(--espacio-1) var(--espacio-1);
+  border: 0;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-tinta);
+  box-shadow: var(--sombra-flotante);
+  color: var(--color-hoja);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+@media (min-width: 48rem) {
+  .entrada {
+    position: fixed;
+    top: var(--espacio-5);
+    right: var(--espacio-5);
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entrada {
+    animation: subir var(--duracion-entrada) var(--curva-rebote) backwards;
+  }
+
+  .aviso {
+    animation: llamar var(--duracion-llamado) ease-in-out var(--duracion-entrada) infinite;
+  }
+
+  .aviso:hover,
+  .aviso:focus-visible {
+    animation-play-state: paused;
+  }
+
+  @media (min-width: 48rem) {
+    .entrada {
+      animation-name: entrar;
+    }
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(300%);
+  }
+}
+
+@keyframes entrar {
+  from {
+    transform: translateX(120%);
+  }
+}
+
+/* Quieto casi todo el tiempo: brinca y tiembla al final de cada ciclo. */
+@keyframes llamar {
+  0%,
+  86%,
+  98%,
+  100% {
+    transform: none;
+  }
+
+  88% {
+    transform: translateY(-9px) rotate(-3deg);
+  }
+
+  90% {
+    transform: rotate(3deg);
+  }
+
+  92% {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+
+  94% {
+    transform: rotate(2deg);
+  }
+
+  96% {
+    transform: translateY(-3px) rotate(-1deg);
+  }
+}

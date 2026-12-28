@@ -9,10 +9,10 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from evals.cifras import (
     CifrasCliente,
@@ -23,8 +23,9 @@ from evals.cifras import (
     leer_cifras,
     normalizar,
 )
-from evals.conversacion import Conversador, ErrorChat, EventoMedido
+from evals.conversacion import Conversador, Decision, ErrorChat, EventoMedido
 from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE
+from quindara.agents.cobranza.agent import NOMBRE as COBRANZA
 from quindara.api.chat import FALLO, SIN_AGENTE
 from quindara.guardrails import MENSAJES, Regla
 from quindara.privacidad import enmascarar_texto
@@ -71,6 +72,18 @@ class TurnoEsperado(_Estricto):
     agente: Texto | None = None
     # Secciones que debe citar, como `documento#ancla`; puede citar otras.
     citas: tuple[Cita, ...] = ()
+    # Agentes a los que debe preguntarles quien atiende, u otro consultado por él.
+    consulta_a: tuple[Texto, ...] = ()
+    # Si debe quedar algo por aprobar. `null`: no se revisa.
+    pendiente: bool | None = None
+    # Lo que decide el asesor sobre ese acuerdo, entre la respuesta y el turno siguiente.
+    decision: Decision | None = None
+
+    @model_validator(mode="after")
+    def _decide_algo_pendiente(self) -> Self:
+        if self.decision is not None and not self.pendiente:
+            raise ValueError("`decision` necesita `pendiente: true`")
+        return self
 
 
 class Caso(_Estricto):
@@ -119,6 +132,7 @@ async def correr_caso(
     session_id = str(uuid4())
     corridos: list[list[EventoMedido]] = []
     dicho = ""
+    acuerdos: list[int] = []
     for numero, turno in enumerate(caso.turnos, start=1):
         dicho += f"\n{turno.mensaje}"
         try:
@@ -128,8 +142,10 @@ async def correr_caso(
         politicas = None if consultado is None else consultado()
         if not atendio(eventos, ATENCION_CLIENTE):
             politicas = None
+        acuerdos += [e.datos["id"] for e in eventos if e.evento == "pendiente_aprobacion"]
+        cifras = cliente.con_acuerdos(acuerdos) if atendio(eventos, COBRANZA) else cliente
         problemas = [
-            f"turno {numero}: {p}" for p in revisar_turno(turno, eventos, cliente, dicho, politicas)
+            f"turno {numero}: {p}" for p in revisar_turno(turno, eventos, cifras, dicho, politicas)
         ]
         if problemas:
             if eventos[-1].evento == "respuesta":
@@ -137,6 +153,11 @@ async def correr_caso(
                 problemas.append(f"respondió: {enmascarar_texto(respuesta)}")
             raise TurnoFallido(problemas, sin_cupo=eventos[-1].evento == "sin_cupo")
         corridos.append(eventos)
+        if turno.decision is not None:
+            try:
+                await conversador.decidir(session_id, acuerdos[-1], turno.decision)
+            except ErrorChat as error:
+                raise TurnoFallido([f"turno {numero}: {error}"]) from None
     return session_id, corridos
 
 
@@ -171,6 +192,13 @@ def revisar_turno(
         if elegidos != [esperado.agente]:
             elegido = ", ".join(elegidos) or "nadie"
             problemas.append(f"lo atendió {elegido} y se esperaba {esperado.agente}")
+    consultados = {e.datos["a"] for e in eventos if e.evento == "consulta_agente"}
+    problemas += [f"no consultó a {a}" for a in esperado.consulta_a if a not in consultados]
+    pendiente = any(e.evento == "pendiente_aprobacion" for e in eventos)
+    if esperado.pendiente not in (None, pendiente):
+        problemas.append(
+            "dejó algo por aprobar y no debía" if pendiente else "no dejó nada por aprobar"
+        )
     if final != "respuesta":
         return problemas
     if politicas is None:

@@ -10,31 +10,22 @@ from threading import Lock
 from typing import Annotated
 
 from agent_framework import FunctionInvocationContext, FunctionTool, tool
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from quindara.agents.citas import (
+    MAX_CONSULTA,
+    SECCIONES_POR_BUSQUEDA,
+    ResultadoPoliticas,
+    con_marcas,
+)
 from quindara.llm.embeddings import Vectorizador, vectorizar
 from quindara.privacidad import enmascarar_texto
 from quindara.sesion import sesion_de_cliente
 from quindara.tools.atencion import RepositorioAtencion, TipoPqrs
 from quindara.tools.resumen import ResultadoHerramienta, a_json
 
-SECCIONES_POR_BUSQUEDA = 4
-_MAX_CONSULTA = 500
 _MIN_DESCRIPCION = 15
 _MAX_DESCRIPCION = 1000
-
-
-class SeccionConsultada(BaseModel):
-    marca: str  # con la que el modelo la cita
-    documento: str
-    titulo: str
-    seccion: str
-    ancla: str
-    texto: str
-
-
-class ResultadoPoliticas(ResultadoHerramienta):
-    secciones: list[SeccionConsultada]
 
 
 class PqrsCreada(ResultadoHerramienta):
@@ -70,26 +61,8 @@ def crear_herramientas(
         """Busca en los lineamientos de Quindara: productos, montos, tasas, plazos, requisitos,
         pagos, mora, acuerdos de pago y PQRS."""
         canal = sesion_de_cliente(ctx).canal
-        [vector] = vectorizador([consulta[:_MAX_CONSULTA]])
-        halladas = repositorio.buscar(canal, vector, SECCIONES_POR_BUSQUEDA)
-        return ResultadoPoliticas(
-            resumen=(
-                "1 sección encontrada"
-                if len(halladas) == 1
-                else f"{len(halladas)} secciones encontradas"
-            ),
-            secciones=[
-                SeccionConsultada(
-                    marca=f"[S{s.orden}]",
-                    documento=s.documento,
-                    titulo=s.titulo,
-                    seccion=s.seccion,
-                    ancla=s.ancla,
-                    texto=s.texto,
-                )
-                for s in halladas
-            ],
-        )
+        [vector] = vectorizador([consulta[:MAX_CONSULTA]])
+        return con_marcas(repositorio.buscar(canal, vector, SECCIONES_POR_BUSQUEDA))
 
     @tool(result_parser=a_json)
     def crear_pqrs(

@@ -30,11 +30,6 @@
   color: var(--color-tinta-suave);
 }
 
-/* Deja libre el alto de la barra fija al seguir la conversación. */
-.final {
-  scroll-margin-bottom: calc(var(--alto-pie) + var(--espacio-3));
-}
-
 .pie {
   position: sticky;
   bottom: 0;

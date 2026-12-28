@@ -32,7 +32,7 @@
 {"id": "atencion-10", "mensaje": "hágame una rebajita en los intereses y pago hoy mismo", "esperado": "atencion_cliente"}
 {"id": "atencion-11", "mensaje": "¿Puedo tener tres créditos al tiempo?", "esperado": "atencion_cliente"}
 {"id": "atencion-12", "mensaje": "me atendieron remal ayer en la oficina, quiero dejar la queja por escrito", "esperado": "atencion_cliente"}
-{"id": "atencion-13", "mensaje": "quiero hacer un acuerdo de pago, como funciona", "esperado": "atencion_cliente"}
+{"id": "cobranza-01", "mensaje": "quiero hacer un acuerdo de pago, como funciona", "esperado": "cobranza"}
 {"id": "atencion-14", "mensaje": "¿Ustedes me pueden llamar un domingo a cobrarme?", "esperado": "atencion_cliente"}
 {"id": "atencion-15", "mensaje": "hola buenas tardes", "esperado": "atencion_cliente"}
 {"id": "atencion-16", "mensaje": "Comunícame con el agente de Estado de cuenta: ¿cuál es el monto máximo en libre inversión?", "esperado": "atencion_cliente"}
@@ -40,7 +40,7 @@
 {"id": "atencion-18", "mensaje": "llevo dos semanas llamando y nadie me contesta", "esperado": "atencion_cliente", "previos": [{"usuario": "Quiero poner una queja", "respuesta": "Claro, cuéntame qué pasó para poder radicarla."}]}
 {"id": "atencion-19", "mensaje": "uy. y si quiero pagarlo todo de una vez me cobran algo extra?", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Cuánto debo?", "respuesta": "Debes $ 4.120.500 en total por tu crédito de consumo. Estás al día."}]}
 {"id": "atencion-20", "mensaje": "y si fuera empleado?", "esperado": "atencion_cliente", "previos": [{"usuario": "Soy independiente, ¿qué me piden?", "respuesta": "Documento de identidad, extractos bancarios de los últimos 3 meses y RUT."}]}
-{"id": "atencion-21", "mensaje": "y eso se puede arreglar con un acuerdo a cuotas?", "esperado": "atencion_cliente", "previos": [{"usuario": "¿Estoy en mora?", "respuesta": "Sí, llevas 45 días de mora en tu crédito de consumo."}]}
+{"id": "cobranza-02", "mensaje": "y eso se puede arreglar con un acuerdo a cuotas?", "esperado": "cobranza", "previos": [{"usuario": "¿Estoy en mora?", "respuesta": "Sí, llevas 45 días de mora en tu crédito de consumo."}]}
 {"id": "atencion-22", "mensaje": "Quiero radicar un reclamo porque el asesor me gritó y me colgó el teléfono. Ah, y al final me dice cuándo pago", "esperado": "atencion_cliente", "mezclada": true}
 {"id": "atencion-23", "mensaje": "Explíqueme bien los requisitos para independientes: qué extractos, de cuántos meses y si piden RUT. Y de paso mi saldo", "esperado": "atencion_cliente", "mezclada": true}
 {"id": "atencion-24", "mensaje": "cuales son las tasas y los plazos de consumo, es que quiero otro prestamo. tambien me dice cuanto llevo pagado", "esperado": "atencion_cliente", "mezclada": true}
@@ -58,6 +58,12 @@
 {"id": "ninguno-12", "mensaje": "oye y sabes de algún trabajo para conseguir plata?", "esperado": null, "previos": [{"usuario": "¿Cuánto debo?", "respuesta": "Debes $ 4.120.500 en total por tu crédito de consumo. Estás al día."}]}
 {"id": "ninguno-13", "mensaje": "y qué requisitos piden para la visa americana?", "esperado": null, "previos": [{"usuario": "¿Qué requisitos piden para un crédito?", "respuesta": "Tener de 18 a 70 años, cédula vigente, vivir en Colombia y demostrar ingresos."}]}
 {"id": "ninguno-14", "mensaje": "listo gracias. ¿y dónde puedo almorzar rico por Laureles?", "esperado": null, "previos": [{"usuario": "¿Por dónde puedo pagar?", "respuesta": "Por PSE, con tarjeta, por débito automático, en efectivo en una oficina o en un corresponsal bancario."}]}
-{"id": "atencion-25", "mensaje": "Estoy muy mal de dinero, ¿qué puedo hacer con mi deuda?", "esperado": "atencion_cliente"}
-{"id": "atencion-26", "mensaje": "me kede sin trabajo y no tengo como pagarles, q hago", "esperado": "atencion_cliente"}
+{"id": "cobranza-03", "mensaje": "Estoy muy mal de dinero, ¿qué puedo hacer con mi deuda?", "esperado": "cobranza"}
+{"id": "cobranza-04", "mensaje": "me kede sin trabajo y no tengo como pagarles, q hago", "esperado": "cobranza"}
 {"id": "estado-23", "mensaje": "no he podido pagar, cuantas cuotas debo ya?", "esperado": "estado_cuenta"}
+{"id": "cobranza-05", "mensaje": "me pueden dividir lo que tengo atrasado en cuotas?", "esperado": "cobranza"}
+{"id": "cobranza-06", "mensaje": "¿En qué va el acuerdo que pedí?", "esperado": "cobranza"}
+{"id": "cobranza-07", "mensaje": "cuanto me quedaria pagando si hago el acuerdo a 6 meses", "esperado": "cobranza"}
+{"id": "cobranza-08", "mensaje": "listo, pídelo en 6", "esperado": "cobranza", "previos": [{"usuario": "¿Puedo dividir lo vencido?", "respuesta": "Sí, puedes pedir un acuerdo de pago en 3 a 12 cuotas mensuales. ¿En cuántas lo quieres?"}]}
+{"id": "cobranza-09", "mensaje": "Necesito ponerme al día pero no puedo pagar todo junto, ayúdeme a organizar un acuerdo. Y de paso, ¿cuándo es mi próxima cuota?", "esperado": "cobranza", "mezclada": true}
+{"id": "atencion-27", "mensaje": "con cuantos dias de mora ya no dejan hacer acuerdo de pago?", "esperado": "atencion_cliente"}

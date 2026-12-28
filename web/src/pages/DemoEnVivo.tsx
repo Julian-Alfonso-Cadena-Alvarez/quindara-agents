@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Acceso, Restantes } from '../api/acceso.ts'
+import { acuerdosPedidos, type EstadoAcuerdo } from '../api/acuerdo.ts'
 import { creditoDelCertificado, descargarCertificado } from '../api/certificado.ts'
 import { ErrorEnVivo } from '../api/clienteEnVivo.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
@@ -9,10 +10,13 @@ import type { Fase } from '../api/fuente.ts'
 import { agruparPorTurno, type Turno } from '../api/turnos.ts'
 import { useConversacionEnVivo } from '../api/useConversacionEnVivo.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
+import { SoloLector } from '../components/atoms/SoloLector.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
+import { DecisionAsesor } from '../components/molecules/DecisionAsesor.tsx'
 import { FormularioMensaje } from '../components/molecules/FormularioMensaje.tsx'
 import { Conversacion } from '../components/organisms/Conversacion.tsx'
 import { FichaPersona } from '../components/organisms/FichaPersona.tsx'
+import { SolicitudPendiente } from '../components/organisms/SolicitudPendiente.tsx'
 import type { Personaje } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
 
@@ -40,6 +44,30 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
   const ultimo = turnos.at(-1)
   const { fase, error, sessionId, restantes } = estado
   const ficha = useFicha(apiUrl, personaje.personaId, acceso.codigo)
+
+  const [decididos, setDecididos] = useState<Readonly<Record<number, EstadoAcuerdo>>>({})
+  const [cerrados, setCerrados] = useState<readonly number[]>([])
+  const anotarDecision = useCallback(
+    (id: number, decision: EstadoAcuerdo) =>
+      setDecididos((antes) => ({ ...antes, [id]: decision })),
+    [],
+  )
+  // La solicitud del turno en curso espera a que se lea la respuesta que la explica.
+  const leyendo = fase === 'en_curso' || estado.escribiendo !== null
+  const porDecidir = acuerdosPedidos(leyendo ? turnos.slice(0, -1) : turnos).find(
+    (id) => !cerrados.includes(id),
+  )
+
+  const cierre = useCallback(
+    (turno: Turno) =>
+      acuerdosPedidos([turno]).map((id) => {
+        const decision = decididos[id]
+        return decision === 'aprobado' || decision === 'rechazado' ? (
+          <DecisionAsesor key={id} acuerdoId={id} decision={decision} />
+        ) : null
+      }),
+    [decididos],
+  )
 
   const motivo = ultimo?.chat.find((e) => e.evento === 'sin_cupo')?.datos.motivo
   useEffect(() => {
@@ -101,6 +129,22 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
             <DescargaCertificado apiUrl={apiUrl} creditoId={creditoId} sessionId={sessionId} />
           )
         }}
+        cierre={cierre}
+        solicitud={
+          porDecidir !== undefined && (
+            <SolicitudPendiente
+              key={`${sessionId} ${porDecidir}`}
+              apiUrl={apiUrl}
+              sessionId={sessionId}
+              acuerdoId={porDecidir}
+              nombre={personaje.nombreCorto}
+              agenteOcupado={fase === 'en_curso'}
+              onDecidido={anotarDecision}
+              onPreguntar={() => void cliente.enviar(TEXTOS.asesor.pregunta)}
+              onCerrar={(id) => setCerrados((antes) => [...antes, id])}
+            />
+          )
+        }
         pie={
           <FormularioMensaje
             esperando={fase === 'en_curso'}
@@ -109,6 +153,7 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
           />
         }
       />
+      <SoloLector anuncia>{porDecidir === undefined ? '' : TEXTOS.asesor.anuncio}</SoloLector>
     </>
   )
 }

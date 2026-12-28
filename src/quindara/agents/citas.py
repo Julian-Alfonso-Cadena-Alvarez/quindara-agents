@@ -1,4 +1,6 @@
-"""Citas del agente: el modelo copia la marca corta de cada sección y el código la interpreta.
+"""Secciones consultadas y sus citas, para los agentes que responden con documentos.
+
+El modelo copia la marca corta de cada sección y el código la interpreta.
 
 Se eligió una marca de pocos caracteres (`[S12]`) porque es lo que un modelo pequeño copia sin
 errores. Una respuesta en JSON choca con el uso de herramientas en algunos proveedores, una
@@ -12,10 +14,14 @@ import logging
 import re
 from collections.abc import Sequence
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
-from quindara.agents.atencion_cliente.tools import ResultadoPoliticas
 from quindara.agents.comun import Fuente
+from quindara.tools.politicas import SeccionHallada
+from quindara.tools.resumen import ResultadoHerramienta
+
+SECCIONES_POR_BUSQUEDA = 4
+MAX_CONSULTA = 500
 
 _log = logging.getLogger(__name__)
 
@@ -26,10 +32,45 @@ _MARCA = re.compile(
 )
 
 
+class SeccionConsultada(BaseModel):
+    marca: str  # con la que el modelo la cita
+    documento: str
+    titulo: str
+    seccion: str
+    ancla: str
+    texto: str
+
+
+class ResultadoPoliticas(ResultadoHerramienta):
+    secciones: list[SeccionConsultada]
+
+
+def con_marcas(halladas: Sequence[SeccionHallada]) -> ResultadoPoliticas:
+    """Lo que recibe el modelo de una búsqueda."""
+    return ResultadoPoliticas(
+        resumen=(
+            "1 sección encontrada"
+            if len(halladas) == 1
+            else f"{len(halladas)} secciones encontradas"
+        ),
+        secciones=[
+            SeccionConsultada(
+                marca=f"[S{s.orden}]",
+                documento=s.documento,
+                titulo=s.titulo,
+                seccion=s.seccion,
+                ancla=s.ancla,
+                texto=s.texto,
+            )
+            for s in halladas
+        ],
+    )
+
+
 def leer_citas(texto: str, resultados: Sequence[str]) -> tuple[str, list[Fuente]]:
     """Texto sin marcas y las secciones citadas, sin repetir y en el orden en que aparecen.
 
-    Solo valen las que devolvió `buscar_politicas` en este turno; las demás quedan en el log.
+    Solo valen las que devolvió la búsqueda en este turno; las demás quedan en el log.
     """
     devueltas: dict[str, Fuente] = {}
     for resultado in resultados:
@@ -42,6 +83,6 @@ def leer_citas(texto: str, resultados: Sequence[str]) -> tuple[str, list[Fuente]
 
     citadas = [f"[S{n}]" for marca in _MARCA.findall(texto) for n in re.findall(r"\d+", marca)]
     if inventadas := sorted(set(citadas) - devueltas.keys()):
-        _log.warning("agente=atencion_cliente citas_descartadas=%s", " ".join(inventadas))
+        _log.warning("citas_descartadas=%s", " ".join(inventadas))
     fuentes = [devueltas[marca] for marca in dict.fromkeys(citadas) if marca in devueltas]
     return _MARCA.sub("", texto).strip(), fuentes

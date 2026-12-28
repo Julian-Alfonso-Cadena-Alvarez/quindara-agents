@@ -22,31 +22,34 @@ from pydantic import SecretStr, StringConstraints
 from starlette.types import Send
 
 from quindara.acceso import Restantes
-from quindara.agents.comun import AgenteChat, Fuente
+from quindara.agents.comun import RELLENO_DEL_TOPE, AgenteChat, Fuente
 from quindara.api import eventos
 from quindara.api.acceso import MensajePermitido, PeticionConCodigo
 from quindara.api.agentes import agente_fijo, agentes_del_canal
 from quindara.api.certificados import Conninfo
 from quindara.api.sesion import SesionAbierta, SesionDePeticion
 from quindara.guardrails import revisar_entrada, revisar_salida
+from quindara.interagent import ConsultasDelTurno, PasoConsulta, fue_consultado
 from quindara.llm import ClienteChat, crear_cliente
 from quindara.orchestrator.enrutador import NOMBRE as ORQUESTADOR
 from quindara.orchestrator.enrutador import elegir
 from quindara.privacidad import enmascarar_estructura
-from quindara.sesion import Turno, guardar_turno, kwargs_de_sesion
-from quindara.tools.resumen import resumen_de_resultado
+from quindara.sesion import Turno, guardar_turno
+from quindara.tools.resumen import pendiente_de_resultado, resumen_de_resultado
 
 SIN_AGENTE = "Por ahora no hay un agente disponible en este canal."
 NINGUN_AGENTE = (
     "No puedo ayudarte con eso en este chat. Puedo responderte sobre tus créditos y sobre los "
     "productos y las reglas de Quindara. Para lo demás, te sugiero hablar con un asesor."
 )
+NINGUN_AGENTE_INTERNO = (
+    "No puedo ayudarte con eso en este chat. Puedo responderte sobre tus vacaciones, tu nómina y "
+    "el reglamento interno. Para lo demás, te sugiero hablar con una persona de Talento Humano."
+)
 FALLO = (
     "Lo siento, tuve un problema y no pude responder tu mensaje. "
     "Inténtalo de nuevo en unos minutos o pide hablar con un asesor."
 )
-# Texto en inglés que Agent Framework pone cuando se agota el tope y el modelo no escribe nada.
-_RELLENO_DEL_TOPE = "Function invocation limit reached before a final answer could be produced."
 
 _log = logging.getLogger(__name__)
 _tareas: set[asyncio.Task[None]] = set()  # asyncio solo guarda referencias débiles
@@ -190,7 +193,8 @@ async def _atender(ctx: Contexto, respuesta: Respuesta) -> AsyncGenerator[bytes]
             _log.info("agente=%s elegido=%s duracion_ms=%d", ORQUESTADOR, elegido, duracion)
             yield eventos.enrutamiento([a.nombre for a in ctx.agentes], elegido, decision.motivo)
         if agente is None:
-            respuesta.texto = NINGUN_AGENTE
+            interno = ctx.abierta.sesion.canal == "interno"
+            respuesta.texto = NINGUN_AGENTE_INTERNO if interno else NINGUN_AGENTE
             return
         respuesta.agente = agente
         yield eventos.agente_activo(agente.nombre)
@@ -204,7 +208,7 @@ async def _atender(ctx: Contexto, respuesta: Respuesta) -> AsyncGenerator[bytes]
 async def _correr_agente(
     ctx: Contexto, cliente: ClienteChat, definicion: AgenteChat, respuesta: Respuesta
 ) -> AsyncGenerator[bytes]:
-    """Emite un evento por herramienta y deja en `respuesta` la respuesta final del modelo.
+    """Emite un evento por herramienta y por consulta a otro agente, y deja en `respuesta` la final.
 
     Lo que el modelo escribe antes de llamar una herramienta se descarta.
     """
@@ -219,11 +223,12 @@ async def _correr_agente(
     resultados: list[str] = []
     fin: str | None = None
 
+    consultas = ConsultasDelTurno(cliente, ctx.agentes)
     agente = definicion.crear(cliente)
     async with agente.run(
         mensajes,
         stream=True,
-        function_invocation_kwargs=kwargs_de_sesion(ctx.abierta.sesion),
+        function_invocation_kwargs=consultas.kwargs(definicion.nombre, ctx.abierta.sesion),
     ) as flujo:
         async for fragmento in flujo:
             fin = fragmento.finish_reason or fin
@@ -236,9 +241,17 @@ async def _correr_agente(
                 elif contenido.type == "function_result":
                     if contenido.exception is None:
                         resultados.append(str(contenido.result))
-                    yield _evento_herramienta(
-                        definicion.nombre, llamadas.pop(contenido.call_id), contenido
-                    )
+                    # Lo que hizo el agente consultado va antes: ya terminó cuando esto llega.
+                    for paso in consultas.tomar_pasos():
+                        if isinstance(paso, PasoConsulta):
+                            yield eventos.consulta_agente(paso)
+                        else:
+                            yield _evento_herramienta(paso.agente, paso.llamada, paso.resultado)
+                    llamada = llamadas.pop(contenido.call_id)
+                    if not fue_consultado(contenido):
+                        yield _evento_herramienta(definicion.nombre, llamada, contenido)
+                    if pendiente := pendiente_de_resultado(contenido):
+                        yield eventos.pendiente_aprobacion(pendiente)
                     textos.clear()
                     fin = None  # el de la llamada anterior no dice nada de lo que sigue
                 elif contenido.type == "text":
@@ -247,7 +260,7 @@ async def _correr_agente(
     texto = "".join(textos).strip()
     if not texto:
         raise RespuestaIncompleta("vacia")
-    if texto == _RELLENO_DEL_TOPE:
+    if texto == RELLENO_DEL_TOPE:
         raise RespuestaIncompleta("tope_de_herramientas")
     # Un texto cortado puede terminar a mitad de una cifra. Solo `stop` dice que está completo: con
     # `length` faltaron tokens y sin señal se cayó la conexión.

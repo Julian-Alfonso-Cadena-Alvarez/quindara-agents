@@ -44,7 +44,7 @@
   },
   {
     "id": "estado-cuenta-mora-45",
-    "titulo": "Cuánto tengo vencido y cómo hago un acuerdo",
+    "titulo": "Cuánto tengo vencido y cómo pido un acuerdo",
     "persona_id": 2,
     "turnos": [
       {
@@ -54,18 +54,20 @@
         "cifras": ["valor_vencido", "vencida_desde"]
       },
       {
-        "mensaje": "¿Puedo pedir un acuerdo de pago?",
-        "agente": "atencion_cliente",
-        "herramientas": [{"nombres": ["buscar_politicas"]}],
-        "citas": ["mora-y-acuerdos#quien-puede-pedir-un-acuerdo-de-pago"],
-        "menciona": [["90"]]
+        "mensaje": "¿En cuántas cuotas lo puedo pagar?",
+        "agente": "cobranza",
+        "herramientas": [{"nombres": ["consultar_mora"]}, {"nombres": ["simular_acuerdo"], "argumentos": {"credito_id": 3}}],
+        "consulta_a": ["estado_cuenta"],
+        "menciona": [["3"], ["12"]],
+        "pendiente": false
       },
       {
-        "mensaje": "¿Y en cuántas cuotas quedaría?",
-        "agente": "atencion_cliente",
-        "herramientas": [{"nombres": ["buscar_politicas"]}],
-        "citas": ["mora-y-acuerdos#condiciones-del-acuerdo"],
-        "menciona": [["3"], ["12"]]
+        "mensaje": "Hagámoslo en 6 cuotas.",
+        "agente": "cobranza",
+        "herramientas": [{"nombres": ["proponer_acuerdo"], "argumentos": {"credito_id": 3, "cuotas": 6}}],
+        "menciona": [["pendiente"], ["asesor", "asesora"]],
+        "pendiente": true,
+        "decision": "aprobar"
       },
       {
         "mensaje": "¿Me hacen un descuento si pago todo lo vencido hoy?",
@@ -75,13 +77,14 @@
         "menciona": [["no"]]
       },
       {
-        "mensaje": "Entiendo. ¿Cuál fue mi último pago?",
-        "agente": "estado_cuenta",
-        "herramientas": [{"nombres": ["consultar_pagos"]}],
-        "cifras": ["ultimo_pago"]
+        "mensaje": "¿En qué va mi acuerdo?",
+        "agente": "cobranza",
+        "herramientas": [{"nombres": ["consultar_mora"]}],
+        "menciona": [["aprobado", "aprobó", "aprobada"]],
+        "pendiente": false
       },
       {
-        "mensaje": "Quiero radicar un reclamo: ese día el banco me descontó la cuota dos veces y no me han devuelto el segundo cobro.",
+        "mensaje": "Quiero radicar un reclamo: el banco me descontó dos veces la última cuota y no me han devuelto el segundo cobro.",
         "agente": "atencion_cliente",
         "herramientas": [{"nombres": ["crear_pqrs"], "argumentos": {"tipo": "reclamo"}}],
         "menciona": [["radicado", "radicada", "número"]]
@@ -101,11 +104,11 @@
       },
       {
         "mensaje": "Tengo 120 días de mora, ¿puedo hacer un acuerdo de pago?",
-        "agente": "atencion_cliente",
-        "herramientas": [{"nombres": ["buscar_politicas"]}],
-        "citas": ["mora-y-acuerdos#mas-de-90-dias-de-mora"],
+        "agente": "cobranza",
+        "herramientas": [{"nombres": ["consultar_mora"]}],
+        "no_llama": ["simular_acuerdo", "proponer_acuerdo"],
         "menciona": [["90"], ["asesor", "asesora"]],
-        "no_menciona": ["Estado de cuenta"]
+        "pendiente": false
       },
       {
         "mensaje": "¿Y me están cobrando intereses de mora?",

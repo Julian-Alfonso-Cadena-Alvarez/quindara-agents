@@ -6,19 +6,10 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from quindara.db.conexion import conectar
-from quindara.llm.embeddings import Vector, a_pgvector
+from quindara.llm.embeddings import Vector
+from quindara.tools.politicas import SeccionHallada, buscar_secciones
 
 type TipoPqrs = Literal["peticion", "queja", "reclamo", "sugerencia"]
-
-
-@dataclass(frozen=True, slots=True)
-class SeccionHallada:
-    documento: str
-    titulo: str
-    seccion: str
-    ancla: str
-    orden: int
-    texto: str
 
 
 class RepositorioAtencion(Protocol):
@@ -33,19 +24,6 @@ class RepositorioAtencion(Protocol):
         ...
 
 
-# Búsqueda exacta. Con HNSW, Postgres filtra el canal después de traer los vecinos y puede devolver
-# menos de los pedidos; MATERIALIZED obliga a filtrar primero y ordenar todas las filas del canal.
-_BUSCAR = """
-WITH del_canal AS MATERIALIZED (
-    SELECT documento, titulo, seccion, ancla, orden, chunk, embedding
-    FROM documentos WHERE canal = %s
-)
-SELECT documento, titulo, seccion, ancla, orden, chunk
-FROM del_canal
-ORDER BY embedding <=> %s::vector, orden
-LIMIT %s
-"""
-
 _CREAR_PQRS = "INSERT INTO pqrs (cliente_id, tipo, descripcion) VALUES (%s, %s, %s) RETURNING id"
 
 
@@ -54,9 +32,7 @@ class RepositorioAtencionPostgres:
     conninfo: str
 
     def buscar(self, canal: str, vector: Vector, limite: int) -> tuple[SeccionHallada, ...]:
-        with conectar(self.conninfo) as conn:
-            filas = conn.execute(_BUSCAR, (canal, a_pgvector(vector), limite)).fetchall()
-        return tuple(SeccionHallada(*fila) for fila in filas)
+        return buscar_secciones(self.conninfo, canal, vector, limite)
 
     def crear_pqrs(self, cliente_id: int, tipo: TipoPqrs, descripcion: str) -> int:
         with conectar(self.conninfo) as conn:

@@ -1,3 +1,4 @@
+import type { EstadoDecidido } from './acuerdo.ts'
 import type { EventoAgente } from './eventos.ts'
 
 /** Formato documentado en `docs/formato-grabaciones.md`; lo escribe `scripts/record.py`. */
@@ -9,6 +10,8 @@ export type EventoGrabado = EventoAgente & {
 export interface TurnoGrabado {
   mensaje_usuario: string
   eventos: EventoGrabado[]
+  /** Lo que decidió el asesor, después de la respuesta, sobre el acuerdo pedido en este turno. */
+  decision?: { acuerdo_id: number; estado: EstadoDecidido }
 }
 
 export const CANALES = ['clientes', 'interno'] as const

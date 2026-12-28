@@ -1,0 +1,24 @@
+.retrato {
+  --retrato-fondo: var(--color-acento-tenue);
+  --retrato-tinta: var(--color-acento);
+
+  flex: none;
+  width: var(--retrato);
+  height: var(--retrato);
+  fill: var(--retrato-tinta);
+}
+
+.asesor {
+  --retrato-fondo: var(--color-aviso);
+  --retrato-tinta: var(--color-aviso-tinta);
+}
+
+.fondo {
+  fill: var(--retrato-fondo);
+}
+
+.trazo {
+  fill: none;
+  stroke: var(--retrato-fondo);
+  stroke-width: 1.8;
+}

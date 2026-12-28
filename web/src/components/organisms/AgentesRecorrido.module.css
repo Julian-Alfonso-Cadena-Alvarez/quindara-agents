@@ -5,6 +5,11 @@
   position: relative;
 }
 
+/* Con más de dos, ninguna línea baja entre ellos: el espacio se deja para los nombres. */
+.juntos {
+  --canal: var(--espacio-2);
+}
+
 .lista {
   position: relative;
   display: grid;

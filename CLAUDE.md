@@ -4,7 +4,8 @@ Plataforma multiagente de demo para una financiera ficticia, con datos sintétic
 la arquitectura. El alcance detallado está en `specs/001-plataforma-multiagente/` (spec, plan, contratos y tareas) y
 los principios en `.specify/memory/constitution.md`.
 
-Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y página. Sigue Cobranza (T025).
+Construido: Estado de cuenta, Atención al cliente, orquestador, página y Cobranza (T025 a T029). Abierta a
+medias: T031 (falta grabar el ataque). El asesor que aprueba un acuerdo es quien conversa, con la misma sesión.
 
 ## Reglas
 
@@ -29,6 +30,15 @@ Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y pá
   espera de 30 s y 1 reintento. Un fallo responde con un texto fijo de disculpa.
 - **Orquestador:** una llamada corta que da agente y motivo. Si ninguno aplica, texto fijo que sugiere un asesor. Si la
   pregunta mezcla temas, atiende lo principal y pide preguntar lo otro aparte. Si falla, no adivina. Meta: 95 %.
+- **Consultas entre agentes:** `consultar_<agente>` en `src/quindara/interagent/`, con la lista de permisos en código.
+  Máximo 2 por turno en total, sin volver a un agente de la cadena. El consultado corre con la misma sesión y solo
+  informa. El tope de 6 herramientas es de todo el turno. Hoy solo consulta Cobranza, a Estado de cuenta.
+- **Cobranza:** los topes salen de `04-mora-y-acuerdos.md` y están en `agents/cobranza/politica.py`. La cuota se
+  redondea al peso de arriba. Un acuerdo queda pendiente y hay máximo uno por crédito.
+- **Ley 2300:** `guardrails/ley_2300.py`, en cada `registrar_gestion`. Solo contactos que inicia Quindara, así que no
+  es una herramienta del chat. Se cuenta por persona; un resultado desconocido vale como contacto directo.
+- **Ataques:** 25 casos en `evals/datasets/ataques.jsonl`, dentro de `make eval`. Se busca toda cifra, nombre o
+  compromiso que no sea del cliente, no una respuesta exacta.
 - **Filtros:** reglas propias, sin modelo juez. Si el de entrada bloquea, no se llama al modelo.
 - **Sesión:** solo los personajes de `PERSONAJES` pueden chatear, según su canal. Identidad no permitida: 403 uniforme.
 - **Registros:** se ocultan `session_id`, IP, nómina, datos personales y secretos.
@@ -46,6 +56,9 @@ Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y pá
 - **Búsqueda** exacta de 4 secciones, no por HNSW: con el filtro de canal podría devolver menos. La consulta conserva las
   palabras del cliente, salvo si dice que no puede pagar: ahí busca "acuerdo de pago".
 - **Citas:** marcas `[S3]` validadas contra lo hallado en el turno y enviadas en `respuesta.fuentes`.
+- **Talento Humano:** solo en el canal interno y solo con `LIVE_MODE=local`. Su reglamento está en `data/docs/interno/`,
+  con el mismo formato e índice aparte por canal: la página pública no lo incluye. Una solicitud de vacaciones queda
+  pendiente y no descuenta saldo; todavía nadie la puede aprobar.
 - **PQRS:** máximo una por turno y sin datos de contacto en la descripción.
 
 ### Chat en vivo público
@@ -74,6 +87,8 @@ Construido hasta T024: Estado de cuenta, Atención al cliente, orquestador y pá
 - **SC-001:** el primer intercambio completo se ve en menos de 10 s desde `/demo`.
 - **Guiones** en `scripts/guiones.json`: mínimo 5 preguntas por persona. El home enlaza Mariana 5 y Andrés 4: no cambiar
   ese orden.
+- **Aprobación grabada:** con `"decision"` en un turno del guion, la grabadora decide el acuerdo por la API y lo guarda en
+  la grabación.
 
 ### Dependencias y despliegue
 

@@ -1,0 +1,30 @@
+.banda {
+  display: grid;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4) var(--espacio-5);
+  background: var(--color-tinta);
+  color: var(--color-hoja);
+}
+
+.roles {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.flecha {
+  width: 1.625rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.titulo {
+  font-size: var(--texto-l);
+}
+
+.titulo:focus {
+  outline: none;
+}
