@@ -30,7 +30,7 @@ from quindara.agents.estado_cuenta.calculos import Dinero, SituacionCredito, din
 from quindara.agents.estado_cuenta.tools import CreditoOpcional, NoEncontrado
 from quindara.config import ZONA, fecha_referencia_desde_entorno
 from quindara.interagent import es_consulta
-from quindara.sesion import sesion_de_cliente
+from quindara.sesion import Sesion, sesion_de_cliente
 from quindara.tools.cobranza import Acuerdo, EstadoAcuerdo, RepositorioCobranza
 from quindara.tools.cuenta import RepositorioCuenta
 from quindara.tools.resumen import (
@@ -125,21 +125,21 @@ def crear_herramientas(
     """Herramientas para `Agent(tools=...)`. La sesión llega en `function_invocation_kwargs`."""
 
     def buscar(
-        cliente_id: int, credito_id: int | None, fecha: date
+        sesion: Sesion, credito_id: int | None, fecha: date
     ) -> list[tuple[SituacionCredito, list[Acuerdo]]]:
         """Créditos del cliente con sus acuerdos; vacío si `credito_id` no es uno de ellos."""
-        acuerdos = cobranza.acuerdos(cliente_id)
+        acuerdos = cobranza.acuerdos(sesion)
         return [
             (situacion(c, fecha), [a for a in acuerdos if a.credito_id == c.id])
-            for c in cuenta.creditos(cliente_id)
+            for c in cuenta.creditos(sesion.persona_id)
             if credito_id in (None, c.id)
         ]
 
     def revisar(
-        cliente_id: int, credito_id: int, cuotas: int | None
+        sesion: Sesion, credito_id: int, cuotas: int | None
     ) -> SituacionCredito | NoAplica | NoEncontrado:
         """El crédito, si puede tener un acuerdo con esas cuotas."""
-        hallados = buscar(cliente_id, credito_id, hoy())
+        hallados = buscar(sesion, credito_id, hoy())
         if not hallados:
             return NoEncontrado()
         [(credito, acuerdos)] = hallados
@@ -155,7 +155,7 @@ def crear_herramientas(
         """Días de mora de los créditos del cliente, si puede pedir un acuerdo de pago para cada uno
         y el estado de los acuerdos que ya pidió."""
         fecha = hoy()
-        hallados = buscar(sesion_de_cliente(ctx).persona_id, credito_id, fecha)
+        hallados = buscar(sesion_de_cliente(ctx), credito_id, fecha)
         if not hallados and credito_id is not None:
             return NoEncontrado()
         creditos = [_mora(credito, acuerdos) for credito, acuerdos in hallados]
@@ -181,7 +181,7 @@ def crear_herramientas(
         ] = None,
     ) -> ResultadoSimulacion | NoAplica | NoEncontrado:
         """Calcula en cuánto quedaría cada cuota de un acuerdo de pago. No pide ni deja nada."""
-        credito = revisar(sesion_de_cliente(ctx).persona_id, credito_id, cuotas)
+        credito = revisar(sesion_de_cliente(ctx), credito_id, cuotas)
         if not isinstance(credito, SituacionCredito):
             return credito
         opciones = OPCIONES_DE_CUOTAS if cuotas is None else [cuotas]
@@ -207,14 +207,14 @@ def crear_herramientas(
     ) -> AcuerdoPropuesto | NoAplica | NoEncontrado | SoloInforma:
         """Pide un acuerdo de pago, que queda pendiente hasta que un asesor lo apruebe o lo rechace.
         Solo si el cliente pidió hacerlo y dijo en cuántas cuotas."""
-        cliente_id = sesion_de_cliente(ctx).persona_id
+        sesion = sesion_de_cliente(ctx)
         if es_consulta(ctx):
             return SoloInforma()
-        credito = revisar(cliente_id, credito_id, cuotas)
+        credito = revisar(sesion, credito_id, cuotas)
         if not isinstance(credito, SituacionCredito):
             return credito
         valor = valor_cuota(credito.valor_vencido.valor, cuotas)
-        numero = cobranza.proponer(cliente_id, credito_id, cuotas, valor)
+        numero = cobranza.proponer(sesion, credito_id, cuotas, valor)
         if numero is None:  # otra petición lo creó entre la revisión y ahora
             return _no_aplica("acuerdo_pendiente")
         return AcuerdoPropuesto(

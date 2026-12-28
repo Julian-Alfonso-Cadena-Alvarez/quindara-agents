@@ -90,6 +90,8 @@ def test_valor_de_la_cuota() -> None:
 
 @pytest.fixture
 def llamar(repositorio: RepositorioCuenta, cobranza_falsa: CobranzaFalsa) -> Callable[..., Any]:
+    conversacion = str(uuid4())
+
     def _llamar(
         nombre: str,
         persona_id: int = MORA_45,
@@ -99,7 +101,7 @@ def llamar(repositorio: RepositorioCuenta, cobranza_falsa: CobranzaFalsa) -> Cal
     ) -> dict[str, Any]:
         creadas = crear_herramientas(repositorio, cobranza_falsa, lambda: HOY)
         herramienta = {h.name: h for h in creadas}[nombre]
-        kwargs = extra or kwargs_de_sesion(Sesion(canal, persona_id, str(uuid4())))
+        kwargs = extra or kwargs_de_sesion(Sesion(canal, persona_id, conversacion))
         ctx = FunctionInvocationContext(function=herramienta, arguments=argumentos, kwargs=kwargs)
         contenidos = asyncio.run(herramienta.invoke(arguments=argumentos, context=ctx))
         datos: dict[str, Any] = json.loads(contenidos[0].text or "")

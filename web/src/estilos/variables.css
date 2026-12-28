@@ -21,6 +21,7 @@
   --color-aviso: #fff0c2;
   --color-aviso-tinta: #4f3b00;
   --color-vencida: #a87400;
+  --color-velo: rgb(30 37 71 / 45%);
 
   /* Tipografía: solo fuentes del sistema */
   --fuente-texto: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
@@ -59,6 +60,7 @@
   --ancho-rotulo: 15rem; /* títulos de sección del inicio, a la izquierda */
   --ancho-credito: 20rem;
   --ancho-indice: 18rem;
+  --ancho-tarjeta: 27rem;
   --alto-ejemplo: 25rem; /* lo reserva mientras carga */
   --alto-cuota: 0.75rem;
   --alto-control: 2.75rem;
@@ -68,6 +70,7 @@
   --alto-pie: 7.5rem; /* la barra fija más alta: el formulario en vivo */
   --alto-barra: 0.5rem;
   --icono: 1.125rem;
+  --retrato: 2.25rem;
   --punto: 0.4375rem;
   --alto-cursor: 1.15em;
   --numero: 1.375rem;
@@ -92,6 +95,8 @@
   --radio-s: 0.25rem;
   --radio-m: 0.75rem;
   --radio-redondo: 50%;
+  --radio-pastilla: 999px;
+  --sombra-flotante: 0 0.75rem 2rem rgb(18 22 42 / 30%);
 
   /* Movimiento */
   --duracion-espera: 1200ms;
@@ -100,6 +105,11 @@
   --duracion-tramo-minima: 140ms;
   --duracion-encendido: 160ms;
   --demora-maxima: 400ms; /* tope para todos los eventos que llegan juntos */
+  /* Solicitud por decidir: entra con rebote y brinca al final de cada llamado. */
+  --duracion-entrada: 700ms;
+  --curva-rebote: cubic-bezier(0.2, 1.25, 0.35, 1);
+  --duracion-llamado: 6000ms;
+  --duracion-tarjeta: 350ms;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -118,5 +128,6 @@
     --color-aviso: #43380f;
     --color-aviso-tinta: #ffe9a6;
     --color-vencida: #e8b93f;
+    --color-velo: rgb(0 0 0 / 60%);
   }
 }

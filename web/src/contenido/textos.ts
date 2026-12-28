@@ -234,6 +234,42 @@ export const TEXTOS = {
     descargando: 'Descargando…',
   },
 
+  /** Quien conversa toma también el papel del asesor que decide su solicitud. */
+  asesor: {
+    aviso: '1 solicitud por decidir',
+    anuncio: 'Tienes una solicitud por decidir como asesor.',
+    titulo: 'Ahora tomas el rol de asesor',
+    explicacion: (nombre: string) =>
+      `Como ${nombre} pediste un acuerdo de pago. Solo vale si lo aprueba una persona, y en esta demo esa persona eres tú.`,
+    acuerdo: 'Acuerdo',
+    numero: (id: number) => `número ${id}`,
+    credito: 'Crédito',
+    nombreCredito: (producto: string, id: number) => `${producto}, número ${id}`,
+    vencido: 'Vencido',
+    propuesta: 'Propuesta',
+    cuotas: (cuotas: number, valor: string) => `${cuotas} cuotas de ${valor}`,
+    regla: (dias: number, maximo: number) =>
+      `Cumple las reglas: tiene ${dias} días de mora, el máximo es ${maximo}, y no hay otro acuerdo pendiente.`,
+    cargando: 'Buscando la solicitud…',
+    aprobar: 'Aprobar',
+    rechazar: 'Rechazar',
+    despues: 'Decidir después',
+    reintentar: 'Reintentar',
+    vuelves: (nombre: string) => `Vuelves a ser ${nombre}`,
+    decidiste: {
+      aprobado: (id: number) => `Aprobaste el acuerdo ${id}.`,
+      rechazado: (id: number) => `Rechazaste el acuerdo ${id}.`,
+    },
+    guardado: 'Quedó guardado en la base y el agente ya lo sabe.',
+    preguntar: 'Preguntar en qué va mi acuerdo',
+    pregunta: '¿En qué va mi acuerdo?',
+    cerrar: 'Cerrar',
+    enElChat: {
+      aprobado: (id: number) => `Un asesor aprobó el acuerdo ${id}.`,
+      rechazado: (id: number) => `Un asesor rechazó el acuerdo ${id}.`,
+    },
+  },
+
   sinCupo: {
     titulo: 'Esto es una demo y el chat en vivo no está disponible',
     tituloCupo: 'Esto es una demo y se quedó sin cupo',

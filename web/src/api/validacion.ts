@@ -1,3 +1,4 @@
+import { ESTADOS_ACUERDO, type Acuerdo } from './acuerdo.ts'
 import { FILTROS, MOTIVOS_SIN_CUPO, type EventoAgente, type Fuente } from './eventos.ts'
 import {
   CANALES,
@@ -275,6 +276,22 @@ function validarResumen(o: Objeto, prefijo: string): ResumenGrabacion {
 }
 
 /** Convierte un JSON desconocido en `Grabacion` o lanza `ErrorGrabacion` con el campo que falla. */
+export function validarAcuerdo(valor: unknown): Acuerdo {
+  const d = objeto(valor, 'acuerdo')
+  const dinero = (campo: string) => texto(objeto(d[campo], campo).texto, `${campo}.texto`)
+  return {
+    id: entero(d.id, 'id'),
+    creditoId: entero(d.credito_id, 'credito_id'),
+    producto: texto(d.producto, 'producto'),
+    valorVencido: dinero('valor_vencido'),
+    diasMora: cantidad(d.dias_mora, 'dias_mora'),
+    diasMoraMaximo: cantidad(d.dias_mora_maximo, 'dias_mora_maximo'),
+    cuotas: cantidad(d.cuotas_propuestas, 'cuotas_propuestas'),
+    valorCuota: dinero('valor_cuota'),
+    estado: unoDe(d.estado, ESTADOS_ACUERDO, 'estado'),
+  }
+}
+
 export function validarGrabacion(valor: unknown): Grabacion {
   const g = objeto(valor, 'grabación')
   return {

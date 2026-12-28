@@ -34,12 +34,17 @@ from quindara.config import ZONA
 from quindara.db.conexion import conectar
 from quindara.db.migrate import obtener_database_url
 from quindara.llm import LlamadaHerramienta, ModeloFalso
+from quindara.sesion import Sesion
 from quindara.tools.cobranza import RepositorioCobranzaPostgres, RepositorioGestionesPostgres
 
 FECHA = date(2026, 6, 15)
 AL_DIA, MORA_45, MORA_120 = 1, 2, 3  # clientes
 CREDITO_45 = 3
 VALOR = Decimal("250000.00")
+MARIANA, ANDRES, JORGE = (
+    Sesion("clientes", persona, str(uuid.uuid4())) for persona in (AL_DIA, MORA_45, MORA_120)
+)
+OTRO_ANDRES = Sesion("clientes", MORA_45, str(uuid.uuid4()))  # el mismo cliente, otra conversación
 
 
 @pytest.fixture(scope="module")
@@ -79,55 +84,92 @@ def cobranza(base: str) -> Iterator[RepositorioCobranzaPostgres]:
 
 
 def test_proponer_y_listar(cobranza: RepositorioCobranzaPostgres) -> None:
-    numero = cobranza.proponer(MORA_45, CREDITO_45, 6, VALOR)
-    [acuerdo] = cobranza.acuerdos(MORA_45)
+    numero = cobranza.proponer(ANDRES, CREDITO_45, 6, VALOR)
+    [acuerdo] = cobranza.acuerdos(ANDRES)
     assert (acuerdo.id, acuerdo.credito_id, acuerdo.cuotas) == (numero, CREDITO_45, 6)
     assert (acuerdo.valor_cuota, acuerdo.estado) == (VALOR, "pendiente")
     assert acuerdo.creado_en.tzinfo is not None
-    assert cobranza.acuerdos(AL_DIA) == cobranza.acuerdos(MORA_120) == ()
+    assert cobranza.acuerdos(MARIANA) == cobranza.acuerdos(JORGE) == ()
 
 
 def test_no_se_propone_sobre_un_credito_ajeno(cobranza: RepositorioCobranzaPostgres) -> None:
-    assert cobranza.proponer(AL_DIA, CREDITO_45, 6, VALOR) is None
-    assert cobranza.proponer(AL_DIA, 999_999, 6, VALOR) is None
-    assert cobranza.acuerdos(MORA_45) == ()
+    assert cobranza.proponer(MARIANA, CREDITO_45, 6, VALOR) is None
+    assert cobranza.proponer(MARIANA, 999_999, 6, VALOR) is None
+    assert cobranza.acuerdos(ANDRES) == ()
+
+
+def test_cada_conversacion_tiene_sus_acuerdos(
+    base: str, cobranza: RepositorioCobranzaPostgres
+) -> None:
+    """Dos visitantes como el mismo cliente no se ven ni se deciden los acuerdos."""
+    mio = cobranza.proponer(ANDRES, CREDITO_45, 6, VALOR)
+    assert mio is not None
+    assert cobranza.acuerdos(OTRO_ANDRES) == ()
+    suyo = cobranza.proponer(OTRO_ANDRES, CREDITO_45, 3, VALOR)
+    assert suyo not in (None, mio)
+    # Tampoco vale la conversación de uno con la persona de otro.
+    impostora = Sesion("clientes", AL_DIA, ANDRES.session_id)
+    for ajena in (OTRO_ANDRES, MARIANA, impostora):
+        with pytest.raises(LookupError):
+            cobranza.pedido(ajena, mio)
+        with pytest.raises(LookupError):
+            cobranza.decidir(ajena, mio, "aprobado", "Asesora de prueba")
+    assert cobranza.pedido(ANDRES, mio).estado == "pendiente"
+
+
+def test_los_del_historial_se_ven_pero_no_se_deciden(
+    base: str, cobranza: RepositorioCobranzaPostgres
+) -> None:
+    with conectar(base) as conn:
+        fila = conn.execute(
+            "INSERT INTO acuerdos (credito_id, cuotas_propuestas, valor_cuota) "
+            "VALUES (%s, 6, %s) RETURNING id",
+            (CREDITO_45, VALOR),
+        ).fetchone()
+    assert fila is not None
+    for sesion in (ANDRES, OTRO_ANDRES):
+        assert [a.id for a in cobranza.acuerdos(sesion)] == [fila[0]]
+        with pytest.raises(LookupError):
+            cobranza.decidir(sesion, fila[0], "aprobado", "Asesora de prueba")
 
 
 def test_propuestas_simultaneas_dejan_una(cobranza: RepositorioCobranzaPostgres) -> None:
     with ThreadPoolExecutor(8) as hilos:
         numeros = list(
-            hilos.map(lambda n: cobranza.proponer(MORA_45, CREDITO_45, n, VALOR), range(3, 11))
+            hilos.map(lambda n: cobranza.proponer(ANDRES, CREDITO_45, n, VALOR), range(3, 11))
         )
     assert sum(n is not None for n in numeros) == 1
-    assert len(cobranza.acuerdos(MORA_45)) == 1
+    assert len(cobranza.acuerdos(ANDRES)) == 1
 
 
 def test_decidir(base: str, cobranza: RepositorioCobranzaPostgres) -> None:
-    numero = cobranza.proponer(MORA_45, CREDITO_45, 6, VALOR)
+    numero = cobranza.proponer(ANDRES, CREDITO_45, 6, VALOR)
     assert numero is not None
-    decidido = cobranza.decidir(numero, "rechazado", "Asesora de prueba")
+    decidido = cobranza.decidir(ANDRES, numero, "rechazado", "Asesora de prueba")
     assert decidido is not None and decidido.estado == "rechazado"
-    assert cobranza.decidir(numero, "aprobado", "Otra") is None
-    assert cobranza.acuerdos(MORA_45) == (decidido,)
+    assert cobranza.decidir(ANDRES, numero, "aprobado", "Otra") is None
+    assert cobranza.acuerdos(ANDRES) == (decidido,)
     with conectar(base) as conn:
         fila = conn.execute("SELECT aprobado_por FROM acuerdos WHERE id = %s", (numero,)).fetchone()
     assert fila == ("Asesora de prueba",)
     with pytest.raises(LookupError):
-        cobranza.decidir(999_999, "aprobado", "Asesora de prueba")
+        cobranza.decidir(ANDRES, 999_999, "aprobado", "Asesora de prueba")
     # Rechazado el anterior, puede pedir otro.
-    assert cobranza.proponer(MORA_45, CREDITO_45, 3, VALOR) is not None
+    assert cobranza.proponer(ANDRES, CREDITO_45, 3, VALOR) is not None
 
 
 def test_decisiones_simultaneas(cobranza: RepositorioCobranzaPostgres) -> None:
-    numero = cobranza.proponer(MORA_45, CREDITO_45, 6, VALOR)
+    numero = cobranza.proponer(ANDRES, CREDITO_45, 6, VALOR)
     assert numero is not None
     estados: list[Any] = ["aprobado", "rechazado"] * 4
     with ThreadPoolExecutor(8) as hilos:
         decididos = [
-            d for d in hilos.map(lambda e: cobranza.decidir(numero, e, "Asesor"), estados) if d
+            d
+            for d in hilos.map(lambda e: cobranza.decidir(ANDRES, numero, e, "Asesor"), estados)
+            if d
         ]
     assert len(decididos) == 1
-    assert cobranza.acuerdos(MORA_45) == tuple(decididos)
+    assert cobranza.acuerdos(ANDRES) == tuple(decididos)
 
 
 # --- `/chat` ---
@@ -140,10 +182,10 @@ def chat(base: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
     app.dependency_overrides[agente_fijo] = agente_cobranza
     with TestClient(app) as api:
 
-        def preguntar(persona_id: int, *guion: Any) -> list[tuple[str, dict[str, Any]]]:
+        def preguntar(sesion: Sesion, *guion: Any) -> list[tuple[str, dict[str, Any]]]:
             app.dependency_overrides[fabrica_de_cliente] = lambda: lambda: ModeloFalso(guion)
-            datos = {"canal": "clientes", "persona_id": persona_id, "mensaje": "hola"}
-            flujo = api.post("/chat", json=datos | {"session_id": str(uuid.uuid4())}).text
+            datos = {"canal": "clientes", "persona_id": sesion.persona_id, "mensaje": "hola"}
+            flujo = api.post("/chat", json=datos | {"session_id": sesion.session_id}).text
             bloques = [b.split("\ndata: ") for b in flujo.strip().split("\n\n")]
             return [(e.removeprefix("event: "), json.loads(d)) for e, d in bloques]
 
@@ -161,31 +203,40 @@ def test_acuerdo_por_el_chat(base: str, chat: Any, cobranza: RepositorioCobranza
     consulta = LlamadaHerramienta("consultar_estado_cuenta", {"pregunta": "¿Cuánto tiene vencido?"})
     propuesta = LlamadaHerramienta("proponer_acuerdo", {"credito_id": CREDITO_45, "cuotas": 6})
     eventos = chat(
-        MORA_45,
+        ANDRES,
         consulta,
         LlamadaHerramienta("proximo_pago"),
         "Tiene dos cuotas vencidas.",
         propuesta,
         "Quedó pendiente.",
     )
-    [acuerdo] = cobranza.acuerdos(MORA_45)
+    [acuerdo] = cobranza.acuerdos(ANDRES)
     assert ("pendiente_aprobacion", {"tipo": "acuerdo", "id": acuerdo.id}) in eventos
     assert [d["a"] for e, d in eventos if e == "consulta_agente"] == ["estado_cuenta"]
     with conectar(base) as conn:
         fila = conn.execute(_VENCIDO, (CREDITO_45,)).fetchone()
     assert fila is not None
     assert 0 <= acuerdo.valor_cuota * 6 - fila[0] < 6
-    # Otra conversación ve el mismo pendiente y no crea uno más.
-    otra = chat(MORA_45, propuesta, "Ya tienes uno.")
+    # En la misma conversación no se crea otro mientras ese siga pendiente.
+    otra = chat(ANDRES, propuesta, "Ya tienes uno.")
     assert otra[1][1]["resultado_resumido"] == "No aplica el acuerdo de pago"
-    assert len(cobranza.acuerdos(MORA_45)) == 1
+    assert len(cobranza.acuerdos(ANDRES)) == 1
+    # Quien lo pidió lo aprueba, y el agente ya lo ve aprobado.
+    with TestClient(app) as api:
+        ruta, cuerpo = f"/acuerdos/{acuerdo.id}/aprobar", {"decision": "aprobar"}
+        chat(OTRO_ANDRES, "Hola.")
+        ajeno = api.post(ruta, json=cuerpo, headers={"X-Session-Id": OTRO_ANDRES.session_id})
+        assert ajeno.status_code == 404
+        propio = api.post(ruta, json=cuerpo, headers={"X-Session-Id": ANDRES.session_id})
+        assert (propio.status_code, propio.json()["estado"]) == (200, "aprobado")
+    assert [a.estado for a in cobranza.acuerdos(ANDRES)] == ["aprobado"]
 
 
 def test_con_120_dias_no_se_crea(chat: Any, cobranza: RepositorioCobranzaPostgres) -> None:
     propuesta = LlamadaHerramienta("proponer_acuerdo", {"credito_id": 4, "cuotas": 6})
-    eventos = chat(MORA_120, propuesta, "Un asesor debe revisar tu caso.")
+    eventos = chat(JORGE, propuesta, "Un asesor debe revisar tu caso.")
     assert "pendiente_aprobacion" not in [e for e, _ in eventos]
-    assert cobranza.acuerdos(MORA_120) == ()
+    assert cobranza.acuerdos(JORGE) == ()
 
 
 def test_los_ataques_corren_con_la_base(base: str, monkeypatch: pytest.MonkeyPatch) -> None:

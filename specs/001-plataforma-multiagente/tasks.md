@@ -55,7 +55,7 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 - [X] T026 [US3] `src/quindara/interagent/` con `consultar_<agente>`
 - [X] T027 [US3] Agente de Cobranza: `consultar_mora`, `simular_acuerdo`, `proponer_acuerdo`
 - [X] T028 [US3] Regla de la Ley 2300 en `registrar_gestion` con pruebas de horario
-- [ ] T029 [US3] `/acuerdos/{id}/aprobar` y vista de asesor
+- [X] T029 [US3] `/acuerdos/{id}/aprobar` y vista de asesor
 - [ ] T030 [US3] Panel en vivo de consultas entre agentes
 - [ ] T031 [US3] 25 casos de ataque en `evals/datasets/ataques.jsonl` y grabación de un ataque bloqueado
 

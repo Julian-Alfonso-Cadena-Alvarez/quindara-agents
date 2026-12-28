@@ -1,0 +1,79 @@
+/* En celular es una hoja que sube desde abajo; en pantallas anchas, una tarjeta en la esquina. */
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: var(--color-velo);
+}
+
+.tarjeta {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 4;
+  overflow-y: auto;
+  max-height: 90dvh;
+  border-radius: var(--radio-m) var(--radio-m) 0 0;
+  background: var(--color-hoja);
+  box-shadow: var(--sombra-flotante);
+}
+
+.cuerpo {
+  display: grid;
+  justify-items: start;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4) var(--espacio-5) var(--espacio-3);
+}
+
+.cuerpo > dl {
+  justify-self: stretch;
+}
+
+.regla {
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+}
+
+.acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-self: stretch;
+  gap: var(--espacio-3);
+}
+
+@media (min-width: 48rem) {
+  .velo {
+    display: none;
+  }
+
+  .tarjeta {
+    inset: var(--espacio-5) var(--espacio-5) auto auto;
+    width: var(--ancho-tarjeta);
+    max-height: calc(100dvh - 2 * var(--espacio-5));
+    border: var(--trazo) solid var(--color-borde-control);
+    border-radius: var(--radio-m);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tarjeta {
+    animation: subir var(--duracion-tarjeta) ease-out backwards;
+  }
+
+  @media (min-width: 48rem) {
+    .tarjeta {
+      animation-name: entrar;
+    }
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes entrar {
+  from {
+    transform: translateX(110%);
+  }
+}

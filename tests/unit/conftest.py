@@ -20,6 +20,7 @@ from quindara.api.chat import fabrica_de_cliente
 from quindara.config import ZONA
 from quindara.db.migrate import obtener_database_url
 from quindara.llm import ClienteChat, ModeloFalso
+from quindara.sesion import Sesion
 from quindara.tools.cobranza import Acuerdo
 from quindara.tools.cuenta import Credito, Cuota, Pago, RepositorioCuenta, Titular
 
@@ -58,41 +59,52 @@ class RepositorioFalso:
 
 
 class CobranzaFalsa:
-    """Acuerdos en memoria, con la regla de uno pendiente por crédito."""
+    """Acuerdos en memoria: uno pendiente por crédito en cada conversación."""
 
     def __init__(self, cuenta: RepositorioCuenta) -> None:
         self._cuenta = cuenta
         self.guardados: list[Acuerdo] = []
+        self._de: dict[int, str] = {}  # la conversación de cada acuerdo
 
     def _propios(self, cliente_id: int) -> set[int]:
         return {c.id for c in self._cuenta.creditos(cliente_id)}
 
-    def acuerdos(self, cliente_id: int) -> tuple[Acuerdo, ...]:
-        propios = self._propios(cliente_id)
-        return tuple(a for a in reversed(self.guardados) if a.credito_id in propios)
+    def acuerdos(self, sesion: Sesion) -> tuple[Acuerdo, ...]:
+        return tuple(a for a in reversed(self.guardados) if self._es_de(sesion, a))
+
+    def _es_de(self, sesion: Sesion, acuerdo: Acuerdo) -> bool:
+        return self._de[acuerdo.id] == sesion.session_id and acuerdo.credito_id in self._propios(
+            sesion.persona_id
+        )
 
     def proponer(
-        self, cliente_id: int, credito_id: int, cuotas: int, valor_cuota: Decimal
+        self, sesion: Sesion, credito_id: int, cuotas: int, valor_cuota: Decimal
     ) -> int | None:
-        pendientes = {a.credito_id for a in self.guardados if a.estado == "pendiente"}
-        if credito_id in pendientes or credito_id not in self._propios(cliente_id):
+        pendientes = {a.credito_id for a in self.acuerdos(sesion) if a.estado == "pendiente"}
+        if credito_id in pendientes or credito_id not in self._propios(sesion.persona_id):
             return None
         numero = 21 + len(self.guardados)
         creado = datetime(2026, 12, 21, 10, tzinfo=ZONA)
         nuevo = Acuerdo(numero, credito_id, cuotas, valor_cuota, "pendiente", creado)
         self.guardados.append(nuevo)
+        self._de[numero] = sesion.session_id
         return numero
 
-    def decidir(
-        self, acuerdo_id: int, estado: Literal["aprobado", "rechazado"], asesor: str
-    ) -> Acuerdo | None:
-        for i, acuerdo in enumerate(self.guardados):
+    def pedido(self, sesion: Sesion, acuerdo_id: int) -> Acuerdo:
+        for acuerdo in self.acuerdos(sesion):
             if acuerdo.id == acuerdo_id:
-                if acuerdo.estado != "pendiente":
-                    return None
-                self.guardados[i] = replace(acuerdo, estado=estado)
-                return self.guardados[i]
+                return acuerdo
         raise LookupError
+
+    def decidir(
+        self, sesion: Sesion, acuerdo_id: int, estado: Literal["aprobado", "rechazado"], asesor: str
+    ) -> Acuerdo | None:
+        acuerdo = self.pedido(sesion, acuerdo_id)
+        if acuerdo.estado != "pendiente":
+            return None
+        decidido = replace(acuerdo, estado=estado)
+        self.guardados[self.guardados.index(acuerdo)] = decidido
+        return decidido
 
 
 @pytest.fixture(scope="session")

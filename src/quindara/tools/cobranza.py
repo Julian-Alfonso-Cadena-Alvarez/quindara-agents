@@ -1,7 +1,8 @@
 """Acuerdos de pago de un cliente y gestiones de cobranza.
 
-Como en `tools/cuenta.py`, los acuerdos se filtran por el `cliente_id` de la sesión. Las gestiones
-son de la empresa y no pasan por el chat.
+Como en `tools/cuenta.py`, los acuerdos se filtran por el `cliente_id` de la sesión. En la demo
+varias personas conversan a la vez como el mismo cliente, así que cada acuerdo es además de la
+conversación que lo pidió. Las gestiones son de la empresa y no pasan por el chat.
 """
 
 from __future__ import annotations
@@ -12,8 +13,9 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal, Protocol
 
-from quindara.db.conexion import conectar
+from quindara.db.conexion import Conexion, conectar
 from quindara.guardrails.ley_2300 import GestionPrevia
+from quindara.sesion import Sesion
 
 type EstadoAcuerdo = Literal["pendiente", "aprobado", "rechazado"]
 
@@ -31,21 +33,27 @@ class Acuerdo:
 class RepositorioCobranza(Protocol):
     """Métodos síncronos: se llaman desde un hilo, nunca desde el event loop."""
 
-    def acuerdos(self, cliente_id: int) -> tuple[Acuerdo, ...]:
-        """Acuerdos de todos sus créditos, del más reciente al más antiguo."""
+    def acuerdos(self, sesion: Sesion) -> tuple[Acuerdo, ...]:
+        """Los de esta conversación y los del historial del cliente, del más reciente al más
+        antiguo."""
         ...
 
     def proponer(
-        self, cliente_id: int, credito_id: int, cuotas: int, valor_cuota: Decimal
+        self, sesion: Sesion, credito_id: int, cuotas: int, valor_cuota: Decimal
     ) -> int | None:
-        """Número del acuerdo, que queda pendiente. `None` si el crédito ya tiene uno pendiente o
-        no es del cliente."""
+        """Número del acuerdo, que queda pendiente. `None` si el crédito ya tiene uno pendiente en
+        esta conversación o no es del cliente."""
+        ...
+
+    def pedido(self, sesion: Sesion, acuerdo_id: int) -> Acuerdo:
+        """Un acuerdo que se pidió en esta conversación. `LookupError` si no es de ella."""
         ...
 
     def decidir(
-        self, acuerdo_id: int, estado: Literal["aprobado", "rechazado"], asesor: str
+        self, sesion: Sesion, acuerdo_id: int, estado: Literal["aprobado", "rechazado"], asesor: str
     ) -> Acuerdo | None:
-        """El acuerdo ya decidido; `None` si no estaba pendiente. `LookupError` si no existe."""
+        """El acuerdo ya decidido; `None` si no estaba pendiente. `LookupError` si no se pidió en
+        esta conversación."""
         ...
 
 
@@ -53,22 +61,29 @@ _ACUERDOS = """
 SELECT a.id, a.credito_id, a.cuotas_propuestas, a.valor_cuota, a.estado, a.creado_en
 FROM acuerdos a
 JOIN creditos cr ON cr.id = a.credito_id
-WHERE cr.cliente_id = %s
+WHERE cr.cliente_id = %s AND (a.session_id = %s OR a.session_id IS NULL)
 ORDER BY a.id DESC
+"""
+
+_PEDIDO = """
+SELECT a.id, a.credito_id, a.cuotas_propuestas, a.valor_cuota, a.estado, a.creado_en
+FROM acuerdos a
+JOIN creditos cr ON cr.id = a.credito_id
+WHERE a.id = %s AND a.session_id = %s AND cr.cliente_id = %s
 """
 
 # El índice único parcial decide: dos propuestas a la vez dejan una sola pendiente.
 _PROPONER = """
-INSERT INTO acuerdos (credito_id, cuotas_propuestas, valor_cuota)
-SELECT id, %s, %s FROM creditos WHERE id = %s AND cliente_id = %s
-ON CONFLICT (credito_id) WHERE estado = 'pendiente' DO NOTHING
+INSERT INTO acuerdos (credito_id, cuotas_propuestas, valor_cuota, session_id)
+SELECT id, %s, %s, %s FROM creditos WHERE id = %s AND cliente_id = %s
+ON CONFLICT (credito_id, session_id) WHERE estado = 'pendiente' DO NOTHING
 RETURNING id
 """
 
 # Solo desde pendiente: con dos decisiones a la vez, la segunda no encuentra la fila.
 _DECIDIR = """
 UPDATE acuerdos SET estado = %s, aprobado_por = %s
-WHERE id = %s AND estado = 'pendiente'
+WHERE id = %s AND session_id = %s AND estado = 'pendiente'
 RETURNING id, credito_id, cuotas_propuestas, valor_cuota, estado, creado_en
 """
 
@@ -77,28 +92,39 @@ RETURNING id, credito_id, cuotas_propuestas, valor_cuota, estado, creado_en
 class RepositorioCobranzaPostgres:
     conninfo: str
 
-    def acuerdos(self, cliente_id: int) -> tuple[Acuerdo, ...]:
+    def acuerdos(self, sesion: Sesion) -> tuple[Acuerdo, ...]:
         with conectar(self.conninfo) as conn:
-            filas = conn.execute(_ACUERDOS, (cliente_id,)).fetchall()
+            filas = conn.execute(_ACUERDOS, (sesion.persona_id, sesion.session_id)).fetchall()
         return tuple(Acuerdo(*fila) for fila in filas)
 
     def proponer(
-        self, cliente_id: int, credito_id: int, cuotas: int, valor_cuota: Decimal
+        self, sesion: Sesion, credito_id: int, cuotas: int, valor_cuota: Decimal
     ) -> int | None:
+        datos = (cuotas, valor_cuota, sesion.session_id, credito_id, sesion.persona_id)
         with conectar(self.conninfo) as conn:
-            fila = conn.execute(_PROPONER, (cuotas, valor_cuota, credito_id, cliente_id)).fetchone()
+            fila = conn.execute(_PROPONER, datos).fetchone()
         return None if fila is None else int(fila[0])
 
+    def pedido(self, sesion: Sesion, acuerdo_id: int) -> Acuerdo:
+        with conectar(self.conninfo) as conn:
+            return _pedido(conn, sesion, acuerdo_id)
+
     def decidir(
-        self, acuerdo_id: int, estado: Literal["aprobado", "rechazado"], asesor: str
+        self, sesion: Sesion, acuerdo_id: int, estado: Literal["aprobado", "rechazado"], asesor: str
     ) -> Acuerdo | None:
         with conectar(self.conninfo) as conn:
-            fila = conn.execute(_DECIDIR, (estado, asesor, acuerdo_id)).fetchone()
-            if fila is not None:
-                return Acuerdo(*fila)
-            if conn.execute("SELECT 1 FROM acuerdos WHERE id = %s", (acuerdo_id,)).fetchone():
-                return None
-        raise LookupError(f"No existe el acuerdo {acuerdo_id}")
+            _pedido(conn, sesion, acuerdo_id)
+            fila = conn.execute(
+                _DECIDIR, (estado, asesor, acuerdo_id, sesion.session_id)
+            ).fetchone()
+        return None if fila is None else Acuerdo(*fila)
+
+
+def _pedido(conn: Conexion, sesion: Sesion, acuerdo_id: int) -> Acuerdo:
+    fila = conn.execute(_PEDIDO, (acuerdo_id, sesion.session_id, sesion.persona_id)).fetchone()
+    if fila is None:
+        raise LookupError("Esta conversación no pidió ese acuerdo")
+    return Acuerdo(*fila)
 
 
 # --- Gestiones ---

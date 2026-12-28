@@ -20,6 +20,8 @@ interface Props {
   /** Va entre la pregunta y la respuesta; en pantallas anchas está en su propia columna. */
   recorrido?: ReactNode
   extra?: (herramienta: Herramienta) => ReactNode
+  /** Va al final, después de la respuesta. */
+  cierre?: ReactNode
   onAbrirFuente?: () => void
 }
 
@@ -65,6 +67,7 @@ export function TurnoConversacion({
   escribiendo = null,
   recorrido,
   extra,
+  cierre,
   onAbrirFuente,
 }: Props) {
   const respondido = turno.chat.some(({ evento }) => evento !== 'pendiente_aprobacion')
@@ -97,6 +100,7 @@ export function TurnoConversacion({
           const oferta = evento.evento === 'herramienta' && extra?.(evento.datos)
           return oferta && <div key={i}>{oferta}</div>
         })}
+        {cierre}
         {enCurso && !respondido && <Esperando texto={textos.trabajando} />}
       </div>
     </li>

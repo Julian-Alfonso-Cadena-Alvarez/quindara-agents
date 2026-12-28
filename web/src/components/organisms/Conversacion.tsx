@@ -38,6 +38,10 @@ interface Props {
   pie: ReactNode
   /** Lo que ofrece una herramienta usada, por ejemplo la descarga del certificado. */
   extra?: (herramienta: Herramienta) => ReactNode
+  /** Lo que pasó después de la respuesta, por ejemplo la decisión de un asesor. */
+  cierre?: (turno: Turno) => ReactNode
+  /** Lo que espera una decisión de quien conversa: sale junto a la barra del pie. */
+  solicitud?: ReactNode
   /** Se eligió ver el recorrido de una pregunta anterior. */
   onVerAnterior?: () => void
   /** Se abrió, en otra pestaña, una sección que citó un agente. */
@@ -60,6 +64,8 @@ export function Conversacion({
   aviso,
   pie,
   extra,
+  cierre,
+  solicitud,
   onVerAnterior,
   onAbrirFuente,
 }: Props) {
@@ -67,7 +73,10 @@ export function Conversacion({
   // El recorrido empieza cuando la pregunta se envía, no mientras se escribe.
   const preguntando = escribiendo?.tipo === 'pregunta'
   const enviados = useMemo(() => (preguntando ? turnos.slice(0, -1) : turnos), [turnos, preguntando])
-  const final = useSeguirFinal(enviados, enCurso || escribiendo !== null, corrida)
+  const porDecidir = Boolean(solicitud)
+  const cambio = useMemo(() => [enviados, cierre, porDecidir], [enviados, cierre, porDecidir])
+  const activo = enCurso || escribiendo !== null || porDecidir
+  const final = useSeguirFinal(cambio, activo, corrida)
   const ancha = usePantallaAncha()
   const ultimo = turnos.at(-1)
   const desde = useLlegadas(ultimo ? ultimo.primerPaso + ultimo.eventos.length : 0, corrida)
@@ -104,6 +113,7 @@ export function Conversacion({
                   )
                 }
                 extra={extra}
+                cierre={cierre?.(turno)}
                 onAbrirFuente={onAbrirFuente}
               />
             ))}
@@ -123,9 +133,12 @@ export function Conversacion({
           </div>
         )}
       </div>
-      {/* Después de las dos columnas: con pocos mensajes, la más alta es la del recorrido. */}
-      <div ref={final} className={estilos.final} />
-      <div className={estilos.pie}>{pie}</div>
+      <div className={estilos.pie}>
+        {solicitud}
+        {pie}
+      </div>
+      {/* Después de la barra fija: al llegar aquí ya no tapa nada, sea cual sea su alto. */}
+      <div ref={final} />
       <SoloLector anuncia>{anuncio}</SoloLector>
     </section>
   )
