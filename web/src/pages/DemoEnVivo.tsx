@@ -12,6 +12,7 @@ import { useConversacionEnVivo } from '../api/useConversacionEnVivo.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
 import { SoloLector } from '../components/atoms/SoloLector.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
+import { DecisionAsesor } from '../components/molecules/DecisionAsesor.tsx'
 import { FormularioMensaje } from '../components/molecules/FormularioMensaje.tsx'
 import { Conversacion } from '../components/organisms/Conversacion.tsx'
 import { FichaPersona } from '../components/organisms/FichaPersona.tsx'
@@ -62,9 +63,7 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
       acuerdosPedidos([turno]).map((id) => {
         const decision = decididos[id]
         return decision === 'aprobado' || decision === 'rechazado' ? (
-          <p key={id}>
-            <strong>{TEXTOS.asesor.enElChat[decision](id)}</strong>
-          </p>
+          <DecisionAsesor key={id} acuerdoId={id} decision={decision} />
         ) : null
       }),
     [decididos],

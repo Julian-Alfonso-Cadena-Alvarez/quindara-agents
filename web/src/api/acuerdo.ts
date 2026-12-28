@@ -3,6 +3,9 @@ import type { Turno } from './turnos.ts'
 export const ESTADOS_ACUERDO = ['pendiente', 'aprobado', 'rechazado'] as const
 export type EstadoAcuerdo = (typeof ESTADOS_ACUERDO)[number]
 
+export const DECISIONES = ['aprobado', 'rechazado'] as const satisfies readonly EstadoAcuerdo[]
+export type EstadoDecidido = (typeof DECISIONES)[number]
+
 /** Lo que ve quien decide. Las cifras llegan ya escritas por la API. */
 export interface Acuerdo {
   id: number

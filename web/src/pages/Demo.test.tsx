@@ -123,6 +123,36 @@ describe('Demo grabada', () => {
     expect(screen.getByText(progreso(1))).toBeInTheDocument()
   })
 
+  it('muestra la decisión del asesor cuando termina la respuesta de ese turno', async () => {
+    const [uno, dos] = grabacion.turnos
+    const pedido = { t_ms: 1, evento: 'pendiente_aprobacion', datos: { tipo: 'acuerdo', id: 21 } }
+    const respuesta = { t_ms: 2, evento: 'respuesta', datos: { texto: 'Quedó pendiente.' } }
+    const turnos = [
+      {
+        mensaje_usuario: uno.mensaje_usuario,
+        eventos: [pedido, respuesta],
+        decision: { acuerdo_id: 21, estado: 'aprobado' },
+      },
+      dos,
+    ]
+    rutas[`/recordings/${fixture.id}.json`] = () => Response.json({ ...grabacion, turnos })
+    vi.useFakeTimers()
+    await abrir()
+    const decision = () => screen.queryByText(TEXTOS.asesor.enElChat.aprobado(21))
+    const escrito = () => document.querySelector('[data-escribiendo]')?.textContent ?? ''
+    const avanzar = () => act(() => vi.advanceTimersByTimeAsync(20))
+    while (!escrito().includes(respuesta.datos.texto)) await avanzar()
+    while (escrito()) {
+      expect(decision()).toBeNull()
+      await avanzar()
+    }
+    expect(decision()).toBeInTheDocument()
+    expect(screen.queryByText(dos.mensaje_usuario)).toBeNull()
+
+    act(() => boton('Ir al final').click())
+    expect(screen.getAllByText(TEXTOS.asesor.enElChat.aprobado(21))).toHaveLength(1)
+  })
+
   it('con movimiento reducido se muestra completa', async () => {
     await abrir({ menosMovimiento: true })
     expect(await screen.findByText(progreso(8))).toBeInTheDocument()

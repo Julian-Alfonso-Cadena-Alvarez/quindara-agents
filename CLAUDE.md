@@ -87,6 +87,8 @@ medias: T031 (falta grabar el ataque). El asesor que aprueba un acuerdo es quien
 - **SC-001:** el primer intercambio completo se ve en menos de 10 s desde `/demo`.
 - **Guiones** en `scripts/guiones.json`: mínimo 5 preguntas por persona. El home enlaza Mariana 5 y Andrés 4: no cambiar
   ese orden.
+- **Aprobación grabada:** con `"decision"` en un turno del guion, la grabadora decide el acuerdo por la API y lo guarda en
+  la grabación.
 
 ### Dependencias y despliegue
 

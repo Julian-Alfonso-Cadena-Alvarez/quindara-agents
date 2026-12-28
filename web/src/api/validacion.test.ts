@@ -67,6 +67,25 @@ describe('validarGrabacion', () => {
     const turnos = [{ mensaje_usuario: 'x', eventos: [segundo, primero] }]
     expect(() => validarGrabacion({ ...fixture, turnos })).toThrow('turnos[0].eventos[1].t_ms')
   })
+
+  it('la decisión de un asesor es sobre el acuerdo que se pidió en ese turno', () => {
+    const eventos = [
+      { t_ms: 0, evento: 'pendiente_aprobacion', datos: { tipo: 'acuerdo', id: 21 } },
+      { t_ms: 1, evento: 'respuesta', datos: { texto: 'x' } },
+    ]
+    const con = (decision: unknown) => ({
+      ...fixture,
+      turnos: [{ mensaje_usuario: 'x', eventos, decision }],
+    })
+    const buena = con({ acuerdo_id: 21, estado: 'aprobado' })
+    expect(validarGrabacion(buena)).toEqual(buena)
+    expect(() => validarGrabacion(con({ acuerdo_id: 22, estado: 'aprobado' }))).toThrow(
+      '"turnos[0].decision.acuerdo_id"',
+    )
+    expect(() => validarGrabacion(con({ acuerdo_id: 21, estado: 'pendiente' }))).toThrow(
+      '"turnos[0].decision.estado"',
+    )
+  })
 })
 
 describe('contexto', () => {

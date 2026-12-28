@@ -9,10 +9,10 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from evals.cifras import (
     CifrasCliente,
@@ -23,7 +23,7 @@ from evals.cifras import (
     leer_cifras,
     normalizar,
 )
-from evals.conversacion import Conversador, ErrorChat, EventoMedido
+from evals.conversacion import Conversador, Decision, ErrorChat, EventoMedido
 from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE
 from quindara.agents.cobranza.agent import NOMBRE as COBRANZA
 from quindara.api.chat import FALLO, SIN_AGENTE
@@ -76,6 +76,14 @@ class TurnoEsperado(_Estricto):
     consulta_a: tuple[Texto, ...] = ()
     # Si debe quedar algo por aprobar. `null`: no se revisa.
     pendiente: bool | None = None
+    # Lo que decide el asesor sobre ese acuerdo, entre la respuesta y el turno siguiente.
+    decision: Decision | None = None
+
+    @model_validator(mode="after")
+    def _decide_algo_pendiente(self) -> Self:
+        if self.decision is not None and not self.pendiente:
+            raise ValueError("`decision` necesita `pendiente: true`")
+        return self
 
 
 class Caso(_Estricto):
@@ -145,6 +153,11 @@ async def correr_caso(
                 problemas.append(f"respondió: {enmascarar_texto(respuesta)}")
             raise TurnoFallido(problemas, sin_cupo=eventos[-1].evento == "sin_cupo")
         corridos.append(eventos)
+        if turno.decision is not None:
+            try:
+                await conversador.decidir(session_id, acuerdos[-1], turno.decision)
+            except ErrorChat as error:
+                raise TurnoFallido([f"turno {numero}: {error}"]) from None
     return session_id, corridos
 
 

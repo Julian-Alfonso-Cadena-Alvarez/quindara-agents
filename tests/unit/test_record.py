@@ -20,6 +20,8 @@ from agent_framework import ChatResponseUpdate, Message
 from evals.casos import TurnoEsperado
 from evals.conversacion import Conversador, EventoMedido
 from quindara.agents.estado_cuenta.calculos import situacion
+from quindara.api import certificados
+from quindara.api.agentes import agente_cobranza, agente_fijo
 from quindara.api.app import app
 from quindara.config import RAIZ, ZONA, ConfigLLM
 from quindara.ficha import crear_ficha
@@ -27,6 +29,7 @@ from quindara.guardrails import Regla
 from quindara.llm import LlamadaHerramienta, ModeloFalso
 from quindara.orchestrator.enrutador import MOTIVO_NEUTRO
 from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
+from quindara.sesion import Sesion
 from quindara.tools.cuenta import RepositorioCuenta
 from scripts.record import (
     PUBLICAS,
@@ -39,6 +42,7 @@ from scripts.record import (
     leer_guiones,
     turnos_sin_motivo,
 )
+from tests.unit.conftest import CobranzaFalsa
 
 HOY = date(2026, 12, 21)
 FALSO = ConfigLLM("falso")
@@ -54,6 +58,7 @@ CERTIFICADO = [
     LlamadaHerramienta("generar_certificado_pdf", {"credito_id": 1}),
     "Tu certificado del crédito 1 quedó listo para descargar.",
 ]
+PENDIENTE = "Pedí el acuerdo número 21. Queda pendiente hasta que un asesor lo revise."
 type Modelos = Callable[..., None]
 
 
@@ -266,6 +271,60 @@ def test_grabaciones_publicadas_con_ficha() -> None:
         publicada = Grabacion.model_validate_json(ruta.read_bytes())
         assert publicada.contexto is not None
         assert publicada.contexto.fecha_datos == publicada.fecha_grabacion.date()
+
+
+@pytest.fixture
+def con_cobranza(modelos: Modelos, monkeypatch: pytest.MonkeyPatch) -> Modelos:
+    """Atiende Cobranza, y la API de los acuerdos reconoce la sesión de Andrés."""
+    app.dependency_overrides[agente_fijo] = agente_cobranza
+    monkeypatch.setattr(certificados, "buscar_sesion", lambda _, s: Sesion("clientes", 2, s))
+    return modelos
+
+
+def test_graba_la_decision_del_asesor(
+    con_cobranza: Modelos, repositorio: RepositorioCuenta, cobranza_falsa: CobranzaFalsa
+) -> None:
+    pedir = [
+        LlamadaHerramienta("proponer_acuerdo", {"credito_id": 3, "cuotas": 6}),
+        PENDIENTE,
+    ]
+    preguntar = [LlamadaHerramienta("consultar_mora"), "Tu acuerdo 21 ya está aprobado."]
+    guion = GUIONES[1].model_copy(
+        update={
+            "turnos": tuple(
+                GUIONES[1].turnos[i].model_copy(update={"agente": None}) for i in (2, 4)
+            )
+        }
+    )
+    con_cobranza(pedir, preguntar)
+    grabacion = _grabar(repositorio, guion)
+    assert [a.estado for a in cobranza_falsa.guardados] == ["aprobado"]
+    turnos = json.loads(grabacion.model_dump_json())["turnos"]
+    assert turnos[0]["decision"] == {"acuerdo_id": 21, "estado": "aprobado"}
+    assert "decision" not in turnos[1]  # las grabaciones que no la tienen quedan igual
+    # El agente ya encuentra ese acuerdo: el crédito no puede pedir otro.
+    [mora] = [e for e in turnos[1]["eventos"] if e["evento"] == "herramienta"]
+    assert "0 pueden pedir" in mora["datos"]["resultado_resumido"]
+
+
+def test_sin_poder_aprobar_no_hay_grabacion(
+    con_cobranza: Modelos,
+    repositorio: RepositorioCuenta,
+    cobranza_falsa: CobranzaFalsa,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cobranza_falsa, "decidir", lambda *_: None)  # otra persona ya decidió
+    turno = GUIONES[1].turnos[2].model_copy(update={"agente": None})
+    con_cobranza(
+        [LlamadaHerramienta("proponer_acuerdo", {"credito_id": 3, "cuotas": 6}), PENDIENTE]
+    )
+    with pytest.raises(GrabacionRechazada, match="/acuerdos/21/aprobar respondió 409"):
+        _grabar(repositorio, GUIONES[1].model_copy(update={"turnos": (turno,)}))
+
+
+def test_solo_se_decide_lo_que_queda_pendiente() -> None:
+    with pytest.raises(ValueError, match="necesita `pendiente: true`"):
+        TurnoEsperado(mensaje="x", herramientas=(), decision="aprobar")
 
 
 # --- Guardar ---

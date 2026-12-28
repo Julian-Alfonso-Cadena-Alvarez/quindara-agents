@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import psycopg
-from pydantic import AwareDatetime, BaseModel, TypeAdapter
+from pydantic import AwareDatetime, BaseModel, Field, TypeAdapter
 
 RAIZ = Path(__file__).resolve().parents[1]
 if __package__ in (None, ""):
@@ -35,6 +35,7 @@ from evals.casos import (  # noqa: E402
     Caso,
     Identificador,
     Texto,
+    TurnoEsperado,
     TurnoFallido,
     atendio,
     correr_caso,
@@ -89,9 +90,17 @@ class EventoGrabado(BaseModel):
     datos: dict[str, Any]
 
 
+class DecisionGrabada(BaseModel):
+    """La del asesor sobre el acuerdo que se pidió en ese turno; ocurre después de la respuesta."""
+
+    acuerdo_id: int
+    estado: Literal["aprobado", "rechazado"]
+
+
 class TurnoGrabado(BaseModel):
     mensaje_usuario: str
     eventos: list[EventoGrabado]
+    decision: DecisionGrabada | None = Field(default=None, exclude_if=lambda d: d is None)
 
 
 class EntradaIndice(BaseModel):
@@ -137,6 +146,17 @@ def turnos_sin_motivo(turnos: Sequence[Sequence[EventoMedido]]) -> list[int]:
     ]
 
 
+def _decision(turno: TurnoEsperado, eventos: Sequence[EventoMedido]) -> DecisionGrabada | None:
+    """`correr_caso` ya la tomó por la API; si no se pudo, no hay grabación."""
+    if turno.decision is None:
+        return None
+    pedido = next(e.datos["id"] for e in reversed(eventos) if e.evento == "pendiente_aprobacion")
+    estado: Literal["aprobado", "rechazado"] = (
+        "aprobado" if turno.decision == "aprobar" else "rechazado"
+    )
+    return DecisionGrabada(acuerdo_id=pedido, estado=estado)
+
+
 async def grabar(
     guion: Guion,
     conversador: Conversador,
@@ -177,6 +197,7 @@ async def grabar(
                 eventos=[
                     EventoGrabado(t_ms=e.t_ms, evento=e.evento, datos=e.datos) for e in eventos
                 ],
+                decision=_decision(esperado, eventos),
             )
             for esperado, eventos in zip(guion.turnos, turnos, strict=True)
         ],

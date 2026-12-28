@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { creditoDelCertificado } from '../api/certificado.ts'
 import type { Herramienta } from '../api/eventos.ts'
 import type { Fase } from '../api/fuente.ts'
 import type { Grabacion, ResumenGrabacion } from '../api/grabacion.ts'
 import { prefiereMenosMovimiento } from '../api/preferencias.ts'
-import { agruparPorTurno, idPregunta } from '../api/turnos.ts'
+import { agruparPorTurno, idPregunta, type Turno } from '../api/turnos.ts'
 import { useReproductor } from '../api/useReproductor.ts'
 import { ErrorDescarga } from '../api/validacion.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
@@ -14,6 +14,7 @@ import { Esperando } from '../components/atoms/Esperando.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
 import { ControlesReproduccion } from '../components/molecules/ControlesReproduccion.tsx'
 import { DatosGrabacion } from '../components/molecules/DatosGrabacion.tsx'
+import { DecisionAsesor } from '../components/molecules/DecisionAsesor.tsx'
 import { Conversacion } from '../components/organisms/Conversacion.tsx'
 import { FichaPersona } from '../components/organisms/FichaPersona.tsx'
 import { HojaMensaje } from '../components/templates/HojaMensaje.tsx'
@@ -89,6 +90,20 @@ function Reproduccion({
     [pasos, grabada],
   )
 
+  // La decisión llega cuando ya se leyó la respuesta: la del último turno espera a que se escriba.
+  const leyendo = lista !== null && lista.estado.escribiendo !== null
+  const cierre = useCallback(
+    (turno: Turno) => {
+      const decision = grabada?.turnos[turno.numero - 1]?.decision
+      if (decision === undefined || !turno.chat.some(({ evento }) => evento === 'respuesta')) {
+        return null
+      }
+      if (leyendo && turno.numero === turnos.length) return null
+      return <DecisionAsesor acuerdoId={decision.acuerdo_id} decision={decision.estado} />
+    },
+    [grabada, leyendo, turnos.length],
+  )
+
   const mostrarCompleta =
     menosMovimiento && lista?.estado.fase === 'inactivo' ? lista.controles.saltarAlFinal : null
   useEffect(() => mostrarCompleta?.(), [mostrarCompleta])
@@ -162,6 +177,7 @@ function Reproduccion({
           </>
         }
         extra={notaCertificado}
+        cierre={cierre}
         onVerAnterior={controles.pausar}
         onAbrirFuente={controles.pausar}
         pie={

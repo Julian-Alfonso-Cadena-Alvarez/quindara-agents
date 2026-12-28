@@ -11,16 +11,20 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from collections.abc import MutableMapping
+from collections.abc import Callable, MutableMapping
 from dataclasses import dataclass
 from time import perf_counter
-from typing import Any
+from typing import Any, Literal
 
 from starlette.types import ASGIApp
 
+from quindara.tools.cobranza import EstadoAcuerdo
+
+type Decision = Literal["aprobar", "rechazar"]
+
 
 class ErrorChat(RuntimeError):
-    """`/chat` no respondió un flujo de eventos completo."""
+    """`/chat` no respondió un flujo de eventos completo, o no se pudo decidir un acuerdo."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,35 +59,73 @@ class Conversador:
             "mensaje": mensaje,
         }
         try:
-            return await _pedir(self._app, json.dumps(cuerpo).encode())
+            return await _conversar(self._app, cuerpo)
         finally:
             self._ultimo = perf_counter()
 
+    async def decidir(self, session_id: str, acuerdo_id: int, decision: Decision) -> EstadoAcuerdo:
+        """Aprueba o rechaza un acuerdo como lo hace la página: con la sesión que lo pidió."""
+        partes: list[bytes] = []
+        ruta = f"/acuerdos/{acuerdo_id}/aprobar"
+        estado = await _pedir(
+            self._app, ruta, {"decision": decision}, partes.append, session_id=session_id
+        )
+        if estado != 200:
+            raise ErrorChat(f"{ruta} respondió {estado}")
+        resultado: EstadoAcuerdo = json.loads(b"".join(partes))["estado"]
+        return resultado
 
-async def _pedir(app: ASGIApp, cuerpo: bytes) -> list[EventoMedido]:
+
+async def _conversar(app: ASGIApp, cuerpo: dict[str, Any]) -> list[EventoMedido]:
+    eventos: list[EventoMedido] = []
+    resto = b""
+    inicio = perf_counter()
+
+    def leer(trozo: bytes) -> None:
+        nonlocal resto
+        t_ms = round((perf_counter() - inicio) * 1000)
+        *bloques, resto = (resto + trozo).split(b"\n\n")
+        eventos.extend(_evento(t_ms, bloque.decode()) for bloque in bloques)
+
+    estado = await _pedir(app, "/chat", cuerpo, leer)
+    if estado != 200:
+        raise ErrorChat(f"/chat respondió {estado}")
+    if resto or not eventos or eventos[-1].evento not in ("respuesta", "sin_cupo"):
+        raise ErrorChat("/chat cortó el flujo sin una respuesta final")
+    return eventos
+
+
+async def _pedir(
+    app: ASGIApp,
+    ruta: str,
+    datos: dict[str, Any],
+    al_llegar: Callable[[bytes], None],
+    session_id: str | None = None,
+) -> int:
+    """Entrega cada trozo de una respuesta 200 apenas sale y devuelve el estado HTTP."""
+    cuerpo = json.dumps(datos).encode()
+    identidad = [] if session_id is None else [(b"x-session-id", session_id.encode())]
     alcance = {
         "type": "http",
         "asgi": {"version": "3.0", "spec_version": "2.4"},
         "http_version": "1.1",
         "method": "POST",
         "scheme": "http",
-        "path": "/chat",
-        "raw_path": b"/chat",
+        "path": ruta,
+        "raw_path": ruta.encode(),
         "query_string": b"",
         "root_path": "",
         "headers": [
             (b"host", b"localhost"),
             (b"content-type", b"application/json"),
             (b"content-length", str(len(cuerpo)).encode()),
+            *identidad,
         ],
         "client": ("127.0.0.1", 0),
         "server": ("localhost", 8000),
     }
-    eventos: list[EventoMedido] = []
     estado = 0
-    resto = b""
     enviado = False
-    inicio = perf_counter()
 
     async def recibir() -> MutableMapping[str, Any]:
         nonlocal enviado
@@ -93,20 +135,14 @@ async def _pedir(app: ASGIApp, cuerpo: bytes) -> list[EventoMedido]:
         return {"type": "http.request", "body": cuerpo, "more_body": False}
 
     async def emitir(mensaje: MutableMapping[str, Any]) -> None:
-        nonlocal estado, resto
+        nonlocal estado
         if mensaje["type"] == "http.response.start":
             estado = mensaje["status"]
         elif mensaje["type"] == "http.response.body" and estado == 200:
-            t_ms = round((perf_counter() - inicio) * 1000)
-            *bloques, resto = (resto + mensaje.get("body", b"")).split(b"\n\n")
-            eventos.extend(_evento(t_ms, bloque.decode()) for bloque in bloques)
+            al_llegar(mensaje.get("body", b""))
 
     await app(alcance, recibir, emitir)
-    if estado != 200:
-        raise ErrorChat(f"/chat respondió {estado}")
-    if resto or not eventos or eventos[-1].evento not in ("respuesta", "sin_cupo"):
-        raise ErrorChat("/chat cortó el flujo sin una respuesta final")
-    return eventos
+    return estado
 
 
 def _evento(t_ms: int, bloque: str) -> EventoMedido:
