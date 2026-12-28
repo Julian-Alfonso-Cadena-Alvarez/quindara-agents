@@ -6,7 +6,7 @@ La jornada es de 42 horas a la semana, de lunes a viernes.
 
 ## Permisos personales
 
-Las citas médicas y las diligencias que no se pueden hacer fuera del horario se acuerdan antes con el jefe directo. No se descuentan de las vacaciones.
+Son pagados los permisos para citas médicas de urgencia o con especialista, para reuniones obligatorias del colegio de los hijos y para citaciones judiciales o administrativas. Se avisa antes al jefe directo y se entrega el soporte. Las demás diligencias se acuerdan con el jefe. Ninguno se descuenta de las vacaciones.
 
 ## Calamidad doméstica
 
@@ -14,7 +14,7 @@ Ante una emergencia grave en la familia o en la casa se da permiso pagado por el
 
 ## Licencia de luto
 
-Son 5 días hábiles pagados por la muerte del cónyuge o compañero permanente, de los padres, hijos, hermanos, abuelos o nietos, y de los suegros.
+Son 5 días hábiles pagados por la muerte del cónyuge o compañero permanente, de los padres, hijos, hermanos, abuelos o nietos, y de los suegros y los hijos de la pareja.
 
 ## Licencias de maternidad y paternidad
 
