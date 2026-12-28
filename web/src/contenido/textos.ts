@@ -215,7 +215,9 @@ export const TEXTOS = {
   },
 
   enVivo: {
-    demo: 'Demo con datos ficticios.',
+    demoTitulo: (nombre: string) => `Esto es una demo y aquí conversas como ${nombre}`,
+    demo: (nombre: string) =>
+      `Quindara y ${nombre} son ficticios. La sesión de ${nombre} ya está abierta: el chat te responde con sus créditos y no sabe quién eres tú. Para ver otro caso, elige otra persona arriba.`,
     restantes: ({ codigo, conversacion }: { codigo: number; conversacion: number }) =>
       `Mensajes que te quedan: ${Math.min(conversacion, codigo)} en esta conversación y ${codigo} con tu código.`,
     topeTitulo: 'Esta conversación de la demo llegó a su límite',

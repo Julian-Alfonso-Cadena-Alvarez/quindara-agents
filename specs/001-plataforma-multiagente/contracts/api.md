@@ -4,6 +4,7 @@
 |---|---|---|
 | POST /chat | session_id, canal, persona_id, mensaje, codigo_acceso, token_turnstile | Flujo SSE de eventos |
 | POST /acceso | codigo_acceso | restantes_codigo, restantes_conversacion; no gasta mensajes. 403 o 429 con `motivo` si no se puede entrar |
+| POST /ficha | persona_id, codigo_acceso | créditos y pagos de un personaje con los datos de hoy, igual que `contexto` en las grabaciones; no gasta mensajes. 403 o 429 con `motivo`; 404 si no es de la demo |
 | GET /agentes?canal= | canal | Lista de agentes visibles con nombre y descripción |
 | POST /acuerdos/{id}/aprobar | decision (aprobar, rechazar) | Acuerdo con estado nuevo |
 | POST /vacaciones/{id}/aprobar | decision | Solicitud con estado nuevo |

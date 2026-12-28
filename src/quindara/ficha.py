@@ -1,7 +1,8 @@
 """Ficha de una persona de la demo: sus créditos y pagos, con los cálculos que usa el agente.
 
-`record.py` la guarda en el campo `contexto` de cada grabación, para que quien la vea pueda comparar
-las cifras de la conversación. Los valores van como texto, igual que los recibe el modelo.
+`record.py` la guarda en el campo `contexto` de cada grabación y `POST /ficha` la da en vivo. Así,
+quien mira puede comparar las cifras de la conversación. Los valores van como texto, igual que los
+recibe el modelo.
 """
 
 from __future__ import annotations

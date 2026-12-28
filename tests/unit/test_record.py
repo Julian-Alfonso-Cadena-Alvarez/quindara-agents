@@ -22,12 +22,12 @@ from evals.conversacion import Conversador, EventoMedido
 from quindara.agents.estado_cuenta.calculos import situacion
 from quindara.api.app import app
 from quindara.config import RAIZ, ZONA, ConfigLLM
+from quindara.ficha import crear_ficha
 from quindara.guardrails import Regla
 from quindara.llm import LlamadaHerramienta, ModeloFalso
 from quindara.orchestrator.enrutador import MOTIVO_NEUTRO
 from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
 from quindara.tools.cuenta import RepositorioCuenta
-from scripts.ficha import crear_ficha
 from scripts.record import (
     PUBLICAS,
     Grabacion,
