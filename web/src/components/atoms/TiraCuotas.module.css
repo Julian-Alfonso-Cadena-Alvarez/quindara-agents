@@ -16,8 +16,8 @@
 }
 
 .vencida {
-  border-color: var(--color-vencida);
-  background: var(--color-vencida);
+  border-color: var(--color-recorrido);
+  background: var(--color-recorrido);
 }
 
 .porVencer {

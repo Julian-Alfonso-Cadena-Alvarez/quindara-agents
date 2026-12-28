@@ -1,32 +1,42 @@
 /*
  * Único lugar con colores y medidas. La idea visual: la conversación es la hoja y, a su lado, el
- * plano de lo que pasó por dentro. El rosado es solo de lo que el agente consultó.
+ * plano de lo que pasó por dentro, entre una barra y un pie petróleo. El naranja claro es de lo que
+ * el agente consultó; el fuerte, de su borde y de las cuotas vencidas.
  * CSS no permite variables en @media: los cortes 48rem y 60rem se repiten en los componentes.
  */
 :root {
   color-scheme: light dark;
 
   /* Color */
-  --color-fondo: #e6e9f0;
+  --color-fondo: #f1f6f8;
   --color-hoja: #ffffff;
-  --color-tinta: #1e2547;
-  --color-tinta-suave: #555d80;
-  --color-acento: #2f3fa0;
+  --color-tinta: #14232a;
+  --color-tinta-suave: #43555d;
+  --color-acento: #0a4a5c;
   --color-sobre-acento: #ffffff;
-  --color-acento-tenue: #e9ecfa;
-  --color-linea: #ccd1e1;
-  --color-borde-control: #757da1;
-  --color-consulta: #fbe3e6;
-  --color-consulta-tinta: #54203a;
+  --color-acento-tenue: #eaf1f4;
+  --color-linea: #d3e0e4;
+  --color-borde-control: #6f878f;
+  --color-consulta: #fff1e7;
+  --color-cifra: #ffd3b5;
+  --color-recorrido: #c55b20; /* borde de lo consultado y cuotas vencidas */
+  --color-banda: #0a4a5c;
+  --color-sobre-banda: #ffffff; /* también sobre el pie */
+  --color-pie: #06303c;
+  --color-llamado: #ffd3b5;
+  --color-sobre-llamado: #14232a;
+  --color-bot-estado-cuenta: #0a4a5c;
+  --color-bot-atencion-cliente: #a34815;
+  --color-bot-cobranza: #5b3f8c;
+  --color-bot-talento-humano: #8a2f52;
   --color-aviso: #fff0c2;
   --color-aviso-tinta: #4f3b00;
-  --color-vencida: #a87400;
   --color-velo: rgb(30 37 71 / 45%);
+  --color-foco: var(--color-acento); /* lo cambia quien tenga fondo oscuro */
 
-  /* Tipografía: solo fuentes del sistema */
-  --fuente-texto: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --fuente-rotulo:
-    Bahnschrift, 'DIN Alternate', 'Avenir Next Condensed', 'Roboto Condensed', var(--fuente-texto);
+  /* Tipografía: la fuente se sirve desde la página */
+  --fuente-texto: 'Albert Sans Variable', system-ui, sans-serif;
+  --fuente-rotulo: var(--fuente-texto);
   --fuente-codigo: Consolas, ui-monospace, monospace;
   --texto-xs: 0.8125rem;
   --texto-s: 0.875rem;
@@ -57,6 +67,7 @@
   --ancho-recorrido: 27rem;
   --ancho-nodo: 17rem;
   --ancho-mensaje: 85%;
+  --ancho-paso: 6.25rem; /* "Paso 44 de 44", el más ancho de dos cifras */
   --ancho-rotulo: 15rem; /* títulos de sección del inicio, a la izquierda */
   --ancho-credito: 20rem;
   --ancho-indice: 18rem;
@@ -114,20 +125,27 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-fondo: #12162a;
-    --color-hoja: #1c213c;
-    --color-tinta: #e9ecf8;
-    --color-tinta-suave: #aeb6d6;
-    --color-acento: #b3bfff;
-    --color-sobre-acento: #151a35;
-    --color-acento-tenue: #2a3157;
-    --color-linea: #39416a;
-    --color-borde-control: #7f88b5;
-    --color-consulta: #3c2535;
-    --color-consulta-tinta: #fbdbe2;
+    --color-fondo: #0c171c;
+    --color-hoja: #14242b;
+    --color-tinta: #e6eff2;
+    --color-tinta-suave: #a9bcc4;
+    --color-acento: #8fd0e3;
+    --color-sobre-acento: #0c171c;
+    --color-acento-tenue: #1b323b;
+    --color-linea: #2a424c;
+    --color-borde-control: #6f8b96;
+    --color-consulta: #3a2618;
+    --color-cifra: #6b3b1d;
+    --color-recorrido: #f0935a;
+    --color-banda: #103a47;
+    --color-sobre-banda: #e6eff2;
+    --color-pie: #08242d;
+    --color-bot-estado-cuenta: #8fd0e3;
+    --color-bot-atencion-cliente: #f5a878;
+    --color-bot-cobranza: #c4adf0;
+    --color-bot-talento-humano: #f0a3c0;
     --color-aviso: #43380f;
     --color-aviso-tinta: #ffe9a6;
-    --color-vencida: #e8b93f;
     --color-velo: rgb(0 0 0 / 60%);
   }
 }

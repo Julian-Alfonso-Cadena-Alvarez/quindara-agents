@@ -12,10 +12,10 @@
 .consulta {
   justify-self: start;
   padding: var(--espacio-2) var(--espacio-3);
-  border: var(--trazo-fuerte) solid var(--color-consulta-tinta);
+  border: var(--trazo-fuerte) solid var(--color-recorrido);
   border-radius: var(--radio-m);
   background: var(--color-consulta);
-  color: var(--color-consulta-tinta);
+  color: var(--color-tinta);
 }
 
 .ficha {

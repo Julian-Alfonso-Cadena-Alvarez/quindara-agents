@@ -33,9 +33,9 @@
 }
 
 .consulta {
-  border-color: var(--color-consulta-tinta);
+  border-color: var(--color-recorrido);
   background: var(--color-consulta);
-  color: var(--color-consulta-tinta);
+  color: var(--color-tinta);
   font-weight: var(--peso-medio);
 }
 
@@ -43,7 +43,7 @@
 .idaYVuelta {
   width: var(--espacio-4);
   height: var(--espacio-5);
-  border-inline: var(--trazo-fuerte) solid var(--color-consulta-tinta);
+  border-inline: var(--trazo-fuerte) solid var(--color-recorrido);
 }
 
 .texto {

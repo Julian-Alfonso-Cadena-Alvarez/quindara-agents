@@ -21,11 +21,11 @@
   scroll-margin-top: var(--espacio-5);
 }
 
-/* El rosado es lo que el agente consultó. */
+/* El color de lo que el agente consultó. */
 .actual {
   background: var(--color-consulta);
-  color: var(--color-consulta-tinta);
-  box-shadow: inset var(--espacio-1) 0 0 var(--color-consulta-tinta);
+  color: var(--color-tinta);
+  box-shadow: inset var(--espacio-1) 0 0 var(--color-recorrido);
 }
 
 .subtitulo {

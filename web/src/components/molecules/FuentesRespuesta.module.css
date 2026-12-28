@@ -1,4 +1,4 @@
-/* El rosado de lo que el agente consultó, como en el recorrido. */
+/* El color de lo que el agente consultó, como en el recorrido. */
 .fuentes {
   display: flex;
   gap: var(--espacio-2);
@@ -8,7 +8,7 @@
   padding: var(--espacio-1) var(--espacio-3);
   border-radius: var(--radio-s);
   background: var(--color-consulta);
-  color: var(--color-consulta-tinta);
+  color: var(--color-tinta);
   font-size: var(--texto-s);
 }
 

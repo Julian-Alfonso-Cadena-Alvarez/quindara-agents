@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import '@fontsource-variable/albert-sans/wght.css'
+
 import './estilos/variables.css'
 import './estilos/base.css'
 import { App } from './pages/App.tsx'

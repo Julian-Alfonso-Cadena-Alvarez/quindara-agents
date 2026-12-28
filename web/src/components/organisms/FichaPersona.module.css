@@ -36,7 +36,7 @@
 /* La misma marca de las cuotas vencidas, y además lo dice el texto. */
 .mora {
   padding-left: var(--espacio-2);
-  border-left: var(--espacio-1) solid var(--color-vencida);
+  border-left: var(--espacio-1) solid var(--color-recorrido);
 }
 
 .abrir {

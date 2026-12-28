@@ -13,10 +13,20 @@
   border: 0;
   border-radius: var(--radio-pastilla);
   background: var(--color-tinta);
-  box-shadow: var(--sombra-flotante);
+  /* El borde lo separa de la barra, que en claro también es oscura. */
+  box-shadow:
+    0 0 0 var(--trazo-fuerte) var(--color-hoja),
+    var(--sombra-flotante);
   color: var(--color-hoja);
   font-weight: var(--peso-medio);
   cursor: pointer;
+}
+
+/* El foco va por dentro: queda a la vez sobre la barra y sobre la página. */
+.aviso:focus-visible {
+  --color-foco: var(--color-hoja);
+
+  outline-offset: calc(-1 * (var(--trazo-foco) + var(--trazo-fuerte)));
 }
 
 @media (min-width: 48rem) {

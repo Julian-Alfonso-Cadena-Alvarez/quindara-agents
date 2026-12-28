@@ -6,10 +6,13 @@
   font-size: var(--texto-s);
 }
 
+/* Seguidos: si no caben, se parten en dos líneas parejas y el rótulo no queda solo. */
 .dato {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--espacio-1);
+  text-wrap: balance;
+}
+
+.dato > * {
+  display: inline;
 }
 
 .valor {

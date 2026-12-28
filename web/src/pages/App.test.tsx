@@ -148,6 +148,23 @@ describe('navegación', () => {
   })
 })
 
+describe('pie del sitio', () => {
+  it.each([
+    ['/', INICIO.portada.titular],
+    ['/demo', TEXTOS.titular],
+    ['/lineamientos', TEXTOS.lineamientos.titulo],
+  ])('en %s dice que es una demo y la enlaza', async (direccion, principal) => {
+    abrir(direccion)
+    await titular(principal)
+    const pie = screen.getByRole('contentinfo')
+    expect(pie).toHaveTextContent('Quindara')
+    expect(pie).toHaveTextContent(
+      'Esto es una demo: la empresa, las personas y sus datos son inventados.',
+    )
+    expect(within(pie).getByRole('link', { name: 'Ver la demo' })).toHaveAttribute('href', '/demo')
+  })
+})
+
 describe('inicio', () => {
   it('muestra las secciones en el orden del diseño', async () => {
     abrir('/')
@@ -184,7 +201,7 @@ describe('inicio', () => {
       (await screen.findByRole('heading', { level: 4, name: nombre })).parentElement!
     const mariana = await de(alDia.personaje)
     await waitFor(() => expect(mariana).toHaveTextContent('otro-modelo'))
-    expect(mariana).toHaveTextContent('4 de marzo de 2026')
+    expect(mariana).toHaveTextContent('Grabada el 4 de marzo de 2026')
     expect(within(mariana).getByRole('link', { name: /Archivo original/ })).toHaveAttribute(
       'href',
       `/recordings/${alDia.id}.json`,

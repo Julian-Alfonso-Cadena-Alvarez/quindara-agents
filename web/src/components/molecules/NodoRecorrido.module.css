@@ -54,7 +54,7 @@
 }
 
 .consulta::before {
-  border-color: var(--color-consulta-tinta);
+  border-color: var(--color-recorrido);
   background: var(--color-consulta);
 }
 
@@ -124,7 +124,7 @@
 }
 
 .consulta .nota {
-  color: var(--color-consulta-tinta);
+  color: var(--color-tinta);
 }
 
 .espera {

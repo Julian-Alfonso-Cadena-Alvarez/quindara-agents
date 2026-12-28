@@ -8,6 +8,11 @@ export const TEXTOS = {
   menu: { titulo: 'Páginas', inicio: 'Inicio', demo: 'Demo', lineamientos: 'Lineamientos' },
   tituloDemo: 'Demo | Quindara',
 
+  pie: {
+    aclaracion: 'Esto es una demo: la empresa, las personas y sus datos son inventados.',
+    demo: 'Ver la demo',
+  },
+
   noExiste: {
     pagina: 'Página no encontrada | Quindara',
     titulo: 'Esta página no existe',

@@ -5,24 +5,38 @@
   gap: var(--espacio-2);
   min-height: var(--alto-control);
   padding: var(--espacio-1) var(--espacio-4);
-  border: var(--trazo) solid var(--color-borde-control);
+  border: var(--trazo) solid;
   border-radius: var(--radio-s);
-  background: transparent;
-  color: var(--color-tinta);
   font-weight: var(--peso-medio);
   text-decoration: none;
   cursor: pointer;
 }
 
 .boton:hover {
-  border-color: var(--color-acento);
   text-decoration: underline;
+}
+
+.secundario {
+  border-color: var(--color-borde-control);
+  background: transparent;
+  color: var(--color-tinta);
+}
+
+.secundario:hover {
+  border-color: var(--color-acento);
 }
 
 .principal {
   border-color: var(--color-acento);
   background: var(--color-acento);
   color: var(--color-sobre-acento);
+}
+
+/* Sobre la banda, donde el acento no se distingue. */
+.llamado {
+  border-color: var(--color-llamado);
+  background: var(--color-llamado);
+  color: var(--color-sobre-llamado);
 }
 
 .boton[aria-disabled='true'] {

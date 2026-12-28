@@ -5,13 +5,13 @@ export function DatosGrabacion({ fecha, modelo }: { fecha: string; modelo: strin
   return (
     <dl className={estilos.datos}>
       <div className={estilos.dato}>
-        <dt>{TEXTOS.grabacion.grabada}</dt>
+        <dt>{TEXTOS.grabacion.grabada}</dt>{' '}
         <dd className={estilos.valor}>
           <time dateTime={fecha}>{formatearFecha(fecha)}</time>
         </dd>
       </div>
       <div className={estilos.dato}>
-        <dt>{TEXTOS.grabacion.modelo}</dt>
+        <dt>{TEXTOS.grabacion.modelo}</dt>{' '}
         <dd className={estilos.valor}>{modelo}</dd>
       </div>
     </dl>
