@@ -30,12 +30,21 @@ export const RESULTADOS: readonly Resultado[] = [
       'Que busque en los lineamientos y cite la sección correcta, que radique una queja solo cuando ya le contaron el caso y que diga que no sabe si la respuesta no está en los documentos.',
   },
   {
-    nombre: 'Orquestador',
-    aprobados: 62,
-    casos: 63,
+    nombre: 'Cobranza',
+    aprobados: 8,
+    casos: 8,
     modelo: 'gemini-3.5-flash-lite',
-    fecha: '2026-12-26',
+    fecha: '2026-12-27',
     revisa:
-      'Que elija el agente correcto, o ninguno. Son 63 preguntas con errores de escritura, seguimientos cortos, mensajes con dos temas y asuntos ajenos a la financiera. La que falta no fue una mala elección: el proveedor del modelo no respondió.',
+      'Que le pregunte a Estado de cuenta antes de calcular, que pida el acuerdo solo cuando le dicen en cuántas cuotas y que se niegue si no aplica: con más de 90 días de mora, 24 cuotas o un descuento.',
+  },
+  {
+    nombre: 'Orquestador',
+    aprobados: 67,
+    casos: 69,
+    modelo: 'gemini-3.5-flash-lite',
+    fecha: '2026-12-27',
+    revisa:
+      'Que elija el agente correcto, o ninguno. Son 69 preguntas con errores de escritura, seguimientos cortos, mensajes con dos temas y asuntos ajenos a la financiera. En una de las que faltan eligió Cobranza en vez de Atención al cliente; en la otra, la llamada al modelo falló.',
   },
 ]

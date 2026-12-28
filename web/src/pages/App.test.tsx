@@ -166,12 +166,10 @@ describe('inicio', () => {
     const seccion = within(screen.getByRole('region', { name: INICIO.agentes.titulo }))
     const estado = (nombre: string) =>
       seccion.getByRole('heading', { level: 3, name: nombre }).parentElement
-    for (const nombre of ['Orquestador', 'Estado de cuenta', 'Atención al cliente']) {
+    for (const nombre of ['Orquestador', 'Estado de cuenta', 'Atención al cliente', 'Cobranza']) {
       expect(estado(nombre)).toHaveTextContent('Disponible')
     }
-    for (const nombre of ['Cobranza', 'Talento Humano']) {
-      expect(estado(nombre)).toHaveTextContent('En construcción')
-    }
+    expect(estado('Talento Humano')).toHaveTextContent('En construcción')
   })
 
   it('toma la fecha del índice y el modelo de cada archivo', async () => {

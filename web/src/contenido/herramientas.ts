@@ -10,6 +10,11 @@ const POR_AGENTE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     buscar_politicas: 'Lineamientos',
     crear_pqrs: 'Radicar PQRS',
   },
+  cobranza: {
+    consultar_mora: 'Consultar mora',
+    simular_acuerdo: 'Simular acuerdo',
+    proponer_acuerdo: 'Pedir acuerdo',
+  },
 }
 
 const NOMBRES = new Map(Object.values(POR_AGENTE).flatMap((nombres) => Object.entries(nombres)))

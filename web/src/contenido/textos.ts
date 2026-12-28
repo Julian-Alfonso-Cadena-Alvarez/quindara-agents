@@ -222,7 +222,7 @@ export const TEXTOS = {
       `Mensajes que te quedan: ${Math.min(conversacion, codigo)} en esta conversación y ${codigo} con tu código.`,
     topeTitulo: 'Esta conversación de la demo llegó a su límite',
     titulo: (nombre: string) => `Conversación en vivo como ${nombre}`,
-    inicio: 'Pregunta por tus créditos o por las reglas de Quindara: requisitos, tasas, pagos.',
+    inicio: 'Pregunta por tus créditos, por un acuerdo de pago o por las reglas de Quindara: requisitos, tasas, pagos.',
     etiqueta: 'Tu mensaje',
     enviar: 'Enviar mensaje',
     detener: 'Detener',
@@ -300,6 +300,8 @@ const AGENTES: Readonly<Record<string, string>> = {
 
 /** Resumen de las descripciones de `src/quindara/api/agentes.py`, con las que decide el orquestador. */
 const TEMAS: Readonly<Record<string, string>> = {
+  cobranza:
+    'el acuerdo de pago de lo que la persona tiene vencido: si puede pedirlo, en cuántas cuotas, hacerlo y en qué va.',
   estado_cuenta: 'los créditos que ya tiene la persona: saldo, cuotas, pagos, mora y certificado.',
   atencion_cliente:
     'las reglas iguales para todos, como requisitos, tasas y acuerdos, y las peticiones, quejas y reclamos.',
