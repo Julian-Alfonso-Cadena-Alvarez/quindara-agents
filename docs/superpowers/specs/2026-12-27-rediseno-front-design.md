@@ -1,6 +1,6 @@
 # Rediseño de la página
 
-Estado: **aprobado** el 2026-12-28, con tres decisiones por confirmar al final. La dirección visual ya está aprobada: propuesta A del mockup.
+Estado: **aprobado** el 2026-12-28. La dirección visual es la propuesta A del mockup.
 
 Cobranza ya está publicada. Talento Humano solo funciona en local, así que la página lo sigue mostrando como agente en
 construcción.
@@ -205,12 +205,16 @@ créditos se consultaron y qué filas muestra "Lo que dice la base".
 | Contexto | Lo cuenta la página, con un campo para los fallos | Evento nuevo: rompe la página anterior mientras se despliega |
 | Publicación | Una rama y un PR, con un commit por tarea | Por partes: mezclaría dos diseños en público |
 
-## Decisiones por confirmar
+## Decisiones confirmadas
 
-1. **Fuente.** Propuesta: servirla desde la propia página, sin pedirla a Google. Agrega una dependencia, sin código que se
-   ejecute.
-2. **Nombre y enlace del autor en el inicio.** Propuesta: sí, porque la demo muestra su trabajo. Él dice cuáles.
-3. **Por qué Agent Framework y no LangGraph.** Propuesta: una línea en "Con qué está construida".
+1. **Fuente: decidida el 2026-12-28.** Albert Sans, servida desde la propia página con `@fontsource-variable/albert-sans`
+   5.3.1 (la 6.0.0 no cumple los 7 días). Nada se pide a Google.
+2. **Autor: decidida el 2026-12-28.** En la primera sección del inicio van su nombre, su foto y un enlace a su LinkedIn.
+   Nombre y enlace viven en un solo archivo de `web/src/contenido/`. La foto la entrega él: se sirve desde la página,
+   recortada, liviana y sin metadatos, con texto alternativo. Sin correo ni teléfono.
+3. **Por qué Agent Framework: decidida el 2026-12-28.** En "Con qué está construida" va este texto: "Los agentes usan
+   Microsoft Agent Framework. También se evaluó LangGraph: se eligió el primero porque aquí bastan agentes con
+   herramientas tipadas, sin armar un grafo, y facilita un paso futuro a Azure."
 
 ## Orden de trabajo
 
