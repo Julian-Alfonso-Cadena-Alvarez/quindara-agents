@@ -49,6 +49,7 @@ from evals.entorno import (  # noqa: E402
 )
 from evals.politicas import escucha_politicas  # noqa: E402
 from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE  # noqa: E402
+from quindara.agents.cobranza.agent import NOMBRE as COBRANZA  # noqa: E402
 from quindara.api.app import app  # noqa: E402
 from quindara.config import (  # noqa: E402
     ZONA,
@@ -199,13 +200,16 @@ def con_ficha(grabacion: Grabacion, repositorio: RepositorioCuenta) -> Grabacion
     fecha = grabacion.fecha_grabacion.astimezone(ZONA).date()
     cliente = cifras_del_cliente(repositorio, grabacion.persona_id, fecha)
     dicho = ""
+    acuerdos: list[int] = []
     for numero, turno in enumerate(grabacion.turnos, start=1):
         dicho += f"\n{turno.mensaje_usuario}"
         eventos = [EventoMedido(e.t_ms, e.evento, e.datos) for e in turno.eventos]
         if atendio(eventos, ATENCION_CLIENTE):  # sus cifras son de los lineamientos
             continue
         texto = str(turno.eventos[-1].datos.get("texto", ""))
-        if ajenas := cifras_sin_sustento(texto, cliente, dicho):
+        acuerdos += [e.datos["id"] for e in eventos if e.evento == "pendiente_aprobacion"]
+        cifras = cliente.con_acuerdos(acuerdos) if atendio(eventos, COBRANZA) else cliente
+        if ajenas := cifras_sin_sustento(texto, cifras, dicho):
             raise GrabacionRechazada(
                 f"La base no corresponde a esta grabación. Turno {numero}: {', '.join(ajenas)}"
             )

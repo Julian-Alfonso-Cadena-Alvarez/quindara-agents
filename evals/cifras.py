@@ -13,11 +13,17 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from typing import Literal
 
+from quindara.agents.cobranza.politica import (
+    DIAS_MORA_MAXIMO,
+    OPCIONES_DE_CUOTAS,
+    impedimento,
+    valor_cuota,
+)
 from quindara.agents.estado_cuenta.calculos import formato_pesos, situacion
 from quindara.tools.cuenta import RepositorioCuenta
 
@@ -211,6 +217,18 @@ class CifrasCliente:
     enteros: frozenset[int]
     # Por clave, las formas válidas de darla: basta con que esté completa una de ellas.
     esperadas: dict[ClaveCifra, tuple[frozenset[Cifra], ...]]
+    # Cuota de cada acuerdo de pago que la política le permite pedir.
+    cuotas_de_acuerdo: frozenset[Decimal] = frozenset()
+
+    def con_acuerdos(self, numeros: Iterable[int] = ()) -> CifrasCliente:
+        """Suma lo que también puede decir Cobranza: la política, las opciones y los `numeros` de
+        los acuerdos pedidos."""
+        return replace(
+            self,
+            montos=self.montos | self.cuotas_de_acuerdo,
+            dias=self.dias | {1, DIAS_MORA_MAXIMO},
+            enteros=self.enteros | {1, DIAS_MORA_MAXIMO, *OPCIONES_DE_CUOTAS, *numeros},
+        )
 
 
 def cifras_del_cliente(repositorio: RepositorioCuenta, cliente_id: int, hoy: date) -> CifrasCliente:
@@ -278,6 +296,12 @@ def cifras_del_cliente(repositorio: RepositorioCuenta, cliente_id: int, hoy: dat
             "dias_mora": formas([s.dias_mora for s in en_mora] or [0]),
             "ultimo_pago": formas(*ultimos),
         },
+        cuotas_de_acuerdo=frozenset(
+            valor_cuota(s.valor_vencido.valor, n)
+            for s in situaciones
+            if impedimento(s.dias_mora, tiene_pendiente=False) is None
+            for n in OPCIONES_DE_CUOTAS
+        ),
     )
 
 

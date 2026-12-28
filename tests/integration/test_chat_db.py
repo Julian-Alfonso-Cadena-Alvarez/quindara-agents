@@ -129,8 +129,8 @@ def test_uvicorn_real(base: str) -> None:
         proceso.terminate()
         salida, _ = proceso.communicate(timeout=20)
     assert flujo == (
-        'event: enrutamiento\ndata: {"opciones": ["estado_cuenta", "atencion_cliente"], '
-        '"elegido": "estado_cuenta", "motivo": "Respuesta del modelo falso."}\n\n'
+        'event: enrutamiento\ndata: {"opciones": ["estado_cuenta", "atencion_cliente", '
+        '"cobranza"], "elegido": "estado_cuenta", "motivo": "Respuesta del modelo falso."}\n\n'
         'event: agente_activo\ndata: {"agente": "estado_cuenta"}\n\n'
         'event: respuesta\ndata: {"texto": "Respuesta del modelo falso."}\n\n'
     )
