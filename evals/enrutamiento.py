@@ -19,7 +19,12 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from evals.casos import CANAL, Identificador, Texto
 from quindara.agents.comun import AgenteChat
-from quindara.api.agentes import agente_atencion_cliente, agente_estado_cuenta, agentes_del_canal
+from quindara.api.agentes import (
+    agente_atencion_cliente,
+    agente_estado_cuenta,
+    agente_talento_humano,
+    agentes_del_canal,
+)
 from quindara.api.chat import es_falta_de_cupo
 from quindara.api.sesion import SesionAbierta
 from quindara.llm import ClienteChat
@@ -71,6 +76,8 @@ def agentes_de_clientes(conninfo: str) -> tuple[AgenteChat, ...]:
         SesionAbierta(Sesion(CANAL, 1, str(uuid4())), ()),
         agente_estado_cuenta(RepositorioCuentaPostgres(conninfo)),
         agente_atencion_cliente(conninfo),
+        agente_talento_humano(conninfo),
+        "local",
     )
 
 

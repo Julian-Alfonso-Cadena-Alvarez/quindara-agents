@@ -44,6 +44,7 @@ llegar en cualquier punto y termina el turno.
 - Con `elegido` en `null` no hay `agente_activo`: sigue `respuesta` con un texto fijo que sugiere hablar
   con un asesor.
 - Si el filtro de entrada bloquea el mensaje, o el canal no tiene agentes, el turno es solo `respuesta`.
+- El canal `interno` solo tiene agente, Talento Humano, con `modo_en_vivo` en `local`.
 - `bloqueo` dice qué filtro cambió la respuesta por un texto fijo: `entrada` detuvo el mensaje antes de
   llamar al modelo; `salida` detuvo lo que escribió el modelo. No dice qué regla se activó.
 - Si el orquestador falla, el turno es solo `respuesta` con la disculpa, o solo `sin_cupo`.

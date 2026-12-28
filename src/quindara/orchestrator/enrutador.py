@@ -32,7 +32,9 @@ _PLANTILLA = files(__package__).joinpath("prompt.md").read_text(encoding="utf-8"
 # Una mayúscula dentro de la frase suele ser un nombre propio, que `privacidad` no detecta. Las
 # siglas cortas, como PSE, no cuentan.
 _NOMBRE_PROPIO = re.compile(r"(?<=[^.:!?] )[A-ZÁÉÍÓÚÑ](?:[a-záéíóúñ]\w*|\w{4,})")
-_NOMBRES_DE_LA_CASA = frozenset(["Quindara", "Financiera", "Estado", "Atención"])
+_NOMBRES_DE_LA_CASA = frozenset(
+    ["Quindara", "Financiera", "Estado", "Atención", "Talento", "Humano"]
+)
 
 
 class DecisionInvalida(Exception):

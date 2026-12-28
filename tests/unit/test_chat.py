@@ -26,7 +26,7 @@ from fastapi.testclient import TestClient
 from quindara.agents.estado_cuenta.agent import PROMPT
 from quindara.api import chat as modulo_chat
 from quindara.api import sesion as api_sesion
-from quindara.api.agentes import agente_estado_cuenta, agente_fijo
+from quindara.api.agentes import agente_estado_cuenta, agente_fijo, agentes_del_canal
 from quindara.api.app import MAX_CUERPO, app
 from quindara.api.certificados import repositorio_cuenta
 from quindara.api.chat import FALLO, SIN_AGENTE, fabrica_de_cliente
@@ -238,6 +238,7 @@ def test_fuga_del_prompt_real_bloqueada(escenario: Escenario) -> None:
 
 
 def test_canal_interno_sin_agente(escenario: Escenario) -> None:
+    app.dependency_overrides[agentes_del_canal] = lambda: ()  # como en el chat en vivo público
     modelo = escenario.modelo("No debe salir.")
     eventos = escenario.eventos("¿Cuántas vacaciones tengo?", canal="interno", persona_id=1)
     assert eventos == [("respuesta", {"texto": SIN_AGENTE})]

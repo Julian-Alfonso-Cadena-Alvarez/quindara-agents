@@ -12,6 +12,7 @@ from quindara.agents.citas import leer_citas
 from quindara.agents.comun import AgenteChat
 from quindara.agents.estado_cuenta import agent as estado_cuenta
 from quindara.agents.talento_humano import agent as talento_humano
+from quindara.api.acceso import Modo
 from quindara.api.certificados import Conninfo, repositorio_cuenta
 from quindara.api.sesion import SesionDePeticion
 from quindara.tools.atencion import RepositorioAtencionPostgres
@@ -65,10 +66,15 @@ def agentes_del_canal(
     abierta: SesionDePeticion,
     estado_de_cuenta: Annotated[AgenteChat, Depends(agente_estado_cuenta)],
     atencion_al_cliente: Annotated[AgenteChat, Depends(agente_atencion_cliente)],
+    talento_del_canal: Annotated[AgenteChat, Depends(agente_talento_humano)],
+    modo: Modo,
 ) -> tuple[AgenteChat, ...]:
     """Registro de agentes por canal. De aquí salen el prompt y las opciones del orquestador."""
     if abierta.sesion.canal == "clientes":
         return (estado_de_cuenta, atencion_al_cliente)
+    # Solo en local: el canal interno no está abierto en el chat en vivo público.
+    if abierta.sesion.canal == "interno" and modo == "local":
+        return (talento_del_canal,)
     return ()
 
 

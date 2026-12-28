@@ -19,7 +19,7 @@ from quindara.agents.atencion_cliente import agent as atencion
 from quindara.agents.estado_cuenta import agent as estado
 from quindara.api import chat as modulo_chat
 from quindara.api import sesion as api_sesion
-from quindara.api.agentes import agente_atencion_cliente, agente_fijo
+from quindara.api.agentes import agente_atencion_cliente, agente_fijo, agentes_del_canal
 from quindara.api.app import app
 from quindara.api.chat import FALLO, NINGUN_AGENTE, SIN_AGENTE
 from quindara.guardrails import MENSAJES, Regla, revisar_entrada, revisar_salida
@@ -203,7 +203,8 @@ def test_el_filtro_bloquea_antes(conversacion: Conversacion) -> None:
     assert modelo.peticiones == []
 
 
-def test_canal_interno_sin_orquestador(conversacion: Conversacion) -> None:
+def test_canal_sin_agentes(conversacion: Conversacion) -> None:
+    app.dependency_overrides[agentes_del_canal] = lambda: ()
     modelo = ModeloFalso([])
     eventos = conversacion.enviar("¿Mis vacaciones?", modelo, canal="interno")
     assert eventos == [("respuesta", {"texto": SIN_AGENTE})]

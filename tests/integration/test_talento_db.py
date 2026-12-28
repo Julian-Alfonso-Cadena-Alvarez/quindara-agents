@@ -5,6 +5,7 @@ Usa una base temporal, como `test_chat_db.py`. Sin Postgres alcanzable, las prue
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -15,13 +16,18 @@ from threading import Barrier
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
 from generator.base import poblar
 from generator.generacion import DatosSinteticos, generar
+from quindara.acceso import crear_codigo
 from quindara.agents.talento_humano.reglas import SolicitudNoValida, validar_solicitud
+from quindara.api.app import app
+from quindara.api.chat import SIN_AGENTE, fabrica_de_cliente
 from quindara.db.migrate import obtener_database_url
+from quindara.llm import LlamadaHerramienta, ModeloFalso
 from quindara.llm.embeddings import Vector, vector_falso
 from quindara.rag import indexar as modulo_indexar
 from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
@@ -155,3 +161,53 @@ def test_cada_canal_busca_solo_en_sus_documentos(
     # Reindexar un canal no toca el otro.
     assert modulo_indexar.indexar(base, vectorizador=_vectorizar) == 29
     assert len(talento.buscar("interno", vector, 100)) == 18
+
+
+def _chat(base: str, modelo: ModeloFalso, **cambios: object) -> str:
+    app.dependency_overrides[obtener_database_url] = lambda: base
+    app.dependency_overrides[fabrica_de_cliente] = lambda: lambda: modelo
+    cuerpo = {
+        "session_id": str(uuid.uuid4()),
+        "canal": "interno",
+        "persona_id": LAURA,
+        "mensaje": "Quiero vacaciones del 6 al 10 de julio de 2026",
+    }
+    try:
+        with TestClient(app) as api:
+            return api.post("/chat", json=cuerpo | cambios).text
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_chat_del_canal_interno(
+    repositorio: RepositorioTalentoPostgres, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Con el orquestador, el agente y la base reales."""
+    monkeypatch.setenv("FECHA_REFERENCIA", FECHA.isoformat())
+    decision = json.dumps({"motivo": "Pide vacaciones.", "agente": "talento_humano"})
+    fechas = {"desde": LUNES.isoformat(), "hasta": VIERNES.isoformat()}
+    pedir = LlamadaHerramienta("solicitar_vacaciones", fechas)
+    modelo = ModeloFalso([decision, LlamadaHerramienta("saldo_vacaciones"), pedir, "Listo."])
+    flujo = _chat(repositorio.conninfo, modelo)
+    [solicitud] = repositorio.vacaciones(LAURA).solicitudes
+    assert (solicitud.desde, solicitud.hasta) == (LUNES, VIERNES)
+    assert (solicitud.dias, solicitud.estado) == (Decimal(5), "pendiente")
+    assert '"opciones": ["talento_humano"]' in flujo
+    assert '"resultado_resumido": "12 días disponibles"' in flujo
+    assert (
+        "event: pendiente_aprobacion\n"
+        f'data: {{"tipo": "vacaciones", "id": {solicitud.id}}}\n\n'
+        'event: respuesta\ndata: {"texto": "Listo."}\n\n'
+    ) in flujo
+
+
+def test_el_chat_publico_no_abre_el_canal_interno(
+    repositorio: RepositorioTalentoPostgres, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ni con un código vigente."""
+    monkeypatch.setenv("LIVE_MODE", "on")
+    codigo, _ = crear_codigo(repositorio.conninfo, "Prueba")
+    modelo = ModeloFalso([])
+    flujo = _chat(repositorio.conninfo, modelo, codigo_acceso=codigo)
+    assert SIN_AGENTE in flujo
+    assert modelo.peticiones == []
