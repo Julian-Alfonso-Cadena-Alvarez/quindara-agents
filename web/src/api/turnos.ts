@@ -1,5 +1,6 @@
 import type { DatosPorEvento, EventoAgente } from './eventos.ts'
 import type { Paso } from './fuente.ts'
+import type { SinGuardar } from './historial.ts'
 
 export type EventoDe<N extends keyof DatosPorEvento> = Extract<EventoAgente, { evento: N }>
 
@@ -63,4 +64,30 @@ export function agruparPorTurno(pasos: readonly Paso[], conOrquestador = false):
     }
   }
   return turnos
+}
+
+export const terminado = (turno: Turno): boolean =>
+  turno.eventos.some((e) => e.evento === 'respuesta' || e.evento === 'sin_cupo')
+
+/** Por qué el turno terminó con un texto fijo que el backend no guarda; `null` si no fue así. */
+export function motivoSinGuardar(turno: Turno): SinGuardar | null {
+  for (const e of turno.eventos) {
+    if (e.evento === 'sin_cupo') return 'sin_cupo'
+    if (e.evento !== 'respuesta') continue
+    if (e.datos.bloqueo) return e.datos.bloqueo
+    // Sin agente ni orquestador no hubo turno que guardar; así se reconoce un fallo sin `fallo`.
+    const atendido = turno.eventos.some(
+      (previo) => previo.evento === 'agente_activo' || previo.evento === 'enrutamiento',
+    )
+    return e.datos.fallo || !atendido ? 'fallo' : null
+  }
+  return null
+}
+
+/** Código del agente, `orquestador` si nadie atiende el tema o `aviso` si el texto es fijo por otra
+ *  causa. Sin terminar: el agente que ya se conoce, o `orquestador`. */
+export function quienResponde(turno: Turno): string {
+  if (motivoSinGuardar(turno) !== null) return 'aviso'
+  const decision = turno.eventos.find((e) => e.evento === 'enrutamiento')
+  return turno.agente ?? decision?.datos.elegido ?? 'orquestador'
 }
