@@ -162,6 +162,26 @@ describe('validarEvento', () => {
     expect(() => validar({})).toThrow('fuentes')
   })
 
+  it('los créditos consultados son opcionales y son enteros', () => {
+    const datos = { agente: 'a', nombre: 'n', argumentos_sin_pii: {}, resultado_resumido: 'r' }
+    const validar = (creditos?: unknown) => validarEvento('herramienta', { ...datos, creditos })
+    expect(validar()).toEqual({ evento: 'herramienta', datos })
+    expect(validar([1, 2])).toEqual({
+      evento: 'herramienta',
+      datos: { ...datos, creditos: [1, 2] },
+    })
+    expect(() => validar(['1'])).toThrow('creditos[0]')
+    expect(() => validar(1)).toThrow('creditos')
+  })
+
+  it('fallo solo puede faltar o ser verdadero', () => {
+    const validar = (fallo?: unknown) => validarEvento('respuesta', { texto: 'x', fallo })
+    expect(validar()).toEqual({ evento: 'respuesta', datos: { texto: 'x' } })
+    expect(validar(true)).toEqual({ evento: 'respuesta', datos: { texto: 'x', fallo: true } })
+    expect(() => validar('sí')).toThrow('fallo')
+    expect(() => validar(false)).toThrow('fallo')
+  })
+
   it('rechaza un tercer salto y un motivo desconocido', () => {
     const consulta = { de: 'a', a: 'b', pregunta: 'p', respuesta_resumida: '', salto: 3 }
     expect(() => validarEvento('consulta_agente', consulta)).toThrow('salto')

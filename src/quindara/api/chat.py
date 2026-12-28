@@ -35,7 +35,11 @@ from quindara.orchestrator.enrutador import NOMBRE as ORQUESTADOR
 from quindara.orchestrator.enrutador import elegir
 from quindara.privacidad import enmascarar_estructura
 from quindara.sesion import Turno, guardar_turno
-from quindara.tools.resumen import pendiente_de_resultado, resumen_de_resultado
+from quindara.tools.resumen import (
+    creditos_de_resultado,
+    pendiente_de_resultado,
+    resumen_de_resultado,
+)
 
 SIN_AGENTE = "Por ahora no hay un agente disponible en este canal."
 NINGUN_AGENTE = (
@@ -161,7 +165,7 @@ async def _turno(ctx: Contexto) -> AsyncGenerator[bytes]:
             yield eventos.sin_cupo("proveedor")
         else:
             _registrar_fin(respuesta, inicio, f"error tipo={_tipo_de_error(error)}", logging.ERROR)
-            yield eventos.respuesta(FALLO)
+            yield eventos.respuesta(FALLO, fallo=True)
         return
 
     salida = revisar_salida(respuesta.texto, respuesta.agente.prompt if respuesta.agente else None)
@@ -279,6 +283,7 @@ def _evento_herramienta(agente: str, llamada: Content, resultado: Content) -> by
         llamada.name or "",
         enmascarar_estructura(llamada.parse_arguments() or {}),
         resumen_de_resultado(resultado),
+        creditos_de_resultado(resultado),
     )
 
 

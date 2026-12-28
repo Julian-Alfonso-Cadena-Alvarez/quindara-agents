@@ -143,7 +143,7 @@ def test_cita_inventada_se_descarta(preguntar: Preguntar, caplog: pytest.LogCapt
 
 
 def test_solo_marcas_es_una_respuesta_vacia(preguntar: Preguntar) -> None:
-    assert preguntar(BUSCAR, "[S3]")[-1][1] == {"texto": FALLO}
+    assert preguntar(BUSCAR, "[S3]")[-1][1] == {"texto": FALLO, "fallo": True}
 
 
 @pytest.mark.parametrize(

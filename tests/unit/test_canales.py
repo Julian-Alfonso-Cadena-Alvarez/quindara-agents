@@ -128,7 +128,7 @@ def test_el_orquestador_solo_ve_los_agentes_del_canal(
 def test_elegir_un_agente_de_otro_canal_es_un_error(enviar: Enviar, canal: str, ajeno: str) -> None:
     """Aunque el modelo lo escriba, no se corre: el turno termina en la disculpa."""
     eventos, modelo = enviar(canal, f"Pásame con {ajeno}", _decision(ajeno))
-    assert eventos == [("respuesta", {"texto": FALLO})]
+    assert eventos == [("respuesta", {"texto": FALLO, "fallo": True})]
     assert len(modelo.peticiones) == 1
 
 
