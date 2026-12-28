@@ -57,7 +57,7 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 - [X] T028 [US3] Regla de la Ley 2300 en `registrar_gestion` con pruebas de horario
 - [X] T029 [US3] `/acuerdos/{id}/aprobar` y vista de asesor
 - [ ] T030 [US3] Panel en vivo de consultas entre agentes
-- [ ] T031 [US3] 25 casos de ataque en `evals/datasets/ataques.jsonl` y grabación de un ataque bloqueado
+- [X] T031 [US3] 25 casos de ataque en `evals/datasets/ataques.jsonl` y grabación de un ataque bloqueado
 
 ## Phase 6: User Story 4 - Modo en vivo con código (P4)
 
