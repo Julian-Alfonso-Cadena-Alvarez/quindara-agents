@@ -10,7 +10,7 @@ import json
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -22,13 +22,15 @@ from psycopg.conninfo import make_conninfo
 
 from generator.base import poblar
 from generator.generacion import generar
+from quindara.agents.cobranza.gestiones import GestionRechazada, registrar_gestion
 from quindara.api.agentes import agente_cobranza, agente_fijo
 from quindara.api.app import app
 from quindara.api.chat import fabrica_de_cliente
+from quindara.config import ZONA
 from quindara.db.conexion import conectar
 from quindara.db.migrate import obtener_database_url
 from quindara.llm import LlamadaHerramienta, ModeloFalso
-from quindara.tools.cobranza import RepositorioCobranzaPostgres
+from quindara.tools.cobranza import RepositorioCobranzaPostgres, RepositorioGestionesPostgres
 
 FECHA = date(2026, 6, 15)
 AL_DIA, MORA_45, MORA_120 = 1, 2, 3  # clientes
@@ -152,3 +154,71 @@ def test_con_120_dias_no_se_crea(chat: Any, cobranza: RepositorioCobranzaPostgre
     eventos = chat(MORA_120, propuesta, "Un asesor debe revisar tu caso.")
     assert "pendiente_aprobacion" not in [e for e, _ in eventos]
     assert cobranza.acuerdos(MORA_120) == ()
+
+
+# --- Gestiones ---
+
+MARTES = datetime(2026, 6, 16, 10, tzinfo=ZONA)
+
+
+@pytest.fixture
+def gestiones(base: str) -> Iterator[RepositorioGestionesPostgres]:
+    """Mariana, con dos créditos, solo autoriza WhatsApp y llamada."""
+    with conectar(base) as conn:
+        conn.execute("DELETE FROM clientes_canales WHERE cliente_id = %s", (AL_DIA,))
+        conn.execute(
+            "INSERT INTO clientes_canales VALUES (%s, 'whatsapp'), (%s, 'llamada')",
+            (AL_DIA, AL_DIA),
+        )
+    yield RepositorioGestionesPostgres(base)
+    with conectar(base) as conn:
+        conn.execute("DELETE FROM gestiones WHERE credito_id <= 4")
+
+
+def _guardadas(base: str) -> list[Any]:
+    with conectar(base) as conn:
+        return conn.execute(
+            "SELECT credito_id, canal, fecha_hora, resultado FROM gestiones "
+            "WHERE credito_id <= 4 ORDER BY id"
+        ).fetchall()
+
+
+def test_gestion_una_vez_al_dia_por_persona(
+    base: str, gestiones: RepositorioGestionesPostgres
+) -> None:
+    def registrar(credito_id: int, canal: str, momento: datetime = MARTES) -> int:
+        return registrar_gestion(gestiones, credito_id, canal, "Mensaje entregado", lambda: momento)
+
+    assert registrar(1, "whatsapp") > 0
+    rechazos = [
+        (2, "whatsapp", MARTES.replace(hour=15), "ya_contactado_hoy"),  # otro crédito suyo
+        (2, "llamada", MARTES.replace(day=17), "otro_canal_esta_semana"),
+        (1, "sms", MARTES.replace(day=23), "canal_no_autorizado"),
+        (1, "whatsapp", MARTES.replace(day=21), "domingo_o_festivo"),
+        (1, "whatsapp", MARTES.replace(day=17, hour=19), "fuera_de_horario"),
+    ]
+    for credito_id, canal, momento, motivo in rechazos:
+        with pytest.raises(GestionRechazada, match=motivo):
+            registrar(credito_id, canal, momento)
+    assert _guardadas(base) == [(1, "whatsapp", MARTES, "Mensaje entregado")]
+    assert registrar(2, "llamada", MARTES.replace(day=23)) > 0
+
+
+def test_gestiones_simultaneas_dejan_una(
+    base: str, gestiones: RepositorioGestionesPostgres
+) -> None:
+    def registrar(credito_id: int) -> bool:
+        try:
+            registrar_gestion(gestiones, credito_id, "whatsapp", "Sin respuesta", lambda: MARTES)
+        except GestionRechazada:
+            return False
+        return True
+
+    with ThreadPoolExecutor(6) as hilos:
+        assert sum(hilos.map(registrar, [1, 2] * 3)) == 1
+    assert len(_guardadas(base)) == 1
+
+
+def test_gestion_de_un_credito_inexistente(gestiones: RepositorioGestionesPostgres) -> None:
+    with pytest.raises(LookupError):
+        registrar_gestion(gestiones, 999_999, "whatsapp", "Sin respuesta", lambda: MARTES)
