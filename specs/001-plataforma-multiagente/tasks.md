@@ -68,7 +68,7 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 
 ## Phase 7: User Story 5 - Talento Humano (P5)
 
-- [ ] T036 [US5] Datos de empleados, vacaciones y nómina
+- [X] T036 [US5] Datos de empleados, vacaciones y nómina
 - [ ] T037 [US5] Agente con `saldo_vacaciones`, `solicitar_vacaciones`, `desprendible_nomina`, RAG de reglamento
 - [ ] T038 [US5] Filtro de agentes por canal y prueba de que no aparece en clientes
 

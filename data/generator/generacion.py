@@ -41,6 +41,7 @@ TOTAL_GESTIONES = 150
 TOTAL_PQRS = 50
 TOTAL_EMPLEADOS = 120
 MESES_NOMINA = 12
+DIAS_VACACIONES_POR_ANIO = 15  # hábiles
 
 # Aportes del empleado a salud (4 %) y pensión (4 %) que se descuentan del devengado.
 PORCENTAJE_DEDUCCIONES = Decimal("0.08")
@@ -379,6 +380,12 @@ def _generar_creditos(
     return creditos, cuotas, pagos
 
 
+def _vacaciones_causadas(ingreso: date, fecha_ref: date) -> Decimal:
+    """Días ganados desde el ingreso, sin contar los disfrutados, en medios días."""
+    medios_dias = (fecha_ref - ingreso).days * DIAS_VACACIONES_POR_ANIO * 2 // 365
+    return (Decimal(medios_dias) / 2).quantize(DOS_DECIMALES)
+
+
 def _generar_empleados(
     rng: random.Random, fecha_ref: date
 ) -> tuple[list[Empleado], list[Vacacion], list[Nomina]]:
@@ -406,7 +413,10 @@ def _generar_empleados(
             empleado.id,
             DIAS_VACACIONES_COLABORADORA
             if empleado.id == COLABORADORA_VACACIONES.persona_id
-            else (Decimal(rng.randint(0, 60)) / 2).quantize(DOS_DECIMALES),
+            else min(
+                (Decimal(rng.randint(0, 60)) / 2).quantize(DOS_DECIMALES),
+                _vacaciones_causadas(empleado.fecha_ingreso, fecha_ref),
+            ),
         )
         for empleado in empleados
     ]
