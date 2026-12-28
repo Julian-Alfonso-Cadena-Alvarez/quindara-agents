@@ -58,10 +58,10 @@ from quindara.config import (  # noqa: E402
     fecha_referencia_desde_entorno,
 )
 from quindara.db.migrate import obtener_database_url  # noqa: E402
+from quindara.ficha import Ficha, crear_ficha  # noqa: E402
 from quindara.orchestrator.enrutador import MOTIVO_NEUTRO  # noqa: E402
 from quindara.personajes import PERSONAJES  # noqa: E402
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres  # noqa: E402
-from scripts.ficha import Ficha, crear_ficha  # noqa: E402
 
 GUIONES = RAIZ / "scripts" / "guiones.json"
 WEB = RAIZ / "web"

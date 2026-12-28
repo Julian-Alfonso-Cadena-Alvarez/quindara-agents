@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
+import httpx2
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -164,6 +165,29 @@ def test_chat_con_codigo(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
     assert respuesta.headers["X-Restantes-Conversacion"] == "9"
     assert "X-Restantes-Codigo" in respuesta.headers["Access-Control-Expose-Headers"]
     assert respuesta.headers["Access-Control-Allow-Origin"] == origen["Origin"]
+
+
+def test_ficha(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LIVE_MODE", "on")
+    monkeypatch.setenv("FECHA_REFERENCIA", AYER.isoformat())
+    limite = LimiteDeFallos()
+    monkeypatch.setitem(app.dependency_overrides, obtener_database_url, lambda: base)
+    monkeypatch.setitem(app.dependency_overrides, limite_de_fallos, lambda: limite)
+    codigo, _ = crear_codigo(base, "Acme")
+    with TestClient(app) as api:
+
+        def pedir(persona: int, con: str | None = codigo) -> httpx2.Response:
+            return api.post("/ficha", json={"persona_id": persona, "codigo_acceso": con})
+
+        jorge = pedir(3)
+        assert (jorge.status_code, pedir(1).json()["dias_mora"]) == (200, 0)
+        assert (jorge.json()["dias_mora"], jorge.json()["fecha_datos"]) == (120, "2026-06-14")
+        assert pedir(4).status_code == 404  # existe en la base, pero no es de la demo
+        negada = pedir(3, None)
+        assert (negada.status_code, negada.json()) == (403, {"motivo": "codigo_invalido"})
+        monkeypatch.setenv("LIVE_MODE", "off")
+        assert pedir(3).json() == {"motivo": "apagado"}
+    assert revisar_codigo(base, codigo).codigo == MENSAJES_POR_CODIGO  # no gasta mensajes
 
 
 def test_datos_del_dia(base: str, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -9,9 +9,9 @@ from threading import Lock
 from time import monotonic
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, StrictInt
 
 from quindara.acceso import (
     ModoEnVivo,
@@ -22,9 +22,13 @@ from quindara.acceso import (
     revisar_codigo,
 )
 from quindara.api import eventos
-from quindara.api.certificados import Conninfo
+from quindara.api.certificados import Conninfo, repositorio_cuenta
 from quindara.api.sesion import PeticionSesion
+from quindara.config import fecha_referencia_desde_entorno
 from quindara.datos_del_dia import renovar_si_cambio_el_dia
+from quindara.ficha import Ficha, crear_ficha
+from quindara.personajes import PERSONAJES
+from quindara.tools.cuenta import RepositorioCuenta
 
 MAX_FALLOS = 10
 VENTANA_S = 15 * 60.0
@@ -119,10 +123,43 @@ def entrar(
             raise SinAcceso("apagado")
         restantes = _revisar(peticion, conninfo, cuerpo.codigo_acceso.get_secret_value(), limite)
     except SinAcceso as error:
-        muchos = error.motivo == "muchos_intentos"
-        estado = status.HTTP_429_TOO_MANY_REQUESTS if muchos else status.HTTP_403_FORBIDDEN
-        return JSONResponse({"motivo": error.motivo}, estado)
+        return _rechazo(error)
     return Acceso(restantes_codigo=restantes.codigo, restantes_conversacion=restantes.conversacion)
+
+
+def _rechazo(error: SinAcceso) -> Response:
+    muchos = error.motivo == "muchos_intentos"
+    estado = status.HTTP_429_TOO_MANY_REQUESTS if muchos else status.HTTP_403_FORBIDDEN
+    return JSONResponse({"motivo": error.motivo}, estado)
+
+
+class PeticionFicha(BaseModel):
+    persona_id: StrictInt
+    codigo_acceso: Codigo | None = None
+
+
+@router.post("/ficha", response_model=Ficha)
+def ficha(
+    cuerpo: PeticionFicha,
+    peticion: Request,
+    conninfo: Conninfo,
+    repositorio: Annotated[RepositorioCuenta, Depends(repositorio_cuenta)],
+    modo: Modo,
+    limite: Limite,
+) -> Ficha | Response:
+    """Créditos y pagos de un personaje, con los datos de hoy. No gasta mensajes."""
+    try:
+        if modo == "off":
+            raise SinAcceso("apagado")
+        if modo == "on":
+            codigo = cuerpo.codigo_acceso.get_secret_value() if cuerpo.codigo_acceso else ""
+            _revisar(peticion, conninfo, codigo, limite)
+    except SinAcceso as error:
+        return _rechazo(error)
+    # Solo los personajes de la demo: el resto de la base no se puede recorrer.
+    if not any(p.canal == "clientes" and p.persona_id == cuerpo.persona_id for p in PERSONAJES):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Persona no encontrada")
+    return crear_ficha(repositorio, cuerpo.persona_id, fecha_referencia_desde_entorno())
 
 
 class PeticionConCodigo(PeticionSesion):

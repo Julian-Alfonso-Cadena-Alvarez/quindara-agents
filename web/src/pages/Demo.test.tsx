@@ -552,12 +552,36 @@ describe('Demo en vivo', () => {
       await userEvent.type(await screen.findByLabelText(TEXTOS.enVivo.etiqueta), 'Hola{Enter}')
       const queda = (codigo: number, conversacion: number) =>
         screen.findByText(new RegExp(TEXTOS.enVivo.restantes({ codigo, conversacion })))
-      expect(await queda(39, 9)).toHaveTextContent(TEXTOS.enVivo.demo)
+      expect(await queda(39, 9)).toBeInTheDocument()
       expect(JSON.parse(cuerpos[0]).codigo_acceso).toBe('QND-AAAA-BBBB-CCCC')
       await userEvent.click(boton(TEXTOS.enVivo.nueva))
       expect(await queda(39, 10)).toBeInTheDocument()
       await userEvent.click(screen.getByRole('radio', { name: new RegExp(andres.nombre) }))
       expect(await queda(39, 10)).toBeInTheDocument()
+    })
+
+    it('antes de conversar aclara que es una demo y a nombre de quién se habla', async () => {
+      await entrar()
+      for (const { nombreCorto, nombre } of [mariana, andres]) {
+        await userEvent.click(screen.getByRole('radio', { name: new RegExp(nombre) }))
+        expect(await screen.findByText(TEXTOS.enVivo.demoTitulo(nombreCorto))).toBeInTheDocument()
+        expect(screen.getByText(TEXTOS.enVivo.demo(nombreCorto))).toBeInTheDocument()
+      }
+    })
+
+    it('muestra los créditos de la persona con los datos de hoy', async () => {
+      const cuerpos: string[] = []
+      rutas[`${API}/ficha`] = (init) => {
+        cuerpos.push(String(init?.body))
+        return Response.json(contexto)
+      }
+      await entrar()
+      expect(await screen.findByText(TEXTOS.ficha.abrir)).toBeInTheDocument()
+      expect(screen.getAllByText(contexto.saldo_total)).not.toHaveLength(0)
+      expect(JSON.parse(cuerpos[0])).toEqual({
+        persona_id: mariana.personaId,
+        codigo_acceso: 'QND-AAAA-BBBB-CCCC',
+      })
     })
 
     it('al tope de la conversación sigue en vivo y ofrece empezar otra', async () => {

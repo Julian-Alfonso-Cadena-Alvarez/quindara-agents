@@ -238,7 +238,7 @@ function validarCredito(valor: unknown, ruta: string): CreditoContexto {
 
 const PAGOS_MAXIMOS = 3
 
-function validarContexto(valor: unknown): Contexto {
+export function validarContexto(valor: unknown): Contexto {
   const c = objeto(valor, 'contexto')
   const pagos = lista(c.ultimos_pagos, 'contexto.ultimos_pagos')
   if (pagos.length > PAGOS_MAXIMOS) {
