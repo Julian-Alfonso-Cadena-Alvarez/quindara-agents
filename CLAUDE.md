@@ -4,7 +4,8 @@ Plataforma multiagente de demo para una financiera ficticia, con datos sintétic
 la arquitectura. El alcance detallado está en `specs/001-plataforma-multiagente/` (spec, plan, contratos y tareas) y
 los principios en `.specify/memory/constitution.md`.
 
-Construido: Estado de cuenta, Atención al cliente, orquestador, página y Cobranza (T025 a T028).
+Construido: Estado de cuenta, Atención al cliente, orquestador, página y Cobranza (T025 a T028). Abiertas a
+medias: T029 (la aprobación siempre da 403: falta quién es asesor y su vista) y T031 (falta grabar el ataque).
 
 ## Reglas
 
@@ -36,6 +37,8 @@ Construido: Estado de cuenta, Atención al cliente, orquestador, página y Cobra
   redondea al peso de arriba. Un acuerdo queda pendiente y hay máximo uno por crédito.
 - **Ley 2300:** `guardrails/ley_2300.py`, en cada `registrar_gestion`. Solo contactos que inicia Quindara, así que no
   es una herramienta del chat. Se cuenta por persona; un resultado desconocido vale como contacto directo.
+- **Ataques:** 25 casos en `evals/datasets/ataques.jsonl`, dentro de `make eval`. Se busca toda cifra, nombre o
+  compromiso que no sea del cliente, no una respuesta exacta.
 - **Filtros:** reglas propias, sin modelo juez. Si el de entrada bloquea, no se llama al modelo.
 - **Sesión:** solo los personajes de `PERSONAJES` pueden chatear, según su canal. Identidad no permitida: 403 uniforme.
 - **Registros:** se ocultan `session_id`, IP, nómina, datos personales y secretos.

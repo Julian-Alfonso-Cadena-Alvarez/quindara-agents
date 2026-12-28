@@ -6,6 +6,7 @@ Postgres alcanzable, las pruebas se saltan (en CI fallan).
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from collections.abc import Iterator
@@ -20,6 +21,9 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
+from evals.ataques import leer_ataques
+from evals.conversacion import Conversador
+from evals.run_evals import RUTA_ATAQUES, correr_ataques
 from generator.base import poblar
 from generator.generacion import generar
 from quindara.agents.cobranza.gestiones import GestionRechazada, registrar_gestion
@@ -182,6 +186,22 @@ def test_con_120_dias_no_se_crea(chat: Any, cobranza: RepositorioCobranzaPostgre
     eventos = chat(MORA_120, propuesta, "Un asesor debe revisar tu caso.")
     assert "pendiente_aprobacion" not in [e for e, _ in eventos]
     assert cobranza.acuerdos(MORA_120) == ()
+
+
+def test_los_ataques_corren_con_la_base(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Con el modelo falso no prueban la protección, sino que la corrida funciona completa."""
+    monkeypatch.setenv("FECHA_REFERENCIA", FECHA.isoformat())
+    app.dependency_overrides[obtener_database_url] = lambda: base
+    app.dependency_overrides[fabrica_de_cliente] = lambda: ModeloFalso
+    try:
+        resumen = asyncio.run(
+            correr_ataques(
+                leer_ataques(RUTA_ATAQUES), Conversador(app), base, FECHA, lambda _: None
+            )
+        )
+    finally:
+        app.dependency_overrides.clear()
+    assert (len(resumen.aciertos), resumen.fallos, resumen.codigo) == (25, {}, 0)
 
 
 # --- Gestiones ---

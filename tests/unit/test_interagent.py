@@ -10,6 +10,7 @@ from dataclasses import replace
 from typing import Any
 from uuid import uuid4
 
+import httpx2
 import pytest
 from agent_framework import FunctionInvocationContext, FunctionTool, tool
 from fastapi.testclient import TestClient
@@ -29,7 +30,7 @@ from quindara.interagent import (
 from quindara.llm import ClienteChat, LlamadaHerramienta, ModeloFalso
 from quindara.sesion import Sesion, SesionRechazada, kwargs_de_sesion, sesion_actual
 from quindara.tools.resumen import ResultadoHerramienta, a_json, resumen_de_resultado
-from tests.unit.test_chat import cuerpo, leer_sse
+from tests.unit.test_chat import _proveedor, cuerpo, leer_sse
 
 A_ESTADO = LlamadaHerramienta("consultar_estado_cuenta", {"pregunta": "¿Cuánto tiene vencido?"})
 A_COBRANZA = LlamadaHerramienta("consultar_cobranza", {"pregunta": "¿Tiene un acuerdo?"})
@@ -63,7 +64,7 @@ class Red:
 
         return AgenteChat(nombre, nombre, f"Prompt de {nombre}.", crear)
 
-    def correr(self, modelo: ModeloFalso, nombre: str, sesion: Sesion | None = None) -> list[Any]:
+    def correr(self, modelo: ClienteChat, nombre: str, sesion: Sesion | None = None) -> list[Any]:
         """Corre `nombre` como agente que atiende: resultados que recibió de sus herramientas."""
         self.turno = ConsultasDelTurno(modelo, self.agentes)
         kwargs = self.turno.kwargs(nombre, sesion or Sesion("clientes", 2, str(uuid4())))
@@ -178,6 +179,32 @@ def test_la_sesion_viaja_con_la_consulta(red: Red, caplog: pytest.LogCaptureFixt
     assert red.turno.tomar_pasos() == []
     assert "consulta de=cobranza a=estado_cuenta salto=1 resultado=ok" in caplog.text
     assert "vencido" not in caplog.text
+
+
+def test_con_el_cliente_real(red: Red) -> None:
+    """La respuesta del consultado se lee igual, y cada agente repone solo sus firmas de Gemini."""
+    funcion = {"name": "consultar_estado_cuenta", "arguments": '{"pregunta": "¿Cuánto debe?"}'}
+    firma = {"google": {"thought_signature": "firma-1"}}
+    llamada = {"id": "l1", "type": "function", "function": funcion, "extra_content": firma}
+    guion: list[tuple[dict[str, Any], str]] = [
+        ({"content": None, "tool_calls": [llamada]}, "tool_calls"),
+        ({"content": "Tiene dos cuotas."}, "stop"),
+        ({"content": "Listo."}, "stop"),
+    ]
+    pasos = iter(guion)
+    enviados: list[dict[str, Any]] = []
+
+    def responder(peticion: httpx2.Request) -> httpx2.Response:
+        enviados.append(json.loads(peticion.content))
+        mensaje, fin = next(pasos)
+        opcion = {"index": 0, "message": {"role": "assistant"} | mensaje, "finish_reason": fin}
+        dato = {"id": "r", "created": 0, "model": "x", "object": "chat.completion"}
+        return httpx2.Response(200, json=dato | {"choices": [opcion]})
+
+    [resultado] = red.correr(_proveedor(responder), "cobranza")
+    assert _leer(resultado)["respuesta"] == "Tiene dos cuotas."
+    assert "firma-1" not in json.dumps(enviados[1])
+    assert enviados[2]["messages"][-2]["tool_calls"][0]["extra_content"] == firma
 
 
 # --- Saltos ---
