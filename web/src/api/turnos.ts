@@ -1,6 +1,5 @@
 import type { DatosPorEvento, EventoAgente } from './eventos.ts'
 import type { Paso } from './fuente.ts'
-import type { SinGuardar } from './historial.ts'
 
 export type EventoDe<N extends keyof DatosPorEvento> = Extract<EventoAgente, { evento: N }>
 
@@ -65,6 +64,8 @@ export function agruparPorTurno(pasos: readonly Paso[], conOrquestador = false):
   }
   return turnos
 }
+
+export type SinGuardar = 'entrada' | 'salida' | 'fallo' | 'sin_cupo'
 
 export const terminado = (turno: Turno): boolean =>
   turno.eventos.some((e) => e.evento === 'respuesta' || e.evento === 'sin_cupo')

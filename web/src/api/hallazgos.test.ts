@@ -73,14 +73,28 @@ describe('hallazgosDe', () => {
     'PQRS, simulación y acuerdo muestran su resultado: %s',
     (nombre) => {
       const hallados = hallazgosDe([herramienta(nombre, 'Hecho', [7])], contexto, 'aprobado')
-      expect(hallados).toStrictEqual([
-        {
-          ...resultado(nombre, 'Hecho'),
-          ...(nombre === 'proponer_acuerdo' && { decision: 'aprobado' }),
-        },
-      ])
+      expect(hallados).toStrictEqual([resultado(nombre, 'Hecho')])
     },
   )
+
+  it('la decisión va solo con el acuerdo que se pidió', () => {
+    const rechazada = herramienta('proponer_acuerdo', 'No aplica el acuerdo de pago')
+    const aceptada = herramienta('proponer_acuerdo', 'Acuerdo 21 pendiente de aprobación')
+    const pendiente: EventoAgente = {
+      evento: 'pendiente_aprobacion',
+      datos: { tipo: 'acuerdo', id: 21 },
+    }
+    expect(hallazgosDe([rechazada, aceptada, pendiente], contexto, 'aprobado')).toStrictEqual([
+      resultado('proponer_acuerdo', 'No aplica el acuerdo de pago'),
+      {
+        ...resultado('proponer_acuerdo', 'Acuerdo 21 pendiente de aprobación'),
+        decision: 'aprobado',
+      },
+    ])
+    expect(hallazgosDe([rechazada, respuesta], contexto, 'aprobado')).toStrictEqual([
+      resultado('proponer_acuerdo', 'No aplica el acuerdo de pago'),
+    ])
+  })
 
   it('la consulta entre agentes conserva su lugar', () => {
     const eventos = [

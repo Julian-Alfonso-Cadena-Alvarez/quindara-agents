@@ -1,9 +1,9 @@
-import { motivoSinGuardar, terminado, type Turno } from './turnos.ts'
+import { motivoSinGuardar, terminado, type SinGuardar, type Turno } from './turnos.ts'
+
+export type { SinGuardar }
 
 /** El mismo tope de `src/quindara/sesion.py`. */
 export const TURNOS_HISTORIAL = 6
-
-export type SinGuardar = 'entrada' | 'salida' | 'fallo' | 'sin_cupo'
 
 export interface PreguntaRecordada {
   numero: number

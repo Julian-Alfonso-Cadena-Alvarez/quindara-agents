@@ -47,7 +47,7 @@ function deHerramienta(
     tipo: 'resultado',
     herramienta: nombre,
     resultado: resultado_resumido,
-    ...(nombre === 'proponer_acuerdo' && decision && { decision }),
+    ...(decision && { decision }),
   }
 }
 
@@ -58,8 +58,13 @@ export function hallazgosDe(
   decision?: EstadoDecidido,
 ): Hallazgo[] {
   const fuentes = eventos.flatMap((e) => (e.evento === 'respuesta' ? (e.datos.fuentes ?? []) : []))
-  const hallazgos = eventos.flatMap((e): Hallazgo[] => {
-    if (e.evento === 'herramienta') return [deHerramienta(e.datos, ficha, fuentes, decision)]
+  const hallazgos = eventos.flatMap((e, i): Hallazgo[] => {
+    if (e.evento === 'herramienta') {
+      // El backend avisa el pendiente justo después de la herramienta que lo creó.
+      const despues = eventos[i + 1]
+      const pidio = despues?.evento === 'pendiente_aprobacion' && despues.datos.tipo === 'acuerdo'
+      return [deHerramienta(e.datos, ficha, fuentes, pidio ? decision : undefined)]
+    }
     if (e.evento !== 'consulta_agente') return []
     const { de, a, pregunta, respuesta_resumida } = e.datos
     return [{ tipo: 'consulta', de, a, pregunta, respuesta: respuesta_resumida }]
