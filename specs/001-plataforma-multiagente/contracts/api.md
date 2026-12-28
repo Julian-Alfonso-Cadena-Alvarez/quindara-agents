@@ -50,3 +50,9 @@ lineamientos que citó el agente, en el orden en que las usó. `documento` es el
 número ni extensión, `titulo` y `seccion` son los títulos que se muestran, y `ancla` solo es única dentro
 de su documento. Solo aparecen secciones que la búsqueda devolvió en ese turno. El campo falta si no se
 citó ninguna, y Estado de cuenta nunca lo envía.
+
+`consulta_agente` llega cuando el agente consultado ya respondió. Las herramientas que él usó llegan antes,
+con su nombre en `agente`. `salto` es el número de la consulta en ese turno: una consulta dentro de otra lleva
+el 2 y llega antes que la que la contiene. `pregunta` y `respuesta_resumida` van en una línea, sin datos
+personales y con máximo 300 y 200 caracteres. Una consulta que no se hizo (sin permiso, de vuelta o pasado el
+tope de 2) llega como `herramienta`, con el resultado "No se hizo la consulta".

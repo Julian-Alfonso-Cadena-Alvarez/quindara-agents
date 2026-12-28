@@ -51,8 +51,8 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 
 ## Phase 5: User Story 3 - Cobranza y consultas entre agentes (P3)
 
-- [ ] T025 [P] [US3] Pruebas de permisos y corte al segundo salto en `tests/unit/test_interagent.py`
-- [ ] T026 [US3] `src/quindara/interagent/` con `consultar_<agente>`
+- [X] T025 [P] [US3] Pruebas de permisos y corte al segundo salto en `tests/unit/test_interagent.py`
+- [X] T026 [US3] `src/quindara/interagent/` con `consultar_<agente>`
 - [ ] T027 [US3] Agente de Cobranza: `consultar_mora`, `simular_acuerdo`, `proponer_acuerdo`
 - [ ] T028 [US3] Regla de la Ley 2300 en `registrar_gestion` con pruebas de horario
 - [ ] T029 [US3] `/acuerdos/{id}/aprobar` y vista de asesor
