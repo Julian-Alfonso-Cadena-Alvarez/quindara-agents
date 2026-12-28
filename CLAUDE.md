@@ -56,6 +56,9 @@ medias: T029 (la aprobación siempre da 403: falta quién es asesor y su vista) 
 - **Búsqueda** exacta de 4 secciones, no por HNSW: con el filtro de canal podría devolver menos. La consulta conserva las
   palabras del cliente, salvo si dice que no puede pagar: ahí busca "acuerdo de pago".
 - **Citas:** marcas `[S3]` validadas contra lo hallado en el turno y enviadas en `respuesta.fuentes`.
+- **Talento Humano:** solo en el canal interno y solo con `LIVE_MODE=local`. Su reglamento está en `data/docs/interno/`,
+  con el mismo formato e índice aparte por canal: la página pública no lo incluye. Una solicitud de vacaciones queda
+  pendiente y no descuenta saldo; todavía nadie la puede aprobar.
 - **PQRS:** máximo una por turno y sin datos de contacto en la descripción.
 
 ### Chat en vivo público

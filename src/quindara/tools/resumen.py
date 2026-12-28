@@ -54,5 +54,5 @@ def pendiente_de_resultado(contenido: Content) -> PendienteDeAprobacion | None:
         return None
     try:
         return ResultadoPendiente.model_validate_json(str(contenido.result)).pendiente_aprobacion
-    except ValidationError:
+    except ValidationError:  # la mayoría de las herramientas no dejan nada pendiente
         return None

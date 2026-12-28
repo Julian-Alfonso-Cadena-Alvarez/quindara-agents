@@ -13,8 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from quindara.agents.atencion_cliente.agent import NOMBRE, PROMPT, crear_agente
-from quindara.agents.atencion_cliente.citas import leer_citas
-from quindara.agents.atencion_cliente.tools import ResultadoPoliticas, SeccionConsultada
+from quindara.agents.citas import ResultadoPoliticas, SeccionConsultada, leer_citas
 from quindara.agents.comun import AgenteChat
 from quindara.api import chat as modulo_chat
 from quindara.api.agentes import agente_fijo
@@ -25,7 +24,8 @@ from quindara.llm import LlamadaHerramienta, ModeloFalso
 from quindara.llm.embeddings import Vector, vector_falso
 from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
 from quindara.sesion import Sesion, Turno, kwargs_de_sesion
-from quindara.tools.atencion import SeccionHallada, TipoPqrs
+from quindara.tools.atencion import TipoPqrs
+from quindara.tools.politicas import SeccionHallada
 from tests.unit.test_chat import cuerpo, leer_sse
 
 SECCIONES = leer_carpeta(DIRECTORIO_DOCUMENTOS / "clientes")

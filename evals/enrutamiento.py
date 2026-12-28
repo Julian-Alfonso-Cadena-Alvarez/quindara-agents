@@ -23,6 +23,7 @@ from quindara.api.agentes import (
     agente_atencion_cliente,
     agente_cobranza,
     agente_estado_cuenta,
+    agente_talento_humano,
     agentes_del_canal,
 )
 from quindara.api.chat import es_falta_de_cupo
@@ -79,6 +80,8 @@ def agentes_de_clientes(conninfo: str) -> tuple[AgenteChat, ...]:
         agente_estado_cuenta(cuenta),
         agente_atencion_cliente(conninfo),
         agente_cobranza(cuenta, RepositorioCobranzaPostgres(conninfo)),
+        agente_talento_humano(conninfo),
+        "local",
     )
 
 

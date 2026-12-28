@@ -42,6 +42,10 @@ NINGUN_AGENTE = (
     "No puedo ayudarte con eso en este chat. Puedo responderte sobre tus créditos y sobre los "
     "productos y las reglas de Quindara. Para lo demás, te sugiero hablar con un asesor."
 )
+NINGUN_AGENTE_INTERNO = (
+    "No puedo ayudarte con eso en este chat. Puedo responderte sobre tus vacaciones, tu nómina y "
+    "el reglamento interno. Para lo demás, te sugiero hablar con una persona de Talento Humano."
+)
 FALLO = (
     "Lo siento, tuve un problema y no pude responder tu mensaje. "
     "Inténtalo de nuevo en unos minutos o pide hablar con un asesor."
@@ -189,7 +193,8 @@ async def _atender(ctx: Contexto, respuesta: Respuesta) -> AsyncGenerator[bytes]
             _log.info("agente=%s elegido=%s duracion_ms=%d", ORQUESTADOR, elegido, duracion)
             yield eventos.enrutamiento([a.nombre for a in ctx.agentes], elegido, decision.motivo)
         if agente is None:
-            respuesta.texto = NINGUN_AGENTE
+            interno = ctx.abierta.sesion.canal == "interno"
+            respuesta.texto = NINGUN_AGENTE_INTERNO if interno else NINGUN_AGENTE
             return
         respuesta.agente = agente
         yield eventos.agente_activo(agente.nombre)

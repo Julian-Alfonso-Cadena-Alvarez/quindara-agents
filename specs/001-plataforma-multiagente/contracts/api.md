@@ -7,7 +7,7 @@
 | POST /ficha | persona_id, codigo_acceso | créditos y pagos de un personaje con los datos de hoy, igual que `contexto` en las grabaciones; no gasta mensajes. 403 o 429 con `motivo`; 404 si no es de la demo |
 | GET /agentes?canal= | canal | Lista de agentes visibles con nombre y descripción |
 | POST /acuerdos/{id}/aprobar | decision (aprobar, rechazar) | id, credito_id, cuotas_propuestas, valor_cuota {valor, texto} y estado (aprobado, rechazado); 403 si no es un asesor, 404 si no existe, 409 si ya no está pendiente. **Por ahora siempre 403:** falta definir cómo se identifica un asesor |
-| POST /vacaciones/{id}/aprobar | decision | Solicitud con estado nuevo |
+| POST /vacaciones/{id}/aprobar | decision | Solicitud con estado nuevo. Por construir: falta definir quién aprueba |
 | GET /certificados/{id} | id = credito_id; cabecera `X-Session-Id` (nunca en la URL) de una sesión ya abierta del canal clientes | PDF generado al pedirlo; 403 si la sesión no sirve, 404 si el crédito es ajeno o no existe, 422 si el formato es inválido |
 | GET /health | | estado, modo_en_vivo (`on`: con código; `off`: apagado; `local`: sin código ni topes) |
 
@@ -41,6 +41,7 @@ llegar en cualquier punto y termina el turno.
 - Con `elegido` en `null` no hay `agente_activo`: sigue `respuesta` con un texto fijo que sugiere hablar
   con un asesor.
 - Si el filtro de entrada bloquea el mensaje, o el canal no tiene agentes, el turno es solo `respuesta`.
+- El canal `interno` solo tiene agente, Talento Humano, con `modo_en_vivo` en `local`.
 - `bloqueo` dice qué filtro cambió la respuesta por un texto fijo: `entrada` detuvo el mensaje antes de
   llamar al modelo; `salida` detuvo lo que escribió el modelo. No dice qué regla se activó.
 - Si el orquestador falla, el turno es solo `respuesta` con la disculpa, o solo `sin_cupo`.
@@ -49,7 +50,8 @@ llegar en cualquier punto y termina el turno.
 lineamientos que citó el agente, en el orden en que las usó. `documento` es el nombre del archivo sin
 número ni extensión, `titulo` y `seccion` son los títulos que se muestran, y `ancla` solo es única dentro
 de su documento. Solo aparecen secciones que la búsqueda devolvió en ese turno. El campo falta si no se
-citó ninguna, y Estado de cuenta nunca lo envía.
+citó ninguna, y Estado de cuenta nunca lo envía. En el canal interno son secciones del reglamento interno,
+que la página de lineamientos no tiene.
 
 `consulta_agente` llega cuando el agente consultado ya respondió. Las herramientas que él usó llegan antes,
 con su nombre en `agente`. `salto` es el número de la consulta en ese turno: una consulta dentro de otra lleva
@@ -57,5 +59,6 @@ el 2 y llega antes que la que la contiene. `pregunta` y `respuesta_resumida` van
 personales y con máximo 300 y 200 caracteres. Una consulta que no se hizo (sin permiso, de vuelta o pasado el
 tope de 2) llega como `herramienta`, con el resultado "No se hizo la consulta".
 
-`pendiente_aprobacion` llega justo después de la `herramienta` que lo dejó. `tipo` es `acuerdo` e `id`, el número
-del acuerdo. Un crédito tiene máximo uno pendiente.
+`pendiente_aprobacion` llega justo después de la `herramienta` que lo dejó. `tipo` es `acuerdo` o
+`vacaciones`, e `id`, su número. Llega aunque después falle o se bloquee la respuesta: la
+solicitud ya existe. Un crédito tiene máximo un acuerdo pendiente.
