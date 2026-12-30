@@ -50,6 +50,11 @@ async function pasa(paso: number) {
     await act(() => vi.advanceTimersByTimeAsync(50))
   }
 }
+/** Quién firma cada respuesta, en orden. */
+const autores = () =>
+  [...document.querySelectorAll('[class*="autor"]')]
+    .map((e) => e.textContent)
+    .filter((autor) => autor !== mariana.nombreCorto)
 const textoVisible = () => {
   const oculto = document.querySelector('[data-escribiendo] [class*="falta"]')
   return oculto?.parentElement?.textContent?.slice(0, -(oculto.textContent?.length ?? 0) || undefined)
@@ -275,20 +280,104 @@ describe('Demo grabada', () => {
       Response.json({ ...conOrquestador, id: fixture.id })
     await abrir()
     await userEvent.click(await screen.findByRole('button', { name: 'Ir al final' }))
-    const autores = [...document.querySelectorAll('[class*="autor"]')].map((e) => e.textContent)
-    const { automatico, cambio } = TEXTOS.conversacion
-    expect(autores.filter((autor) => autor !== 'Mariana')).toEqual([
+    expect(autores()).toEqual([
       'Estado de cuenta',
-      `Atención al cliente ${cambio}`,
-      automatico,
-      automatico,
       'Atención al cliente',
-      `Estado de cuenta ${cambio}`,
+      'Orquestador',
+      'Mensaje automático',
+      'Atención al cliente',
+      'Estado de cuenta',
     ])
-    const fuente = screen.getByRole('link', { name: /^Tiempo de respuesta/ })
+    const paso = (agente: string) => `El orquestador pasó la conversación a ${agente}`
+    const cambios = screen.getAllByText(/^El orquestador pasó/)
+    expect(cambios.map((e) => e.textContent)).toEqual([
+      paso('Atención al cliente'),
+      paso('Estado de cuenta'),
+    ])
+    const mensaje = cambios[0].closest('li')!.querySelector('[class*="autor"][class*="atencion"]')!
+    expect(cambios[0].compareDocumentPosition(mensaje)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    const fuente = screen.getByRole('link', { name: /«Tiempo de respuesta»/ })
     expect(fuente).toHaveAttribute('href', '/lineamientos#requisitos/tiempo-de-respuesta')
     expect(fuente).toHaveAttribute('target', '_blank')
     expect(fuente).toHaveAccessibleName(/otra pestaña/)
+  })
+
+  describe('al pie de cada mensaje', () => {
+    const activo = (agente: string) => ({ t_ms: 0, evento: 'agente_activo', datos: { agente } })
+    const usar = (agente: string, nombre: string) => ({
+      t_ms: 1,
+      evento: 'herramienta',
+      datos: { agente, nombre, argumentos_sin_pii: {}, resultado_resumido: 'ok' },
+    })
+    const responder = (texto: string) => ({ t_ms: 2, evento: 'respuesta', datos: { texto } })
+    const sinCupo = { t_ms: 2, evento: 'sin_cupo', datos: { motivo: 'proveedor' } }
+
+    /** El globo del bot en la única pregunta de la conversación. */
+    async function globo(eventos: object[]) {
+      rutas[`/recordings/${fixture.id}.json`] = () =>
+        Response.json({ ...grabacion, turnos: [{ mensaje_usuario: 'x', eventos }] })
+      await abrir({ menosMovimiento: true })
+      await screen.findAllByText('x')
+      return document.querySelectorAll('[class*="globo"]')[1]
+    }
+
+    it('dice la herramienta que usó y de quién es la de un agente consultado', async () => {
+      const mensaje = await globo([
+        activo('cobranza'),
+        usar('cobranza', 'consultar_mora'),
+        usar('estado_cuenta', 'consultar_creditos'),
+        responder('Listo.'),
+      ])
+      expect(mensaje).toHaveTextContent(
+        /^Listo\.Herramientas: Consultar mora y Consultar créditos \(Estado de cuenta\)$/,
+      )
+    })
+
+    it('sin cupo también dice lo que alcanzó a usar', async () => {
+      const mensaje = await globo([
+        activo('cobranza'),
+        usar('cobranza', 'consultar_mora'),
+        sinCupo,
+      ])
+      expect(autores()).toEqual(['Mensaje automático'])
+      expect(mensaje).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
+      expect(mensaje).toHaveTextContent(/Herramienta: Consultar mora$/)
+    })
+
+    it('sin cupo y sin herramientas no lleva pie', async () => {
+      const mensaje = await globo([sinCupo])
+      expect(mensaje).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
+      expect(mensaje).not.toHaveTextContent(/Herramienta/)
+    })
+  })
+
+  it('una disculpa por un fallo es un mensaje automático, aunque hubiera un agente', async () => {
+    const eventos = [
+      { t_ms: 0, evento: 'agente_activo', datos: { agente: 'estado_cuenta' } },
+      { t_ms: 1, evento: 'respuesta', datos: { texto: 'Algo falló.', fallo: true } },
+    ]
+    rutas[`/recordings/${fixture.id}.json`] = () =>
+      Response.json({ ...grabacion, turnos: [{ mensaje_usuario: 'x', eventos }] })
+    await abrir({ menosMovimiento: true })
+    await screen.findByText('Algo falló.')
+    expect(autores()).toEqual(['Mensaje automático'])
+  })
+
+  it('en una grabación sin orquestador no dice que él pasó la conversación', async () => {
+    const de = (agente: string) => ({
+      mensaje_usuario: 'x',
+      eventos: [
+        { t_ms: 0, evento: 'agente_activo', datos: { agente } },
+        { t_ms: 1, evento: 'respuesta', datos: { texto: 'Listo.' } },
+      ],
+    })
+    rutas[`/recordings/${fixture.id}.json`] = () =>
+      Response.json({ ...grabacion, turnos: [de('estado_cuenta'), de('agente_nuevo')] })
+    await abrir({ menosMovimiento: true })
+    await screen.findAllByText('Listo.')
+    expect(autores()).toEqual(['Estado de cuenta', 'agente nuevo'])
+    expect(screen.queryByText(/^El orquestador pasó/)).toBeNull()
   })
 
   describe('escritura', () => {
@@ -620,6 +709,11 @@ describe('Demo en vivo', () => {
       await userEvent.type(await screen.findByLabelText(TEXTOS.enVivo.etiqueta), 'Hola{Enter}')
       expect(await screen.findByRole('alert')).toHaveTextContent(TEXTOS.enVivo.topeTitulo)
       expect(boton(TEXTOS.enVivo.nueva)).toBeInTheDocument()
+      expect(autores()).toEqual(['Mensaje automático'])
+      const { titulo, motivos } = TEXTOS.sinCupo
+      const mensaje = screen.getByText('Mensaje automático').closest('li')
+      expect(mensaje).toHaveTextContent(titulo)
+      expect(mensaje).toHaveTextContent(motivos.tope_conversacion)
     })
 
     it('si se agota el modelo avisa que es una demo y no vuelve a pedir el código', async () => {

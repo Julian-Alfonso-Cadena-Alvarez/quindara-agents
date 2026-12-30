@@ -1,4 +1,7 @@
 .ejemplo {
+  --globo-fondo: var(--color-hoja);
+  --avatar-fondo-cliente: var(--color-hoja);
+
   display: grid;
   align-content: center;
   gap: var(--espacio-4);

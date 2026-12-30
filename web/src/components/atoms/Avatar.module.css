@@ -21,7 +21,8 @@
 }
 
 .cliente {
-  --avatar-fondo: var(--color-acento-tenue);
+  /* Sobre ese mismo fondo, quien lo contiene fija otro con --avatar-fondo-cliente. */
+  --avatar-fondo: var(--avatar-fondo-cliente, var(--color-acento-tenue));
   --avatar-figura: var(--color-acento);
 }
 

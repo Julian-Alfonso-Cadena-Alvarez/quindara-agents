@@ -2,12 +2,11 @@ import type { ReactNode } from 'react'
 
 import type { Escribiendo, Escritura } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
-import { idPregunta, type EventoChat, type Turno } from '../../api/turnos.ts'
-import { nombreAgente, TEXTOS } from '../../contenido/textos.ts'
+import { idPregunta, quienResponde, type EventoChat, type Turno } from '../../api/turnos.ts'
+import { nombreAgente, TEXTOS, textoSinCupo } from '../../contenido/textos.ts'
 import { Esperando } from '../atoms/Esperando.tsx'
-import { Aviso } from '../molecules/Aviso.tsx'
-import { FuentesRespuesta } from '../molecules/FuentesRespuesta.tsx'
 import { MensajeChat } from '../molecules/MensajeChat.tsx'
+import { UsadoEnRespuesta } from '../molecules/UsadoEnRespuesta.tsx'
 import estilos from './TurnoConversacion.module.css'
 
 interface Props {
@@ -33,30 +32,33 @@ function contenidoChat(
   escritura?: Escritura,
   onAbrirFuente?: () => void,
 ) {
-  switch (evento.evento) {
-    case 'respuesta':
-      return (
-        <>
-          <MensajeChat
-            autor={turno.agente === null ? textos.automatico : nombreAgente(turno.agente)}
-            cambia={turno.cambiaAgente}
-            texto={evento.datos.texto}
-            escritura={escritura}
-          />
-          <FuentesRespuesta
-            fuentes={evento.datos.fuentes ?? []}
-            oculta={escritura !== undefined}
-            onAbrir={onAbrirFuente}
-          />
-        </>
-      )
-    case 'pendiente_aprobacion':
-      return <p>{textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}</p>
-    case 'sin_cupo':
-      return (
-        <Aviso titulo={TEXTOS.sinCupo.titulo}>{TEXTOS.sinCupo.motivos[evento.datos.motivo]}</Aviso>
-      )
+  if (evento.evento === 'pendiente_aprobacion') {
+    return (
+      <p className={estilos.junto}>
+        {textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}
+      </p>
+    )
   }
+  const quien = quienResponde(turno)
+  const { texto, fuentes = [] } =
+    evento.evento === 'respuesta' ? evento.datos : { texto: textoSinCupo(evento.datos.motivo) }
+  return (
+    <MensajeChat
+      quien={quien}
+      autor={nombreAgente(quien)}
+      texto={texto}
+      escritura={escritura}
+      pie={
+        <UsadoEnRespuesta
+          fuentes={fuentes}
+          herramientas={turno.eventos.flatMap((e) => (e.evento === 'herramienta' ? [e.datos] : []))}
+          agente={turno.agente}
+          oculta={escritura !== undefined}
+          onAbrirFuente={onAbrirFuente}
+        />
+      }
+    />
+  )
 }
 
 /** Una pregunta con su respuesta, en el orden en que ocurrió. */
@@ -79,6 +81,7 @@ export function TurnoConversacion({
       <div className={estilos.pregunta}>
         <MensajeChat
           propio
+          quien="cliente"
           autor={usuario}
           texto={turno.mensaje}
           escritura={escrituraDe('pregunta')}
@@ -86,6 +89,9 @@ export function TurnoConversacion({
       </div>
       {recorrido}
       <div className={estilos.respuesta}>
+        {turno.conOrquestador && turno.cambiaAgente && turno.agente !== null && (
+          <p className={estilos.cambio}>{textos.cambio(nombreAgente(turno.agente))}</p>
+        )}
         {turno.chat.map((evento, i) => (
           <div key={i}>
             {contenidoChat(
@@ -98,10 +104,20 @@ export function TurnoConversacion({
         ))}
         {turno.eventos.map((evento, i) => {
           const oferta = evento.evento === 'herramienta' && extra?.(evento.datos)
-          return oferta && <div key={i}>{oferta}</div>
+          return (
+            oferta && (
+              <div key={i} className={estilos.junto}>
+                {oferta}
+              </div>
+            )
+          )
         })}
-        {cierre}
-        {enCurso && !respondido && <Esperando texto={textos.trabajando} />}
+        <div className={estilos.junto}>{cierre}</div>
+        {enCurso && !respondido && (
+          <div className={estilos.junto}>
+            <Esperando texto={textos.trabajando} />
+          </div>
+        )}
       </div>
     </li>
   )

@@ -36,6 +36,7 @@
   z-index: 2; /* sobre las cajas del recorrido */
   padding: var(--espacio-3) var(--espacio-4);
   border-top: var(--trazo) solid var(--color-linea);
+  border-radius: 0 0 var(--radio-m) var(--radio-m);
   background: var(--color-hoja);
 }
 

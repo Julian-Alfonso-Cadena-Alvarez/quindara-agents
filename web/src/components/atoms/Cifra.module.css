@@ -1,4 +1,7 @@
 .cifra {
+  border-radius: var(--radio-s);
+  background: var(--color-cifra);
+  color: var(--color-tinta);
   font-weight: var(--peso-medio);
   white-space: pre;
 }

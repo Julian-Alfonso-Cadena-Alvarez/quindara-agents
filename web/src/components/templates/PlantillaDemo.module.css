@@ -11,5 +11,6 @@
 
 .hoja {
   min-width: 0;
+  border-radius: var(--radio-m);
   background: var(--color-hoja);
 }

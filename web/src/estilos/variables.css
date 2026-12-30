@@ -43,7 +43,9 @@
   --texto-s: 0.875rem;
   --texto-nodo: 0.9375rem;
   --texto-m: 1rem;
+  --texto-mensaje: clamp(1rem, 0.9rem + 0.35vw, 1.125rem);
   --texto-l: 1.1875rem;
+  --texto-demo: 1.625rem; /* título de la demo: deja ver antes la conversación */
   --texto-xl: clamp(1.5rem, 1.15rem + 1.6vw, 2.125rem);
   --texto-titular: clamp(1.875rem, 1.2rem + 2.6vw, 3rem);
   --peso-normal: 400;
@@ -73,7 +75,7 @@
   --ancho-credito: 20rem;
   --ancho-indice: 18rem;
   --ancho-tarjeta: 27rem;
-  --alto-ejemplo: 25rem; /* lo reserva mientras carga */
+  --alto-ejemplo: 37.5rem; /* lo reserva mientras carga */
   --alto-cuota: 0.75rem;
   --alto-control: 2.75rem;
   --alto-vacio: 14rem;
@@ -85,6 +87,7 @@
   --avatar-s: 1.75rem;
   --avatar-m: 2.75rem;
   --avatar-l: 3.25rem;
+  --avatar-chat: clamp(2.25rem, 1.4rem + 3.5vw, var(--avatar-m));
   --retrato: 2.25rem; /* avatares de la aprobación: el aviso y la tarjeta de asesor */
   --alto-casilla: 0.625rem; /* medidor de contexto */
   --punto: 0.4375rem;
@@ -110,6 +113,7 @@
   --trazo-foco: 3px;
   --radio-s: 0.25rem;
   --radio-m: 0.75rem;
+  --radio-l: 1.25rem;
   --radio-redondo: 50%;
   --radio-pastilla: 999px;
   --sombra-flotante: 0 0.75rem 2rem rgb(18 22 42 / 30%);

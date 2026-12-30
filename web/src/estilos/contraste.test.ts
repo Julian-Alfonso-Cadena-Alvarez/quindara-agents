@@ -60,6 +60,8 @@ const TEXTOS: [frente: string, fondo: string][] = [
   ...['acento', ...BOTS].flatMap((frente): [string, string][] => [
     [frente, 'hoja'],
     [frente, 'fondo'],
+    // El nombre del agente, en el ejemplo del inicio.
+    [frente, 'acento-tenue'],
   ]),
   ['sobre-acento', 'acento'],
   ['sobre-banda', 'banda'],

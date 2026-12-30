@@ -1,9 +1,10 @@
 import { enlaceDemo } from '../../api/rutas.ts'
 import type { Grabacion } from '../../api/grabacion.ts'
+import { agruparPorTurno, quienResponde } from '../../api/turnos.ts'
 import { nombreHerramienta } from '../../contenido/herramientas.ts'
 import { INICIO } from '../../contenido/inicio.ts'
 import type { Personaje } from '../../contenido/personajes.ts'
-import { formatearDia, nombreAgente, TEXTOS } from '../../contenido/textos.ts'
+import { formatearDia, nombreAgente } from '../../contenido/textos.ts'
 import { DatosFicha } from '../molecules/DatosFicha.tsx'
 import { MensajeChat } from '../molecules/MensajeChat.tsx'
 import estilos from './EjemploReal.module.css'
@@ -22,12 +23,21 @@ export function EjemploReal({ personaje, grabacion, pregunta }: Props) {
   const turno = grabacion.turnos.at(pregunta - 1)
   if (turno === undefined) return null
   const { contexto } = grabacion
-  const agente = turno.eventos.find((e) => e.evento === 'agente_activo')?.datos.agente
+  const [armado] = agruparPorTurno([
+    { tipo: 'mensaje_usuario', turno: 0, texto: turno.mensaje_usuario },
+    ...turno.eventos.map((evento) => ({ tipo: 'evento', turno: 0, evento }) as const),
+  ])
+  const quien = quienResponde(armado)
   const desde = contexto?.creditos.find((c) => c.vencida_desde !== null)?.vencida_desde
   return (
     <div className={estilos.ejemplo}>
       <p className={estilos.nota}>{textos.titulo(personaje.nombreCorto)}</p>
-      <MensajeChat propio autor={personaje.nombreCorto} texto={turno.mensaje_usuario} />
+      <MensajeChat
+        propio
+        quien="cliente"
+        autor={personaje.nombreCorto}
+        texto={turno.mensaje_usuario}
+      />
       {turno.eventos.map((evento, i) => {
         if (evento.evento === 'herramienta') {
           return (
@@ -37,8 +47,14 @@ export function EjemploReal({ personaje, grabacion, pregunta }: Props) {
           )
         }
         if (evento.evento === 'respuesta') {
-          const autor = agente === undefined ? TEXTOS.conversacion.automatico : nombreAgente(agente)
-          return <MensajeChat key={i} autor={autor} texto={evento.datos.texto} />
+          return (
+            <MensajeChat
+              key={i}
+              quien={quien}
+              autor={nombreAgente(quien)}
+              texto={evento.datos.texto}
+            />
+          )
         }
         return null
       })}

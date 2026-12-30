@@ -1,0 +1,43 @@
+.usado {
+  display: grid;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-3);
+  padding-top: var(--espacio-3);
+  border-top: var(--trazo) solid var(--color-linea);
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-nodo);
+}
+
+.oculta {
+  visibility: hidden;
+}
+
+.linea {
+  display: flex;
+  gap: var(--espacio-2);
+}
+
+.linea > svg {
+  margin-top: var(--espacio-1);
+  color: var(--color-acento);
+}
+
+/* La primera sección sigue al rótulo; las demás, cada una en su línea. */
+.secciones,
+.secciones li {
+  display: inline;
+}
+
+.secciones li + li {
+  display: block;
+  margin-top: var(--espacio-1);
+}
+
+.secciones a,
+.herramientas {
+  font-weight: var(--peso-medio);
+}
+
+.herramientas {
+  color: var(--color-tinta);
+}

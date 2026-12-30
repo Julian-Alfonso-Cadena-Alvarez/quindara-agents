@@ -105,10 +105,12 @@ export const TEXTOS = {
   },
 
   conversacion: {
-    /** Los textos fijos que salen sin que atienda un agente. */
-    automatico: 'Mensaje automático',
-    cambio: 'cambió el agente',
-    fuente: (total: number) => (total === 1 ? 'Fuente:' : 'Fuentes:'),
+    cambio: (agente: string) => `El orquestador pasó la conversación a ${agente}`,
+    documento: (total: number) => (total === 1 ? 'Documento:' : 'Documentos:'),
+    seccion: (titulo: string, seccion: string) => `${titulo}, «${seccion}»`,
+    herramienta: (total: number) => (total === 1 ? 'Herramienta:' : 'Herramientas:'),
+    /** La herramienta que usó un agente consultado. */
+    deOtro: (herramienta: string, agente: string) => `${herramienta} (${agente})`,
     otraPestana: '(se abre en otra pestaña)',
     trabajando: 'Preparando la respuesta…',
     pendiente: (tipo: string, id: number) =>
@@ -295,12 +297,19 @@ export const TEXTOS = {
   },
 } as const
 
+/** Lo que dice el chat cuando un turno se queda sin cupo. */
+export function textoSinCupo(motivo: MotivoSinCupo): string {
+  return `${TEXTOS.sinCupo.titulo}.\n\n${TEXTOS.sinCupo.motivos[motivo]}`
+}
+
 const AGENTES: Readonly<Record<string, string>> = {
   atencion_cliente: 'Atención al cliente',
   estado_cuenta: 'Estado de cuenta',
   cobranza: 'Cobranza',
   talento_humano: 'Talento Humano',
   orquestador: 'Orquestador',
+  /** Quien firma los textos fijos de un filtro, un fallo o la falta de cupo. */
+  aviso: 'Mensaje automático',
 }
 
 /** Resumen de las descripciones de `src/quindara/api/agentes.py`, con las que decide el orquestador. */
@@ -317,9 +326,16 @@ export function temasDe(codigo: string): string | undefined {
   return Object.hasOwn(TEMAS, codigo) ? TEMAS[codigo] : undefined
 }
 
-/** Nombre legible de un agente; uno desconocido se muestra sin guiones bajos. */
+/** Nombre de un agente o de quien da `quienResponde`; uno desconocido sale sin guiones bajos. */
 export function nombreAgente(codigo: string): string {
   return Object.hasOwn(AGENTES, codigo) ? AGENTES[codigo] : codigo.replaceAll('_', ' ')
+}
+
+const LISTA = new Intl.ListFormat('es')
+
+/** "Uno, dos y tres". */
+export function enumerar(nombres: Iterable<string>): string {
+  return LISTA.format(nombres)
 }
 
 const FORMATO_FECHA = new Intl.DateTimeFormat('es-CO', {

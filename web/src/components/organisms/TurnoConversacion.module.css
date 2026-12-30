@@ -1,5 +1,5 @@
-.turno + .turno {
-  border-top: var(--trazo) solid var(--color-linea);
+.turno {
+  padding-block: var(--espacio-2);
 }
 
 .pregunta,
@@ -7,20 +7,39 @@
   display: grid;
   align-content: start;
   gap: var(--espacio-4);
-  padding: var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-4);
+}
+
+.cambio {
+  justify-self: center;
+  max-width: var(--ancho-nodo); /* en celular ocupa dos líneas parejas */
+  padding: var(--espacio-1) var(--espacio-4);
+  border-radius: var(--radio-l);
+  background: var(--color-acento-tenue);
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Lo que no es un mensaje se alinea con los globos, no con los avatares. */
+.junto {
+  margin-left: calc(var(--avatar-chat) + var(--espacio-3));
+}
+
+.junto:empty {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .cambio {
+    max-width: none;
+  }
 }
 
 @media (min-width: 60rem) {
   .pregunta,
   .respuesta {
-    padding: var(--espacio-4) var(--espacio-5);
-  }
-
-  .pregunta {
-    padding-bottom: 0;
-  }
-
-  .respuesta {
-    padding-bottom: var(--espacio-5);
+    padding-inline: var(--espacio-5);
   }
 }
