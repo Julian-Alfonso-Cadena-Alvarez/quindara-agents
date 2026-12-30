@@ -22,7 +22,7 @@ interface Props {
   /** En el orden en que ocurrieron. */
   usadas: readonly Usada[]
   libres: readonly Casilla[]
-  /** La línea central ya sigue hasta la respuesta. */
+  /** La línea central ya sigue hasta el filtro de salida. */
   completo: boolean
   tramoFinal: number | null
   /** Partes de la línea que ya recorrió desde el agente antes de llegar aquí. */

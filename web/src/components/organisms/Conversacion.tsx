@@ -3,6 +3,7 @@ import { useId, useMemo, type ReactNode } from 'react'
 import type { Movimiento } from '../../api/animacion.ts'
 import type { Escribiendo } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
+import { historialDe } from '../../api/historial.ts'
 import type { Turno } from '../../api/turnos.ts'
 import { useLlegadas } from '../../api/useLlegadas.ts'
 import { usePantallaAncha } from '../../api/usePantallaAncha.ts'
@@ -105,6 +106,7 @@ export function Conversacion({
                   enviados.includes(turno) && (
                     <RecorridoPregunta
                       turno={turno}
+                      historial={historialDe(turnos, turno.numero)}
                       usuario={usuario}
                       abierto={(enCurso || pausado) && turno === ultimo}
                       movimiento={movimiento}

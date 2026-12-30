@@ -28,7 +28,8 @@
 
 /* El encendido es una capa: así aparece solo con opacidad. */
 .hecho::before,
-.en_curso::before {
+.en_curso::before,
+.siguiente::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -38,8 +39,14 @@
   background: var(--color-hoja);
 }
 
-.en_curso::before {
+.en_curso::before,
+.siguiente::before {
   border-style: dashed;
+}
+
+/* Todavía no lo recibe nadie: discontinuo, con el color de lo que se acaba de sumar. */
+.siguiente::before {
+  border-color: var(--color-recorrido);
 }
 
 /* Lugar para un resultado de dos líneas: al encenderse, nada se mueve. */
@@ -49,11 +56,14 @@
 }
 
 .hecho,
-.en_curso {
+.en_curso,
+.siguiente,
+.sin_sumar {
   color: var(--color-tinta);
 }
 
-.consulta::before {
+.consulta::before,
+.elegido::before {
   border-color: var(--color-recorrido);
   background: var(--color-consulta);
 }
@@ -62,22 +72,62 @@
   min-height: var(--alto-opcion);
 }
 
-/* El único paso relleno: el camino que tomó la pregunta. */
-.destacado {
-  min-height: var(--alto-opcion);
+/* El único paso relleno: la respuesta del agente o el filtro que la decidió. */
+.relleno {
   color: var(--color-sobre-acento);
 }
 
-.destacado::before {
+.relleno::before {
   background: var(--color-acento);
 }
 
-.destacado .nota {
+.relleno .nota {
   color: inherit;
 }
 
-.destacado .espera {
-  background: var(--color-sobre-acento);
+.textos {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.alLado {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: var(--espacio-2);
+  text-align: left;
+}
+
+.alLado .textos {
+  justify-items: start;
+}
+
+.apilado {
+  row-gap: var(--espacio-1);
+  padding-block: var(--espacio-1);
+}
+
+/* La cuenta queda al otro lado del título y, debajo, el contexto. */
+.amplio {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  row-gap: var(--espacio-1);
+  padding: var(--espacio-2) var(--espacio-3);
+  text-align: left;
+}
+
+.amplio .textos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--espacio-3);
+}
+
+.contenido {
+  min-width: 0;
 }
 
 .motivo {
@@ -127,6 +177,10 @@
   color: var(--color-tinta);
 }
 
+.apilado .espera {
+  top: var(--espacio-3);
+}
+
 .espera {
   position: absolute;
   top: calc(50% - var(--punto) / 2);
@@ -141,14 +195,18 @@
   .encender::before,
   .encender .numero,
   .consulta.encender .nota,
-  .encender .motivo {
+  .encender .motivo,
+  .siguiente.encender .nota,
+  .siguiente.encender .contenido,
+  .sin_sumar.encender .nota,
+  .sin_sumar.encender .contenido {
     animation: encender var(--duracion-encendido) ease-out
       calc(var(--tiempo-tramo) * var(--enciende)) backwards;
     animation-play-state: var(--marcha);
   }
 
   /* El texto cambia a claro cuando su fondo se rellena, no antes. */
-  .destacado.encender {
+  .relleno.encender {
     animation: aclarar var(--duracion-encendido) ease-out
       calc(var(--tiempo-tramo) * var(--enciende)) backwards;
     animation-play-state: var(--marcha);

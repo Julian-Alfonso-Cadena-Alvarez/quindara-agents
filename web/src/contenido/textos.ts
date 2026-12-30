@@ -1,6 +1,7 @@
 import type { MotivoSinCupo } from '../api/eventos.ts'
 import type { EstadoCredito } from '../api/grabacion.ts'
 import type { EstadoPaso } from '../api/recorrido.ts'
+import type { SinGuardar } from '../api/turnos.ts'
 
 /** Todos los textos de la página. Los mensajes de error técnicos están en `src/api`. */
 export const TEXTOS = {
@@ -130,6 +131,21 @@ export const TEXTOS = {
     filtro: 'Filtro de entrada',
     filtroNota: 'revisa la pregunta',
     filtroDetuvo: 'detuvo la pregunta',
+    contexto: 'Contexto de la conversación',
+    contextoSiguiente: 'Contexto para la siguiente',
+    cuenta: (preguntas: number, tope: number) => `${preguntas} de ${tope} preguntas`,
+    contextoVacio: 'Todavía no hay preguntas guardadas.',
+    contextoPendiente: 'Se sabe cuando termine esta pregunta.',
+    cortada: 'Esta pregunta no terminó.',
+    seSuma: 'Se suma esta pregunta con su respuesta.',
+    seSumaYSale: 'Se suma esta pregunta y sale la más antigua.',
+    /** En una línea también en el teléfono: al terminar la pregunta, la caja no crece. */
+    sinGuardar: {
+      entrada: 'No se suma: el filtro de entrada la detuvo.',
+      salida: 'No se suma: el filtro de salida detuvo el texto.',
+      fallo: 'No se suma: algo falló y salió un texto fijo.',
+      sin_cupo: 'No se suma: no hubo cupo para responderla.',
+    } satisfies Record<SinGuardar, string>,
     orquestador: 'Orquestador',
     orquestadorNota: 'elige quién atiende',
     motivo: 'Motivo que dio el orquestador',
@@ -141,11 +157,15 @@ export const TEXTOS = {
     agenteNota: 'a cargo de la pregunta',
     agentePendiente: 'Agente',
     consulta: (agente: string) => `Consulta a ${agente}`,
+    salida: 'Filtro de salida',
+    salidaNota: 'revisa el texto del modelo',
+    salidaDetuvoNota: 'detuvo el texto del modelo',
+    salidaOmitida: 'sin texto del modelo que revisar',
     respuesta: 'Respuesta',
-    respuestaNota: 'un filtro revisa el texto del modelo',
     asesorNota: 'texto fijo: sugiere hablar con un asesor',
     fijaNota: 'texto fijo, sin pasar por un agente',
     detenidaNota: 'texto fijo: la pregunta no llegó a la IA',
+    falloNota: 'texto fijo: algo falló',
     salidaDetuvo: 'texto fijo: un filtro detuvo lo que escribió el modelo',
     sinCupo: 'Sin respuesta',
     sinCupoNota: 'no hay cupo',
@@ -165,6 +185,19 @@ export const TEXTOS = {
       'Un filtro de reglas revisa cada pregunta antes de enviarla al modelo. Si la detiene, sale un mensaje fijo.',
     detalleFiltroDetuvo:
       'Son reglas en código. Reconocieron algo que el chat no permite y detuvieron la pregunta: no la recibió el orquestador, ningún agente ni el modelo.',
+    recordada: (numero: number, agente: string) => `Pregunta ${numero}, ${agente}`,
+    sinAgente: 'sin agente',
+    /** El historial de `src/quindara/sesion.py`: igual para quien elige y para quien responde. */
+    detalleContexto: (conOrquestador: boolean, tope: number) =>
+      `${conOrquestador ? 'El orquestador y el agente elegido reciben lo mismo' : 'El agente recibe'}: hasta ${tope} preguntas anteriores con sus respuestas, sin importar qué agente las dio. Los resultados de las herramientas no se guardan.`,
+    suma: 'Se suma',
+    sale: 'Sale la más antigua',
+    detalleSiguiente: (tope: number) =>
+      `Se conservan las últimas ${tope} preguntas con sus respuestas. Los resultados de las herramientas no se guardan.`,
+    detalleSinGuardar: 'El contexto queda como estaba.',
+    /** El backend guarda el turno al enviar la respuesta: la página no siempre sabe si alcanzó. */
+    detalleSiguienteCortada:
+      'Esta pregunta no terminó y aquí no se suma. El chat la guarda al enviar la respuesta: si se cortó justo en ese momento, pudo quedar guardada.',
     detalleOrquestador:
       'Lee la pregunta y elige un agente de la lista, o ninguno. El motivo es la frase que entregó junto con su decisión.',
     detalleOrquestadorPendiente: 'Todavía no ha elegido.',
@@ -175,11 +208,16 @@ export const TEXTOS = {
     detalleFija:
       'Esta pregunta terminó sin llegar a un agente. Pasa cuando algo falla antes de elegir quién la atiende.',
     detalleAgente: 'Puede usar sus herramientas antes de responder.',
+    detalleFallo:
+      'Algo falló antes de tener la respuesta completa y el código respondió con un texto fijo.',
+    detalleSalidaOmitida:
+      'Este filtro revisa lo que escribe el modelo. Esta vez no hubo una respuesta completa del modelo que revisar: salió un texto fijo.',
     detalleRespuesta:
       'Otro filtro revisa lo que escribe el modelo antes de mostrarlo. Si lo detiene, sale un mensaje fijo.',
     detalleSalidaDetuvo:
       'El filtro de salida detuvo el texto del modelo y el código respondió con un mensaje fijo.',
     detalleSinCupo: 'El turno terminó sin respuesta del agente.',
+    detalleCortada: 'Esta pregunta no terminó y no hay registro de este paso.',
     detalleSinDato: 'Esta pregunta terminó sin registro de este paso.',
     detalleLibre: 'El agente no la usó en esta pregunta.',
     detalleLibreAun: 'El agente no la ha usado en esta pregunta.',

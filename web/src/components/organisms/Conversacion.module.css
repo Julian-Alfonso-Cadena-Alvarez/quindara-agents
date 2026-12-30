@@ -2,9 +2,9 @@
   position: relative;
 }
 
-/* Alto de un recorrido: la barra del pie no salta cuando aparece el primero. */
+/* Alto de un recorrido, o el que cabe sobre la barra del pie: no salta cuando aparece el primero. */
 .cuerpo {
-  min-height: var(--alto-recorrido);
+  min-height: min(var(--alto-recorrido), 100dvh - var(--alto-pie));
 }
 
 .encabezado {

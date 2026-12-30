@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { Movimiento } from '../../api/animacion.ts'
-import type { Turno } from '../../api/turnos.ts'
+import { historialDe } from '../../api/historial.ts'
+import { terminado, type Turno } from '../../api/turnos.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
 import { Desplegable } from '../atoms/Desplegable.tsx'
 import { SoloLector } from '../atoms/SoloLector.tsx'
@@ -31,14 +32,19 @@ export function ColumnaRecorrido({ turnos, usuario, abierto, movimiento, onVerAn
   const turno = elegido ?? ultimo
   const columna = useRef<HTMLDivElement>(null)
 
-  // Con muchas herramientas la columna se desplaza por dentro: acompaña al paso que acaba de llegar.
+  // Si no cabe, la columna se desplaza por dentro: acompaña al paso que acaba de llegar.
   useEffect(() => {
-    const pasos = columna.current?.querySelectorAll('ol [data-paso^="accion-"]')
-    const respondida = turnos.at(-1)?.chat.length
-    const llegado = respondida
-      ? columna.current?.querySelector('[data-paso="respuesta"]')
-      : pasos?.[pasos.length - 1]
-    if (!columna.current || !llegado) return
+    const actual = turnos.at(-1)
+    if (!columna.current || !actual) return
+    // Una pregunta nueva se ve desde el comienzo.
+    if (actual.eventos.length === 0) columna.current.scrollTop = 0
+    const llegados = columna.current.querySelectorAll(
+      terminado(actual)
+        ? '[data-paso="contexto-siguiente"]'
+        : '[data-paso="agente"], ol [data-paso^="accion-"]',
+    )
+    const llegado = llegados[llegados.length - 1]
+    if (!llegado) return
     const falta =
       llegado.getBoundingClientRect().bottom - columna.current.getBoundingClientRect().bottom
     if (falta > 0) columna.current.scrollTop += falta
@@ -50,6 +56,7 @@ export function ColumnaRecorrido({ turnos, usuario, abierto, movimiento, onVerAn
       <RecorridoPregunta
         key={turno.numero}
         turno={turno}
+        historial={historialDe(turnos, turno.numero)}
         usuario={usuario}
         abierto={abierto && turno === ultimo}
         // Volver a una pregunta no repite su animación.

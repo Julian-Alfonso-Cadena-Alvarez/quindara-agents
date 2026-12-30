@@ -1,9 +1,20 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import type { EstadoPaso } from '../../api/recorrido.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
+import { Avatar } from '../atoms/Avatar.tsx'
 import { SoloLector } from '../atoms/SoloLector.tsx'
 import estilos from './NodoRecorrido.module.css'
+
+/**
+ * Además de los del recorrido, los que su nota ya explica. `libre`: una herramienta que no se ha
+ * usado; `no_elegido`: un agente; `omitida`: un filtro sin nada que revisar; `siguiente`: el
+ * contexto de la próxima pregunta, con esta ya sumada; `sin_sumar`: el mismo, si no se suma.
+ */
+export type Estado = EstadoPaso | 'libre' | 'no_elegido' | 'omitida' | 'siguiente' | 'sin_sumar'
+
+/** `elegido`: el agente que eligió el orquestador; `relleno`: donde se decidió la respuesta. */
+export type Realce = 'elegido' | 'relleno'
 
 interface Props {
   /** Identifica la caja dentro del diagrama. */
@@ -12,10 +23,12 @@ interface Props {
   nota?: string
   /** Frase del orquestador: se lee entera, sin abrir el detalle. */
   motivo?: string
-  /** `libre`: una herramienta que no se ha usado; `no_elegido`: un agente. Su nota ya lo dice. */
-  estado: EstadoPaso | 'libre' | 'no_elegido'
-  /** El agente que eligió el orquestador. */
-  destacado?: boolean
+  estado: Estado
+  realce?: Realce
+  /** Quién actúa en este paso: `cliente`, `orquestador` o el código de un agente. */
+  avatar?: string
+  /** El avatar va encima y no al lado: la caja es angosta. */
+  apilado?: boolean
   /** Lugar en el orden real de lo que consultó el agente. */
   numero?: number
   /** Tramo del lote en que le llega el pulso; sin él, ya está encendida. */
@@ -26,7 +39,11 @@ interface Props {
   idDetalle: string
   onAbrir: () => void
   onCerrar: () => void
+  /** Va debajo, a todo el ancho. Dentro de un botón, solo `span`. */
+  children?: ReactNode
 }
+
+const LEIDOS: Readonly<Partial<Record<Estado, string>>> = TEXTOS.recorrido.estados
 
 /** Una caja del diagrama. Al tocarla o enfocarla se abre su detalle; Escape lo cierra. */
 export function NodoRecorrido({
@@ -35,7 +52,9 @@ export function NodoRecorrido({
   nota,
   motivo,
   estado,
-  destacado = false,
+  realce,
+  avatar,
+  apilado = false,
   numero,
   enciende,
   espera = false,
@@ -43,10 +62,13 @@ export function NodoRecorrido({
   idDetalle,
   onAbrir,
   onCerrar,
+  children,
 }: Props) {
   const clases = [estilos.nodo, estilos[estado]]
   if (numero !== undefined) clases.push(estilos.consulta)
-  if (destacado) clases.push(estilos.destacado)
+  if (realce) clases.push(estilos[realce])
+  if (avatar !== undefined) clases.push(apilado ? estilos.apilado : estilos.alLado)
+  if (children) clases.push(estilos.amplio)
   if (enciende !== undefined) clases.push(estilos.encender)
   return (
     <button
@@ -63,14 +85,18 @@ export function NodoRecorrido({
       }}
     >
       {numero !== undefined && <span className={estilos.numero}>{numero}</span>}{' '}
-      <span className={estilos.titulo}>{titulo}</span>{' '}
-      {nota && <span className={estilos.nota}>{nota}</span>}{' '}
-      {motivo && (
-        <span className={estilos.motivo}>
-          <span className={estilos.rotulo}>{TEXTOS.recorrido.motivo}:</span> {motivo}{' '}
-        </span>
-      )}
-      {estado !== 'libre' && estado !== 'no_elegido' && <SoloLector>{TEXTOS.recorrido.estados[estado]}</SoloLector>}
+      {avatar !== undefined && <Avatar quien={avatar} tamano="s" />}
+      <span className={estilos.textos}>
+        <span className={estilos.titulo}>{titulo}</span>{' '}
+        {nota && <span className={estilos.nota}>{nota}</span>}{' '}
+        {motivo && (
+          <span className={estilos.motivo}>
+            <span className={estilos.rotulo}>{TEXTOS.recorrido.motivo}:</span> {motivo}{' '}
+          </span>
+        )}
+      </span>
+      {children && <span className={estilos.contenido}>{children}</span>}
+      {LEIDOS[estado] && <SoloLector>{LEIDOS[estado]}</SoloLector>}
       {espera && <span className={estilos.espera} aria-hidden="true" />}
     </button>
   )

@@ -83,6 +83,12 @@ const LINEAS: [frente: string, fondo: string][] = [
   // Casillas del medidor de contexto, que va sobre acento-tenue.
   ['borde-control', 'acento-tenue'],
   ['acento', 'acento-tenue'],
+  // Casillas del contexto y borde del contexto siguiente, en cajas blancas o sin recorrer.
+  ['acento', 'hoja'],
+  // Bots del diagrama: sobre el agente elegido, la caja hecha y la que nadie eligió.
+  ...['tinta', 'tinta-suave', ...BOTS].flatMap((circulo): [string, string][] =>
+    ['consulta', 'hoja', 'acento-tenue'].map((fondo) => [circulo, fondo]),
+  ),
   // Avatares: cara y accesorio sobre el círculo de cada bot, y silueta del cliente.
   ...['tinta', 'tinta-suave', ...BOTS].flatMap((circulo): [string, string][] => [
     ['sobre-acento', circulo],

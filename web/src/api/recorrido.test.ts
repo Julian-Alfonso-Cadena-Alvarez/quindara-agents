@@ -8,6 +8,11 @@ import { armarRecorrido } from './recorrido.ts'
 const armar = (...eventos: EventoAgente[]) =>
   armarRecorrido(eventos, (agente) => (agente === 'estado_cuenta' ? ['a', 'b', 'c'] : []))
 
+const final = (datos: { bloqueo?: 'entrada' | 'salida'; fallo?: true }): EventoAgente => ({
+  evento: 'respuesta',
+  datos: { texto: 'Texto fijo', ...datos },
+})
+
 describe('armarRecorrido', () => {
   it('no da por hecho lo que todavía no consta', () => {
     expect(armar()).toMatchObject({ filtro: 'pendiente', agente: { estado: 'pendiente' } })
@@ -65,6 +70,21 @@ describe('armarRecorrido', () => {
   })
 })
 
+describe('filtro de salida', () => {
+  it.each<[string, EventoAgente[], string]>([
+    ['sin terminar', [ruta('estado_cuenta'), activo()], 'pendiente'],
+    ['respuesta de un agente', [ruta('estado_cuenta'), activo(), respuesta], 'hecho'],
+    ['detuvo el texto', [ruta('estado_cuenta'), activo(), final({ bloqueo: 'salida' })], 'hecho'],
+    ['el de entrada la detuvo antes', [final({ bloqueo: 'entrada' })], 'omitida'],
+    ['fallo con agente', [ruta('estado_cuenta'), activo(), final({ fallo: true })], 'omitida'],
+    ['fallo sin agente', [respuesta], 'omitida'],
+    ['sin cupo', [ruta('estado_cuenta'), activo(), sinCupo], 'omitida'],
+    ['nadie atiende el tema: texto fijo', [ruta(null), respuesta], 'omitida'],
+  ])('%s', (_, eventos, salida) => {
+    expect(armar(...eventos).salida).toBe(salida)
+  })
+})
+
 describe('con orquestador', () => {
   it('su decisión da por hecho el filtro y ya dice quién atiende', () => {
     expect(armar(ruta('estado_cuenta'))).toMatchObject({
@@ -85,10 +105,7 @@ describe('con orquestador', () => {
   })
 
   it('dice qué filtro detuvo el turno', () => {
-    const bloqueada = (bloqueo: 'entrada' | 'salida'): EventoAgente => ({
-      evento: 'respuesta',
-      datos: { texto: 'Texto fijo', bloqueo },
-    })
+    const bloqueada = (bloqueo: 'entrada' | 'salida') => final({ bloqueo })
     expect(armar(bloqueada('entrada'))).toMatchObject({
       filtro: 'hecho',
       bloqueo: 'entrada',
@@ -110,13 +127,21 @@ describe('con orquestador', () => {
 
   it('la animación sale de la pregunta, pasa por él y llega al elegido o a la respuesta', () => {
     expect(programar(armar(ruta('estado_cuenta'), activo(), herramienta('a')), 0)).toEqual({
-      tramos: 4,
+      tramos: 5,
       orquestador: 0,
-      agente: 2,
-      acciones: [3],
+      agente: 3,
+      acciones: [4],
       final: null,
+      siguiente: null,
     })
-    expect(programar(armar(ruta(null), respuesta), 0)).toMatchObject({ agente: null, final: 2 })
+    expect(programar(armar(ruta(null), respuesta), 0)).toEqual({
+      tramos: 6,
+      orquestador: 0,
+      agente: null,
+      acciones: [],
+      final: 3,
+      siguiente: 5,
+    })
   })
 })
 
@@ -125,26 +150,43 @@ describe('programar', () => {
 
   it('lo que llega junto sale en orden', () => {
     expect(programar(recorrido, 0)).toEqual({
-      tramos: 5,
+      tramos: 8,
       orquestador: null,
       agente: 0,
-      acciones: [2, 3],
-      final: 4,
+      acciones: [3, 4],
+      final: 5,
+      siguiente: 7,
     })
   })
 
   it('solo lo nuevo se anima', () => {
     expect(programar(recorrido, 3)).toEqual({
-      tramos: 1,
+      tramos: 3,
       orquestador: null,
       agente: null,
       acciones: [null, null],
       final: 0,
+      siguiente: 2,
     })
     expect(programar(recorrido, Infinity).tramos).toBe(0)
   })
 
   it('sin agente no hay de dónde salir', () => {
-    expect(programar(armar(respuesta), 0)).toMatchObject({ tramos: 0, final: null })
+    expect(programar(armar(respuesta), 0)).toMatchObject({
+      tramos: 0,
+      final: null,
+      siguiente: null,
+    })
+  })
+
+  it('si el filtro de entrada la detuvo, la respuesta sigue en dos tramos', () => {
+    expect(programar(armar(final({ bloqueo: 'entrada' })), 0)).toEqual({
+      tramos: 3,
+      orquestador: null,
+      agente: null,
+      acciones: [],
+      final: 0,
+      siguiente: 2,
+    })
   })
 })

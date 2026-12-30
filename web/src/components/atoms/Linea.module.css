@@ -9,7 +9,7 @@
 .luz {
   position: absolute;
   inset: 0;
-  background: var(--color-acento);
+  background: var(--color-recorrido);
 }
 
 .abajo {

@@ -1,0 +1,32 @@
+.caja {
+  --avatar-lado: var(--avatar-contexto);
+
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-1);
+  min-width: 0;
+}
+
+.siguiente {
+  min-height: var(--alto-siguiente);
+}
+
+.pregunta {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-width: 0;
+}
+
+/* Una línea por pregunta: completa está en el detalle. */
+.mensaje {
+  overflow: hidden;
+  font-size: var(--texto-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.texto {
+  font-size: var(--texto-xs);
+  line-height: var(--interlinea-nota);
+}

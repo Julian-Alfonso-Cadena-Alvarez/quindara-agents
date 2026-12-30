@@ -46,13 +46,9 @@
   position: relative;
 }
 
-.paso {
+.inicio {
   width: min(100%, var(--ancho-nodo));
   margin-inline: auto;
-}
-
-.flecha {
-  height: var(--paso-vertical);
 }
 
 .ayuda {
