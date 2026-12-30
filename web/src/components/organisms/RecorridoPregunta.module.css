@@ -7,39 +7,12 @@
   --marcha: running;
 
   position: relative;
-  padding: var(--espacio-4);
+  padding: var(--espacio-3);
   background: var(--color-acento-tenue);
-}
-
-/* Con orquestador hay más pasos: menos aire, para que quepan sin desplazarse. */
-.denso {
-  --paso-vertical: 1.25rem;
-}
-
-/* En el celular va dentro de la conversación: menos aire entre los pasos. */
-.compacto {
-  --paso-vertical: 1.375rem;
-  --canal: 2.5rem;
-
-  padding-block: var(--espacio-2) var(--espacio-3);
 }
 
 .pausado {
   --marcha: paused;
-}
-
-.encabezado {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-2);
-  min-height: var(--alto-control);
-  margin-bottom: var(--espacio-2);
-}
-
-.titulo {
-  font-size: var(--texto-l);
 }
 
 .diagrama {
@@ -65,4 +38,16 @@
 
 .detalle:not(:empty) {
   margin-top: var(--espacio-3);
+}
+
+@media (min-width: 60rem) {
+  .recorrido {
+    --paso-vertical: var(--paso-vertical-ancho);
+    --canal: var(--canal-ancho);
+  }
+
+  /* Con orquestador hay más pasos: menos aire, para que quepan sin desplazarse. */
+  .denso {
+    --paso-vertical: var(--paso-vertical-denso);
+  }
 }

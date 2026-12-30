@@ -12,10 +12,8 @@ import { useConversacionEnVivo } from '../api/useConversacionEnVivo.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
 import { SoloLector } from '../components/atoms/SoloLector.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
-import { DecisionAsesor } from '../components/molecules/DecisionAsesor.tsx'
 import { FormularioMensaje } from '../components/molecules/FormularioMensaje.tsx'
 import { Conversacion } from '../components/organisms/Conversacion.tsx'
-import { FichaPersona } from '../components/organisms/FichaPersona.tsx'
 import { SolicitudPendiente } from '../components/organisms/SolicitudPendiente.tsx'
 import type { Personaje } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
@@ -58,13 +56,11 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
     (id) => !cerrados.includes(id),
   )
 
-  const cierre = useCallback(
+  const decisiones = useCallback(
     (turno: Turno) =>
-      acuerdosPedidos([turno]).map((id) => {
-        const decision = decididos[id]
-        return decision === 'aprobado' || decision === 'rechazado' ? (
-          <DecisionAsesor key={id} acuerdoId={id} decision={decision} />
-        ) : null
+      acuerdosPedidos([turno]).flatMap((acuerdoId) => {
+        const estado = decididos[acuerdoId]
+        return estado === 'aprobado' || estado === 'rechazado' ? [{ acuerdoId, estado }] : []
       }),
     [decididos],
   )
@@ -80,10 +76,11 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
 
   return (
     <>
-      {ficha && <FichaPersona nombre={personaje.nombre} contexto={ficha} />}
       <Conversacion
         titulo={textos.titulo(personaje.nombreCorto)}
         usuario={personaje.nombreCorto}
+        nombre={personaje.nombre}
+        ficha={ficha}
         turnos={turnos}
         enCurso={fase === 'en_curso'}
         escribiendo={estado.escribiendo}
@@ -129,7 +126,7 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
             <DescargaCertificado apiUrl={apiUrl} creditoId={creditoId} sessionId={sessionId} />
           )
         }}
-        cierre={cierre}
+        decisiones={decisiones}
         solicitud={
           porDecidir !== undefined && (
             <SolicitudPendiente

@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { programar, type Movimiento } from '../../api/animacion.ts'
 import type { Historial } from '../../api/historial.ts'
@@ -35,10 +27,6 @@ interface Props {
   /** Pueden llegar más eventos de este turno, aunque esté en pausa. */
   abierto: boolean
   movimiento: Movimiento
-  /** Dentro del turno, justo debajo de la pregunta: no la repite. */
-  compacto?: boolean
-  /** Para elegir otra pregunta. */
-  selector?: ReactNode
 }
 
 const textos = TEXTOS.recorrido
@@ -52,14 +40,13 @@ export function RecorridoPregunta({
   usuario,
   abierto,
   movimiento,
-  compacto = false,
-  selector,
 }: Props) {
-  const id = useId()
-  const idDetalle = `${id}detalle`
+  const idDetalle = useId()
   const [elegido, setElegido] = useState<string | null>(null)
   /** El detalle tal como estaba al abrirlo: la reproducción no lo cambia. */
   const [anuncio, setAnuncio] = useState('')
+  /** Cuántas veces se tocó un paso. */
+  const [toques, setToques] = useState(0)
   const diagrama = useRef<HTMLDivElement>(null)
   const detalle = useRef<HTMLDivElement>(null)
 
@@ -90,10 +77,10 @@ export function RecorridoPregunta({
       ?.focus({ preventScroll: true })
   }, [recienUsada])
 
-  // Solo cambia cuando la persona abre un paso, así que no mueve la página sola.
+  // Solo al tocar un paso: al recorrerlos con el teclado, el enfocado debe seguir a la vista.
   useEffect(() => {
-    if (elegido !== null) detalle.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [elegido])
+    if (toques > 0) detalle.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [toques])
 
   const nodo = (visible: PasoVisible, tramo: number | null, numero?: number) => (
     <NodoRecorrido
@@ -114,6 +101,7 @@ export function RecorridoPregunta({
         setElegido(visible.clave)
         setAnuncio(leerDetalle(visible))
       }}
+      onTocar={() => setToques((n) => n + 1)}
       onCerrar={() => {
         setElegido(null)
         setAnuncio('')
@@ -176,7 +164,6 @@ export function RecorridoPregunta({
 
   const clases = [estilos.recorrido]
   if (turno.conOrquestador || eligio) clases.push(estilos.denso)
-  if (compacto) clases.push(estilos.compacto)
   if (pausado) clases.push(estilos.pausado)
 
   return (
@@ -185,19 +172,11 @@ export function RecorridoPregunta({
       style={
         { '--velocidad': velocidad, '--tramos': Math.max(programa.tramos, 1) } as CSSProperties
       }
-      aria-labelledby={`${id}titulo`}
+      aria-label={textos.titulo(turno.numero)}
     >
-      <div className={estilos.encabezado}>
-        <h3 id={`${id}titulo`} className={estilos.titulo}>
-          {textos.titulo(turno.numero)}
-        </h3>
-        {selector}
-      </div>
       <div ref={diagrama} className={estilos.diagrama}>
         <ol>
-          <li className={estilos.inicio}>
-            {nodo(compacto ? pregunta : { ...pregunta, nota: turno.mensaje }, null)}
-          </li>
+          <li className={estilos.inicio}>{nodo(pregunta, null)}</li>
           {primeras.map(({ visible, tramo }) => (
             <li key={visible.clave}>
               <PasoCentral

@@ -1,0 +1,52 @@
+.lista {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+.hallazgo {
+  display: grid;
+  gap: var(--espacio-1);
+  font-size: var(--texto-nodo);
+}
+
+.hallazgo + .hallazgo {
+  padding-top: var(--espacio-3);
+  border-top: var(--trazo) solid var(--color-linea);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--texto-nodo);
+  font-weight: var(--peso-medio);
+  line-height: var(--interlinea-rotulo);
+}
+
+.grupo + .grupo {
+  margin-top: var(--espacio-2);
+}
+
+/* El valor toma lo que necesita, hasta un tope, y el nombre se parte antes que un monto. */
+.dato {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(65%);
+  column-gap: var(--espacio-4);
+}
+
+.nombre {
+  color: var(--color-tinta-suave);
+}
+
+.valor {
+  font-weight: var(--peso-medio);
+  text-align: right;
+}
+
+/* Preguntas y respuestas entre agentes: se leen como texto, una debajo de otra. */
+.dialogo .dato {
+  display: block;
+}
+
+.dialogo .valor {
+  text-align: left;
+  font-weight: var(--peso-normal);
+}

@@ -1,3 +1,4 @@
+import type { EstadoDecidido } from '../api/acuerdo.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
 import type { EstadoCredito } from '../api/grabacion.ts'
 import type { EstadoPaso } from '../api/recorrido.ts'
@@ -58,12 +59,13 @@ export const TEXTOS = {
   },
 
   ficha: {
-    creditos: (total: number) => (total === 1 ? '1 crédito' : `${total} créditos`),
+    creditos: (total: number) => (total === 1 ? 'Su crédito' : `Sus ${total} créditos`),
+    consultado: 'Consultado para esta respuesta',
     saldoTotal: 'Saldo total',
     alDia: 'Al día',
     mora: (dias: number) => (dias === 1 ? '1 día de mora' : `${dias} días de mora`),
     vencido: (valor: string) => `${valor} vencidos`,
-    abrir: 'Créditos y pagos',
+    abrir: 'Ver todos sus datos',
     fecha: 'Datos de la base al',
     aclaracion:
       'Es una persona ficticia. Las cifras las calculan las mismas funciones que usa el agente. El saldo suma las cuotas sin pagar, con sus intereses.',
@@ -73,7 +75,7 @@ export const TEXTOS = {
       en_mora: 'en mora',
       cancelado: 'pagado',
     } satisfies Record<EstadoCredito, string>,
-    cuotas: 'Cuotas',
+    cuotas: (n: number) => (n === 1 ? '1 cuota' : `${n} cuotas`),
     pagadas: (n: number) => `${n} ${n === 1 ? 'pagada' : 'pagadas'}`,
     vencidas: (n: number) => `${n} ${n === 1 ? 'vencida' : 'vencidas'}`,
     porVencer: (n: number) => `${n} por vencer`,
@@ -118,11 +120,34 @@ export const TEXTOS = {
       `Queda pendiente de aprobación por una persona: ${tipo}, número ${id}.`,
   },
 
+  /** El panel de una respuesta: a un lado o, en pantallas angostas, debajo de su mensaje. */
+  detras: {
+    panel: 'El detrás de las respuestas',
+    vacio: 'Aquí verás qué consultó el agente y qué pasó con cada pregunta.',
+    titulo: 'El detrás de esta respuesta',
+    ver: 'Ver el detrás de la respuesta',
+    viendo: 'Estás viendo el detrás',
+    base: 'Lo que dice la base',
+    basePendiente: 'Sale cuando el agente termine de responder.',
+    sinHerramientas: 'No se usó ninguna herramienta para esta respuesta.',
+    diagrama: 'Diagrama del recorrido',
+
+    saldo: 'Saldo',
+    proximoPago: 'Próximo pago',
+    certificado: 'Certificado',
+    mora: 'Mora',
+    secciones: 'Lineamientos',
+    lePregunto: (de: string, a: string) => `${de} le preguntó a ${a}`,
+    pregunta: 'Pregunta',
+    respuesta: 'Respuesta',
+    decision: {
+      aprobado: 'Un asesor lo aprobó.',
+      rechazado: 'Un asesor lo rechazó.',
+    } satisfies Record<EstadoDecidido, string>,
+  },
+
   recorrido: {
     titulo: (pregunta: number) => `Recorrido de la pregunta ${pregunta}`,
-    elegir: 'Ver el recorrido de',
-    opcion: (pregunta: number) => `Pregunta ${pregunta}`,
-    vacio: 'Aquí verás, paso a paso, qué pasa con cada pregunta.',
     ayuda: 'Toca un paso para ver su detalle.',
     usadas: 'Herramientas y consultas, en orden',
     libres: 'Herramientas sin usar',

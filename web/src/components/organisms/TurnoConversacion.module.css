@@ -31,6 +31,16 @@
   display: none;
 }
 
+/* Mientras se escribe la respuesta, ya ocupa su lugar. */
+.oculto {
+  visibility: hidden;
+}
+
+/* De borde a borde: el diagrama necesita el ancho. */
+.detras {
+  margin: var(--espacio-2) calc(-1 * var(--espacio-4)) 0;
+}
+
 @media (min-width: 48rem) {
   .cambio {
     max-width: none;

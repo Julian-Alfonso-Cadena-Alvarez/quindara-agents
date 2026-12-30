@@ -1,0 +1,36 @@
+.credito {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.nombre,
+.cifra {
+  font-weight: var(--peso-medio);
+}
+
+/* Con el nombre en otra línea, el saldo cabe junto a su rótulo hasta en 360 px. */
+.saldo {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  font-size: var(--texto-nodo);
+}
+
+.cifra {
+  white-space: nowrap;
+}
+
+.cuotas {
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-nodo);
+}
+
+/* El mismo color de lo que se consulta en el diagrama. */
+.consultado {
+  justify-self: start;
+  padding: var(--espacio-1) var(--espacio-3);
+  border: var(--trazo) solid var(--color-recorrido);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-consulta);
+  font-size: var(--texto-s);
+}

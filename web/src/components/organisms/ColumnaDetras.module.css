@@ -1,0 +1,19 @@
+/* Si no cabe entero en la pantalla, se desplaza por dentro. */
+.columna {
+  --arriba: 0rem;
+
+  position: sticky;
+  top: var(--arriba);
+  max-height: calc(100dvh - var(--alto-pie) - var(--arriba));
+  overflow-y: auto;
+  scrollbar-gutter: stable; /* con o sin barra, el contenido mide lo mismo */
+  padding: var(--espacio-5) var(--espacio-4);
+}
+
+.columna:focus-visible {
+  outline-offset: calc(-1 * var(--trazo-foco));
+}
+
+.conSolicitud {
+  --arriba: var(--alto-aviso);
+}

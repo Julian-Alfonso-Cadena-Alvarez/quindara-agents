@@ -1,0 +1,90 @@
+.creditos {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-1) var(--espacio-4);
+  font-size: var(--texto-nodo);
+}
+
+.titulo,
+.subtitulo {
+  margin: 0;
+  font-size: var(--texto-m);
+  font-weight: var(--peso-medio);
+  line-height: var(--interlinea-rotulo);
+}
+
+.nombre {
+  color: var(--color-tinta-suave);
+}
+
+.cifra {
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+
+/* La misma marca de las cuotas vencidas, y además lo dice el texto. */
+.mora {
+  padding-left: var(--espacio-2);
+  border-left: var(--espacio-1) solid var(--color-recorrido);
+}
+
+.lista {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--alto-control);
+  color: var(--color-acento);
+  font-weight: var(--peso-medio);
+  text-decoration: underline;
+  cursor: pointer;
+  list-style: none;
+}
+
+.abrir::-webkit-details-marker {
+  display: none;
+}
+
+.abrir::after {
+  content: '';
+  width: var(--punto);
+  height: var(--punto);
+  border-right: var(--trazo-fuerte) solid;
+  border-bottom: var(--trazo-fuerte) solid;
+  transform: translateY(-25%) rotate(45deg);
+}
+
+.datos[open] .abrir::after {
+  transform: translateY(25%) rotate(225deg);
+}
+
+.detalle {
+  display: grid;
+  gap: var(--espacio-5);
+  padding-top: var(--espacio-2);
+  font-size: var(--texto-s);
+}
+
+.subtitulo {
+  margin-bottom: var(--espacio-1);
+}
+
+.pagos {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.nota {
+  color: var(--color-tinta-suave);
+}

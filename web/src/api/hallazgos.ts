@@ -1,4 +1,4 @@
-import type { EstadoDecidido } from './acuerdo.ts'
+import type { DecisionAcuerdo, EstadoDecidido } from './acuerdo.ts'
 import type { EventoAgente, Fuente, Herramienta } from './eventos.ts'
 import type { Contexto, CreditoContexto, PagoContexto } from './grabacion.ts'
 
@@ -55,15 +55,19 @@ function deHerramienta(
 export function hallazgosDe(
   eventos: readonly EventoAgente[],
   ficha: Contexto | null,
-  decision?: EstadoDecidido,
+  decisiones: readonly DecisionAcuerdo[] = [],
 ): Hallazgo[] {
   const fuentes = eventos.flatMap((e) => (e.evento === 'respuesta' ? (e.datos.fuentes ?? []) : []))
   const hallazgos = eventos.flatMap((e, i): Hallazgo[] => {
     if (e.evento === 'herramienta') {
       // El backend avisa el pendiente justo después de la herramienta que lo creó.
       const despues = eventos[i + 1]
-      const pidio = despues?.evento === 'pendiente_aprobacion' && despues.datos.tipo === 'acuerdo'
-      return [deHerramienta(e.datos, ficha, fuentes, pidio ? decision : undefined)]
+      const pedido =
+        despues?.evento === 'pendiente_aprobacion' && despues.datos.tipo === 'acuerdo'
+          ? despues.datos.id
+          : null
+      const decision = decisiones.find(({ acuerdoId }) => acuerdoId === pedido)
+      return [deHerramienta(e.datos, ficha, fuentes, decision?.estado)]
     }
     if (e.evento !== 'consulta_agente') return []
     const { de, a, pregunta, respuesta_resumida } = e.datos

@@ -38,6 +38,8 @@ interface Props {
   abierto: boolean
   idDetalle: string
   onAbrir: () => void
+  /** Además de abrirse, se tocó o se pulsó. */
+  onTocar: () => void
   onCerrar: () => void
   /** Va debajo, a todo el ancho. Dentro de un botón, solo `span`. */
   children?: ReactNode
@@ -61,6 +63,7 @@ export function NodoRecorrido({
   abierto,
   idDetalle,
   onAbrir,
+  onTocar,
   onCerrar,
   children,
 }: Props) {
@@ -79,9 +82,14 @@ export function NodoRecorrido({
       aria-expanded={abierto}
       aria-controls={abierto ? idDetalle : undefined}
       onFocus={onAbrir}
-      onClick={onAbrir}
+      onClick={() => {
+        onAbrir()
+        onTocar()
+      }}
       onKeyDown={(evento) => {
-        if (evento.key === 'Escape') onCerrar()
+        if (evento.key !== 'Escape') return
+        onCerrar()
+        evento.currentTarget.scrollIntoView?.({ block: 'nearest' })
       }}
     >
       {numero !== undefined && <span className={estilos.numero}>{numero}</span>}{' '}

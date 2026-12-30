@@ -9,7 +9,7 @@ export interface Detalle {
 export function DetallePaso({ titulo, texto, datos = [] }: Detalle) {
   return (
     <div className={estilos.detalle}>
-      <h4 className={estilos.titulo}>{titulo}</h4>
+      <h5 className={estilos.titulo}>{titulo}</h5>
       {datos.length > 0 && (
         <dl className={estilos.datos}>
           {datos.map(({ nombre, valor, codigo }) => (

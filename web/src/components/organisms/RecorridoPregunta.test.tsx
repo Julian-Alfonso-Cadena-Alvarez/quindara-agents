@@ -223,6 +223,21 @@ describe('RecorridoPregunta', () => {
     expect(within(detalle()).getByText(textos.detalleFiltro)).toBeInTheDocument()
   })
 
+  it('el detalle se trae a la vista al tocar un paso, no al recorrerlos con el teclado', async () => {
+    const traido = vi.fn(function (this: Element) {})
+    HTMLElement.prototype.scrollIntoView = traido
+    render(elemento([activo(), respuesta]))
+    await userEvent.tab()
+    expect(detalle()).toHaveTextContent('¿Cuánto debo?')
+    // Si se trajera, el paso enfocado podría quedar fuera de la pantalla.
+    expect(traido).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Enter}')
+    expect(traido.mock.contexts).toEqual([detalle()])
+    await userEvent.keyboard('{Escape}')
+    expect(traido.mock.contexts.at(-1)).toBe(caja('pregunta'))
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+  })
+
   it('no pierde el foco si la herramienta enfocada se acaba de usar', () => {
     const { rerender } = render(elemento([activo()]))
     screen.getByRole('button', { name: /Próximo pago/ }).focus()

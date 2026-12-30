@@ -1,0 +1,90 @@
+.detras {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+/* Dentro del chat, de borde a borde: las líneas dicen dónde empieza y dónde termina. */
+.debajo {
+  padding: var(--espacio-4);
+  border-block: var(--trazo) solid var(--color-borde-control);
+}
+
+.encabezado {
+  --avatar-lado: var(--avatar-m);
+
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.textos {
+  min-width: 0;
+}
+
+.titulo {
+  font-size: var(--texto-l);
+}
+
+.pregunta {
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-nodo);
+}
+
+.subtitulo {
+  margin: 0;
+  font-size: var(--texto-m);
+  font-weight: var(--peso-medio);
+  line-height: var(--interlinea-rotulo);
+}
+
+.base {
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  border-radius: var(--radio-m);
+  background: var(--color-consulta);
+}
+
+.reserva {
+  min-height: var(--alto-base);
+}
+
+.nota {
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-nodo);
+}
+
+.diagrama {
+  overflow: clip;
+  border: var(--trazo) solid var(--color-borde-control);
+  border-radius: var(--radio-m);
+}
+
+.abrir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: var(--espacio-2) var(--espacio-4);
+  border: 0;
+  background: transparent;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.abrir:hover {
+  text-decoration: underline;
+}
+
+/* La caja recorta lo que se sale: el foco va por dentro. */
+.abrir:focus-visible {
+  outline-offset: calc(-1 * var(--trazo-foco));
+}
+
+.abrir[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}

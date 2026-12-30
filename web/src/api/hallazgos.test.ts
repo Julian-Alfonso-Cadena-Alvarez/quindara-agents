@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { contexto } from '../pruebas/contexto.ts'
 import { consulta, herramienta, respuesta } from '../pruebas/eventos.ts'
+import type { DecisionAcuerdo } from './acuerdo.ts'
 import type { EventoAgente } from './eventos.ts'
 import { creditosConsultados, hallazgosDe } from './hallazgos.ts'
 
@@ -24,6 +25,8 @@ const resultado = (nombre: string, resumen = 'ok') => ({
   herramienta: nombre,
   resultado: resumen,
 })
+
+const decidido = (acuerdoId: number) => ({ acuerdoId, estado: 'aprobado' }) as const
 
 describe('creditosConsultados', () => {
   it('une los créditos de todas las herramientas', () => {
@@ -72,7 +75,7 @@ describe('hallazgosDe', () => {
   it.each(['crear_pqrs', 'simular_acuerdo', 'proponer_acuerdo'])(
     'PQRS, simulación y acuerdo muestran su resultado: %s',
     (nombre) => {
-      const hallados = hallazgosDe([herramienta(nombre, 'Hecho', [7])], contexto, 'aprobado')
+      const hallados = hallazgosDe([herramienta(nombre, 'Hecho', [7])], contexto, [decidido(21)])
       expect(hallados).toStrictEqual([resultado(nombre, 'Hecho')])
     },
   )
@@ -84,16 +87,33 @@ describe('hallazgosDe', () => {
       evento: 'pendiente_aprobacion',
       datos: { tipo: 'acuerdo', id: 21 },
     }
-    expect(hallazgosDe([rechazada, aceptada, pendiente], contexto, 'aprobado')).toStrictEqual([
+    expect(hallazgosDe([rechazada, aceptada, pendiente], contexto, [decidido(21)])).toStrictEqual([
       resultado('proponer_acuerdo', 'No aplica el acuerdo de pago'),
       {
         ...resultado('proponer_acuerdo', 'Acuerdo 21 pendiente de aprobación'),
         decision: 'aprobado',
       },
     ])
-    expect(hallazgosDe([rechazada, respuesta], contexto, 'aprobado')).toStrictEqual([
+    expect(hallazgosDe([rechazada, respuesta], contexto, [decidido(21)])).toStrictEqual([
       resultado('proponer_acuerdo', 'No aplica el acuerdo de pago'),
     ])
+  })
+
+  it('con dos acuerdos en un turno, cada uno lleva su decisión', () => {
+    const pedir = (id: number): EventoAgente[] => [
+      herramienta('proponer_acuerdo', `Acuerdo ${id}`),
+      { evento: 'pendiente_aprobacion', datos: { tipo: 'acuerdo', id } },
+    ]
+    const decisionesDe = (...decisiones: DecisionAcuerdo[]) =>
+      hallazgosDe([...pedir(21), ...pedir(22), respuesta], contexto, decisiones).map(
+        (h) => 'decision' in h && h.decision,
+      )
+    expect(decisionesDe(decidido(22))).toEqual([false, 'aprobado'])
+    expect(decisionesDe(decidido(22), { acuerdoId: 21, estado: 'rechazado' })).toEqual([
+      'rechazado',
+      'aprobado',
+    ])
+    expect(decisionesDe(decidido(99))).toEqual([false, false])
   })
 
   it('la consulta entre agentes conserva su lugar', () => {

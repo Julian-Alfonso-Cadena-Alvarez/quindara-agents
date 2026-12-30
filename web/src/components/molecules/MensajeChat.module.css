@@ -88,6 +88,19 @@
   color: var(--color-tinta);
 }
 
+.tocable .globo {
+  cursor: pointer;
+}
+
+.tocable .globo:hover {
+  box-shadow: inset 0 0 0 var(--trazo) var(--color-borde-control);
+}
+
+.activo .globo,
+.activo .globo:hover {
+  box-shadow: inset 0 0 0 var(--trazo-fuerte) var(--color-acento);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .propio .globo {
     transition-duration: var(--duracion-encendido);

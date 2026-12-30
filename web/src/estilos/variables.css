@@ -72,15 +72,17 @@
   --ancho-mensaje: 85%;
   --ancho-paso: 6.25rem; /* "Paso 44 de 44", el más ancho de dos cifras */
   --ancho-rotulo: 15rem; /* títulos de sección del inicio, a la izquierda */
-  --ancho-credito: 20rem;
   --ancho-indice: 18rem;
   --ancho-tarjeta: 27rem;
   --alto-ejemplo: 37.5rem; /* lo reserva mientras carga */
-  --alto-cuota: 0.75rem;
+  --alto-cuota: 1rem;
   --alto-control: 2.75rem;
   --alto-vacio: 14rem;
-  --alto-recorrido: 59.5rem; /* el de una primera pregunta, ya completa */
+  --alto-chat: 59.5rem; /* en angosto, antes de que la conversación lo llene */
+  --alto-panel: 96rem; /* el detrás de una primera respuesta, ya completo */
   --alto-texto-maximo: 10rem;
+  --alto-base: 9rem; /* lo que dice la base, mientras llega */
+  --alto-aviso: 5.5rem; /* hasta donde baja la solicitud por decidir, arriba a la derecha */
   --alto-pie: 7.5rem; /* la barra fija más alta: el formulario en vivo */
   --alto-barra: 0.5rem;
   --icono: 1.125rem;
@@ -96,8 +98,11 @@
   --numero: 1.375rem;
 
   /* Líneas del recorrido */
-  --canal: 3rem; /* entre las dos columnas de herramientas: por ahí baja la línea central */
-  --paso-vertical: 1.5rem;
+  --canal: 2.5rem; /* entre las dos columnas de herramientas: por ahí baja la línea central */
+  --canal-ancho: 3rem; /* desde 60rem */
+  --paso-vertical: 1.375rem;
+  --paso-vertical-ancho: 1.5rem;
+  --paso-vertical-denso: 1.25rem; /* en ancho, si hay orquestador */
   --aire-flecha: 0.25rem; /* entre una línea y una caja */
   --punta-largo: 0.4375rem;
   --punta-ancho: 0.6875rem;
