@@ -132,13 +132,14 @@ export const TEXTOS = {
       `Queda pendiente de aprobación por una persona: ${tipo}, número ${id}.`,
   },
 
-  /** El panel de una respuesta: a un lado o, en pantallas angostas, debajo de su mensaje. */
+  /** El panel de una respuesta: a un lado o, en pantallas angostas, en una hoja. */
   detras: {
     panel: 'El detrás de las respuestas',
     vacio: 'Aquí verás qué consultó el agente y qué pasó con cada pregunta.',
     titulo: 'El detrás de esta respuesta',
     ver: 'Ver el detrás de la respuesta',
     viendo: 'Estás viendo el detrás',
+    cerrar: 'Cerrar',
     base: 'Lo que dice la base',
     basePendiente: 'Sale cuando el agente termine de responder.',
     sinHerramientas: 'No se usó ninguna herramienta para esta respuesta.',

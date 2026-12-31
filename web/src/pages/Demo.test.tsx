@@ -69,6 +69,8 @@ const recorrido = (pregunta: number) =>
 /** El botón que abre el detrás de una respuesta. */
 const verDetras = (pregunta: number) => boton(`${TEXTOS.detras.ver} ${pregunta}`)
 const buscarDetras = () => screen.queryByRole('region', { name: TEXTOS.detras.titulo })
+/** En angosto, la hoja que lo contiene. */
+const buscarHoja = () => screen.queryByRole('dialog', { name: TEXTOS.detras.panel })
 /** La pregunta cuyo detrás está a la vista: la del encabezado, no las que lista el contexto. */
 const detrasDe = () => buscarDetras()?.querySelector('h3 + p')?.textContent
 /** Con reloj falso: avanza hasta que la grabación llegue a ese paso. */
@@ -715,7 +717,10 @@ describe('Demo grabada', () => {
       await pasa(7)
       clic(verDetras(1))
       clic(boton('Reiniciar'))
+      // En angosto, la hoja termina de bajar.
+      if (!ancha) await act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.hoja))
       expect(buscarDetras()).toBeNull()
+      expect(document.querySelector('dialog')).toBeNull()
       await pasa(5)
       expect(detrasDe()).toBe(ancha ? 'Pregunta uno' : undefined)
       await pasa(7)
@@ -729,29 +734,68 @@ describe('Demo grabada', () => {
         await act(() => vi.advanceTimersByTimeAsync(60_000))
         expect(buscarDetras()).toBeNull()
         expect(screen.queryByRole('region', { name: /Recorrido/ })).toBeNull()
-        expect(verDetras(2)).toHaveAttribute('aria-expanded', 'false')
+        expect(verDetras(2)).toHaveAttribute('aria-haspopup', 'dialog')
       })
 
-      it('el botón abre debajo de su mensaje y otro cierra el anterior', async () => {
+      const cerrar = () => clic(boton(TEXTOS.detras.cerrar))
+      const bajar = () => act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.hoja))
+      const resaltados = () => document.querySelectorAll('[class*="activo"]')
+
+      it('el botón abre la hoja y pausa; al cerrar, el foco vuelve al botón', async () => {
         await empezar(false)
         await pasa(7)
         clic(verDetras(1))
         expect(boton('Reproducir')).toBeInTheDocument()
-        expect(verDetras(1)).toHaveAttribute('aria-expanded', 'true')
-        const abierto = document.getElementById(verDetras(1).getAttribute('aria-controls')!)
-        expect(abierto).toContainElement(buscarDetras())
-        const turno = screen.getByText('Respuesta uno').closest('li')!
-        expect(turno).toContainElement(buscarDetras())
-        expect(mensaje('Respuesta uno').compareDocumentPosition(buscarDetras()!)).toBe(
-          Node.DOCUMENT_POSITION_FOLLOWING,
-        )
+        expect(buscarHoja()).toContainElement(buscarDetras())
+        expect(detrasDe()).toBe('Pregunta uno')
+        // El diagrama ya está desplegado y quieto.
+        expect(recorrido(1).getByRole('button', { name: /Herramienta x/ })).toBeInTheDocument()
+        expect(enMovimiento()).toBe(0)
+        expect(resaltados()).toHaveLength(1)
+        expect(resaltados()[0]).toContainElement(screen.getByText('Respuesta uno'))
+
+        cerrar()
+        expect(resaltados()).toHaveLength(0)
+        expect(detrasDe()).toBe('Pregunta uno')
+        await bajar()
+        expect(buscarHoja()).toBeNull()
+        expect(verDetras(1)).toHaveFocus()
 
         clic(boton('Ir al final'))
         clic(verDetras(2))
-        expect(verDetras(1)).toHaveAttribute('aria-expanded', 'false')
         expect(detrasDe()).toBe('Pregunta dos')
-        clic(verDetras(2))
-        expect(buscarDetras()).toBeNull()
+      })
+
+      it('tocar el mensaje también la abre', async () => {
+        await empezar(false)
+        await pasa(6)
+        clic(mensaje('Respuesta uno'))
+        expect(buscarHoja()).toContainElement(buscarDetras())
+        expect(boton('Reproducir')).toBeInTheDocument()
+      })
+
+      it('al girar a ancha con la hoja abierta, la respuesta sigue en la columna y no queda ningún diálogo', async () => {
+        await empezar(false)
+        await pasa(7)
+        clic(verDetras(1))
+        const hoja = buscarHoja() as HTMLDialogElement
+        girar(true)
+        await act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.hoja))
+        expect(document.querySelector('dialog')).toBeNull()
+        // Quitarlo sin cerrarlo dejaría la página bloqueada en algún navegador.
+        expect(hoja.open).toBe(false)
+        expect(screen.getByRole('complementary')).toContainElement(buscarDetras())
+        expect(detrasDe()).toBe('Pregunta uno')
+      })
+
+      it('al girar mientras baja no queda ningún diálogo', async () => {
+        await empezar(false)
+        await pasa(7)
+        clic(verDetras(1))
+        cerrar()
+        girar(true)
+        expect(document.querySelector('dialog')).toBeNull()
+        expect(detrasDe()).toBe('Pregunta dos')
       })
 
       it('al cambiar de ancha a angosta conserva la respuesta elegida', async () => {
@@ -759,10 +803,14 @@ describe('Demo grabada', () => {
         await pasa(7)
         clic(verDetras(1))
         girar(false)
-        expect(verDetras(1)).toHaveAttribute('aria-expanded', 'true')
-        expect(screen.getByText('Respuesta uno').closest('li')).toContainElement(buscarDetras())
+        expect(buscarHoja()).toContainElement(buscarDetras())
+        expect(detrasDe()).toBe('Pregunta uno')
         girar(true)
         expect(detrasDe()).toBe('Pregunta uno')
+        girar(false)
+        cerrar()
+        await bajar()
+        expect(buscarHoja()).toBeNull()
       })
 
       it('sin elegir ninguna, al angostarse no abre nada', async () => {

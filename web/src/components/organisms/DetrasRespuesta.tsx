@@ -26,8 +26,6 @@ interface Props {
   ficha: Contexto | null
   /** Lo que decidió el asesor sobre los acuerdos que se pidieron en este turno. */
   decisiones?: readonly DecisionAcuerdo[]
-  /** Al lado del chat; si no, debajo de su mensaje, con el diagrama cerrado. */
-  ancha: boolean
   /** Pueden llegar más eventos de este turno. */
   abierto: boolean
   movimiento: Movimiento
@@ -44,24 +42,20 @@ export function DetrasRespuesta({
   nombre,
   ficha,
   decisiones,
-  ancha,
   abierto,
   movimiento,
   onAbrirDatos,
 }: Props) {
   const id = useId()
   /** `desde`: lo que ya había al abrirlo o cerrarlo no vuelve a animarse. */
-  const [diagrama, setDiagrama] = useState({ abierto: ancha, desde: 0 })
+  const [diagrama, setDiagrama] = useState({ abierto: true, desde: 0 })
   const { eventos } = turno
   const hallazgos = hallazgosDe(eventos, ficha, decisiones)
   const consultados = useMemo(() => creditosConsultados(eventos), [eventos])
   const listo = terminado(turno)
 
   return (
-    <section
-      className={ancha ? estilos.detras : `${estilos.detras} ${estilos.debajo}`}
-      aria-labelledby={`${id}titulo`}
-    >
+    <section className={estilos.detras} aria-labelledby={`${id}titulo`}>
       <div className={estilos.encabezado}>
         <Avatar quien={quienResponde(turno)} />
         <div className={estilos.textos}>

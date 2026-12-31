@@ -1,0 +1,77 @@
+/* Sube desde abajo, sobre la página. Solo se desplaza su contenido: "Cerrar" queda a la vista. */
+.hoja {
+  inset: auto 0 0;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  max-height: var(--alto-hoja);
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  border: 0;
+  border-radius: var(--radio-l) var(--radio-l) 0 0;
+  background: var(--color-fondo);
+  color: var(--color-tinta);
+}
+
+/* Cerrado, lo oculta el navegador. */
+.hoja[open] {
+  display: flex;
+}
+
+.hoja::backdrop {
+  background: var(--color-velo);
+}
+
+/* El velo no impide que la página se desplace detrás. */
+:root:has(.hoja[open]) {
+  overflow: hidden;
+}
+
+.barra {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: var(--espacio-1) var(--espacio-4);
+  border-bottom: var(--trazo) solid var(--color-linea);
+}
+
+.contenido {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: var(--espacio-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--espacio-4);
+  scrollbar-color: var(--color-borde-control) transparent;
+  scrollbar-width: thin;
+}
+
+/* Con transiciones y no con animaciones: si se cierra a mitad de la subida, baja desde donde iba. */
+@media (prefers-reduced-motion: no-preference) {
+  .hoja {
+    transition: transform var(--duracion-hoja) var(--curva-suave);
+  }
+
+  .hoja::backdrop {
+    transition: opacity var(--duracion-hoja) var(--curva-suave);
+  }
+
+  .baja {
+    transform: translateY(100%);
+  }
+
+  .baja::backdrop {
+    opacity: 0;
+  }
+
+  @starting-style {
+    .hoja[open] {
+      transform: translateY(100%);
+    }
+
+    .hoja[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}

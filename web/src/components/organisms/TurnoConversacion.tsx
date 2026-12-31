@@ -2,13 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { Escribiendo, Escritura } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
-import {
-  idDetras,
-  idPregunta,
-  quienResponde,
-  type EventoChat,
-  type Turno,
-} from '../../api/turnos.ts'
+import { idPregunta, quienResponde, type EventoChat, type Turno } from '../../api/turnos.ts'
 import { nombreAgente, TEXTOS, textoSinCupo } from '../../contenido/textos.ts'
 import { Esperando } from '../atoms/Esperando.tsx'
 import { MensajeChat } from '../molecules/MensajeChat.tsx'
@@ -20,11 +14,9 @@ import estilos from './TurnoConversacion.module.css'
 export interface AccesoDetras {
   /** Es el que está a la vista. */
   abierto: boolean
+  /** Se abre en una hoja; si no, se ve a un lado. */
+  enHoja: boolean
   onAbrir: () => void
-  /** Sin esto se ve a un lado y no se cierra. */
-  onCerrar?: () => void
-  /** El panel, si va debajo del mensaje. */
-  panel?: ReactNode
 }
 
 interface Props {
@@ -86,11 +78,6 @@ function contenidoChat(
       {detras && (
         <div className={escribiendo ? `${estilos.junto} ${estilos.oculto}` : estilos.junto}>
           <VerDetras numero={turno.numero} {...detras} />
-        </div>
-      )}
-      {detras?.panel && (
-        <div id={idDetras(turno.numero)} className={estilos.detras}>
-          {detras.panel}
         </div>
       )}
     </>

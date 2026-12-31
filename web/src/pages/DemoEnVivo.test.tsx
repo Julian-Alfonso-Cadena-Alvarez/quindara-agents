@@ -254,10 +254,7 @@ describe('El detrás de la respuesta', () => {
     rutas['/chat'] = () => new Response(activo + sse('respuesta', { texto: 'Listo.' }))
     await escribir('La que sigue')
     await screen.findByText('Listo.')
-    if (!esAncha) {
-      await userEvent.click(verDetras(2))
-      await userEvent.click(boton(TEXTOS.detras.diagrama))
-    }
+    if (!esAncha) await userEvent.click(verDetras(2))
     expect(caja('contexto')).toHaveTextContent('0 de 6 preguntas')
     expect(screen.queryByRole('button', { name: `${TEXTOS.detras.ver} 1` })).toBeNull()
   })
@@ -341,7 +338,10 @@ describe('El detrás de la respuesta', () => {
     medirHilo()
     abrir()
     await conversar('Uno.')
-    if (!esAncha) await userEvent.click(verDetras(1))
+    if (!esAncha) {
+      await userEvent.click(verDetras(1))
+      await userEvent.click(boton(TEXTOS.detras.cerrar))
+    }
     desplazar(elHilo(), 300)
 
     const flujo = flujoAbierto()
@@ -390,6 +390,28 @@ describe('El detrás de la respuesta', () => {
     await act(async () => flujo.cortar())
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(elHilo().scrollTop).toBe(HILO_AL_FINAL)
+  })
+
+  it('la hoja sigue en la respuesta elegida aunque llegue otra, y al cerrarla queda el aviso', async () => {
+    abrir()
+    await conversar('Uno.')
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    await escribir('La que sigue')
+    await userEvent.click(verDetras(1))
+    await act(async () => {
+      flujo.enviar(activo + PEDIDO)
+      flujo.cerrar()
+    })
+    expect(await screen.findByText('Lo pedí.')).toBeInTheDocument()
+    const hoja = screen.getByRole('dialog', { name: TEXTOS.detras.panel })
+    expect(within(hoja).getByText('Pregunta Uno.')).toBeInTheDocument()
+
+    await userEvent.click(boton(TEXTOS.detras.cerrar))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(verDetras(1)).toHaveFocus()
+    await userEvent.click(buscarAviso()!)
+    expect(screen.getByRole('dialog', { name: textos.titulo })).toBeInTheDocument()
   })
 
   it('detener una pregunta conserva el detrás que se había elegido', async () => {

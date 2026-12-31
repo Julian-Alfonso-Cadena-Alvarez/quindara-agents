@@ -8,13 +8,12 @@ import type { Herramienta } from '../../api/eventos.ts'
 import type { Contexto } from '../../api/grabacion.ts'
 import { historialDe } from '../../api/historial.ts'
 import { prefiereMenosMovimiento } from '../../api/preferencias.ts'
-import { idPregunta, terminado, type Turno } from '../../api/turnos.ts'
+import { terminado, type Turno } from '../../api/turnos.ts'
 import { useAcompanar } from '../../api/useAcompanar.ts'
 import { contarPasos, useDetras } from '../../api/useDetras.ts'
 import { useHilo } from '../../api/useHilo.ts'
 import { useLlegadas } from '../../api/useLlegadas.ts'
 import { usePantallaAncha } from '../../api/usePantallaAncha.ts'
-import { useSinSalto } from '../../api/useSinSalto.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
 import { SoloLector } from '../atoms/SoloLector.tsx'
 import { DecisionAsesor } from '../molecules/DecisionAsesor.tsx'
@@ -22,6 +21,7 @@ import { EncabezadoChat } from '../molecules/EncabezadoChat.tsx'
 import { ColumnaDetras } from './ColumnaDetras.tsx'
 import { CreditosPersona } from './CreditosPersona.tsx'
 import { DetrasRespuesta } from './DetrasRespuesta.tsx'
+import { HojaDetras } from './HojaDetras.tsx'
 import { TurnoConversacion, type AccesoDetras } from './TurnoConversacion.tsx'
 import estilos from './Conversacion.module.css'
 
@@ -139,7 +139,6 @@ export function Conversacion({
   // Volver a una respuesta no repite su animación.
   const movimiento: Movimiento = { animar: !saltada && !elegido, pausado, velocidad, desde }
   const columna = useAcompanar(mostrado, movimiento.animar && mostrado === ultimo)
-  const sinSalto = useSinSalto(visible, hilo)
 
   const detras = mostrado && (
     <DetrasRespuesta
@@ -150,7 +149,6 @@ export function Conversacion({
       nombre={nombre}
       ficha={ficha}
       decisiones={decisiones?.(mostrado)}
-      ancha={ancha}
       abierto={enMarcha && mostrado === ultimo}
       movimiento={movimiento}
       onAbrirDatos={onAbrirDatos}
@@ -169,31 +167,16 @@ export function Conversacion({
   function accesoA(turno: Turno): AccesoDetras | undefined {
     if (!terminado(turno)) return undefined
     const { numero } = turno
-    const abierto = turno === mostrado
-    if (ancha) {
-      return {
-        abierto,
-        onAbrir: () => {
-          elegir(numero)
-          if (turno !== conDetras.at(-1)) onElegirAnterior?.()
-          // El botón desaparece: quien usa el teclado sigue en lo que abrió.
-          columna.current?.focus({ preventScroll: true })
-        },
-      }
-    }
-    // Lo que se cierra más arriba no debe mover el mensaje que se tocó.
-    const cambiar = (accion: () => void) => {
-      sinSalto(document.getElementById(idPregunta(numero)))
-      accion()
-    }
     return {
-      abierto,
+      abierto: turno === mostrado,
+      enHoja: !ancha,
       onAbrir: () => {
-        cambiar(() => elegir(numero))
-        onElegirAnterior?.()
+        elegir(numero)
+        // La hoja tapa el chat: detiene la grabación aunque sea la última.
+        if (!ancha || turno !== conDetras.at(-1)) onElegirAnterior?.()
+        // En ancho el botón desaparece: quien usa el teclado sigue en lo que abrió.
+        columna.current?.focus({ preventScroll: true })
       },
-      onCerrar: () => cambiar(cerrar),
-      panel: abierto && detras,
     }
   }
 
@@ -252,7 +235,7 @@ export function Conversacion({
         </div>
         <SoloLector anuncia>{anuncio}</SoloLector>
       </section>
-      {ancha && (
+      {ancha ? (
         <ColumnaDetras ref={columna} conSolicitud={porDecidir}>
           {detras ?? (
             <div className={estilos.antes}>
@@ -261,6 +244,10 @@ export function Conversacion({
             </div>
           )}
         </ColumnaDetras>
+      ) : (
+        <HojaDetras abierta={mostrado !== null} onCerrar={cerrar}>
+          {detras}
+        </HojaDetras>
       )}
     </div>
   )

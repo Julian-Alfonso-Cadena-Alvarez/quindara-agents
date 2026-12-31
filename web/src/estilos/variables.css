@@ -97,6 +97,7 @@
   --alto-demo-minimo: 38rem; /* en una ventana más baja, la página se desplaza */
   --alto-hilo-minimo: 10rem; /* si no cabe ni esto, la página crece */
   --alto-texto-maximo: 10rem;
+  --alto-hoja: 82dvh; /* la del detrás, como máximo: arriba se sigue viendo el chat */
   --alto-base: 9rem; /* lo que dice la base, mientras llega */
   --alto-aviso: 3.75rem; /* lo que el detrás le deja a la solicitud por decidir, con su aire */
   --alto-barra: 0.5rem;

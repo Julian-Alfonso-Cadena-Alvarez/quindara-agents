@@ -24,8 +24,6 @@ export interface Turno {
 
 /** Ancla de una pregunta en la página. */
 export const idPregunta = (numero: number) => `pregunta-${numero}`
-/** El detrás de su respuesta, cuando va debajo del mensaje. */
-export const idDetras = (numero: number) => `detras-${numero}`
 
 /** Agrupa los pasos de una fuente por turno, sin cambiar su orden. */
 export function agruparPorTurno(pasos: readonly Paso[], conOrquestador = false): Turno[] {
