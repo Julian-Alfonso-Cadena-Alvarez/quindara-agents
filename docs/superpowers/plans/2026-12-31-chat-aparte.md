@@ -308,14 +308,15 @@ it('una pregunta aparece completa y espera antes de enviarse', () => {
 - [x] **Step 1: Navegador**, sobre la compilación, a 1280×860, 1024, 768 y 390 px, en claro y oscuro: `/`, `/demo` con las tres
   personas y `/lineamientos`. Sin errores de consola, sin desborde horizontal y con `window.scrollY` en 0 durante toda una
   conversación. Comparar con el mockup.
-- [ ] **Step 2: En vivo en local**, con la API de desarrollo: una conversación con un acuerdo hasta decidirlo, detener una respuesta y
+- [x] **Step 2: En vivo en local**, con la API de desarrollo: una conversación con un acuerdo hasta decidirlo, detener una respuesta y
   empezar otra. Pocas preguntas: el modelo es gratuito. Si la API no arranca en local, se dice y quedan las pruebas
-  automáticas.
+  automáticas. Hecho con el modelo real: el acuerdo, su aprobación y la pregunta siguiente. Detener y empezar otra se
+  probaron contra una API simulada.
 - [x] **Step 3: Teclado, menos movimiento y ventana baja** (1280×500 y 390×500): foco siempre visible, orden lógico, Escape cierra la
   hoja, nada se anima y el campo se alcanza.
 - [x] **Step 4: SC-001** con la compilación final: menos de 10 s.
 - [x] **Step 5: Sin uso.** Ningún componente, texto ni variable CSS que ya nadie use.
-- [ ] **Step 6: Revisión de toda la rama** con un subagente nuevo, contra el spec y el Review Focus. Corregir y volver a revisar hasta
+- [x] **Step 6: Revisión de toda la rama** con un subagente nuevo, contra el spec y el Review Focus. Corregir y volver a revisar hasta
   que no quede nada importante.
 - [x] **Step 7:** Además de "todo en verde", el backend: `uv run ruff check . && uv run mypy && uv run pytest -q tests/unit`. Commit:
   `docs: chat aparte`.
@@ -324,7 +325,7 @@ it('una pregunta aparece completa y espera antes de enviarse', () => {
 
 Solo quien coordina.
 
-- [ ] **Step 1:** `git diff --stat origin/main` toca únicamente `web/`, `docs/`, `CLAUDE.md` y `README.md`, sin datos personales.
+- [x] **Step 1:** `git diff --stat origin/main` toca únicamente `web/`, `docs/`, `CLAUDE.md` y `README.md`, sin datos personales.
 - [ ] **Step 2:** Subir `018-chat-aparte` y abrir el PR hacia `main`, con capturas del antes y el después descritas en palabras.
 - [ ] **Step 3:** Con "backend (uv)" y "frontend (pnpm)" en verde, fusionar. Si alguno falla, corregir en la rama; nunca saltárselo.
 - [ ] **Step 4:** Esperar el trabajo "deploy (Cloudflare Pages)" de `main` en verde.
