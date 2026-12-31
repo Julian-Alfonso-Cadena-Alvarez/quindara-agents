@@ -4,17 +4,22 @@ import estilos from './PlantillaDemo.module.css'
 
 interface Props {
   cabecera: ReactNode
-  opciones: ReactNode
+  personas: ReactNode
+  /** Tipo de conversación; falta si solo hay grabaciones. */
+  modo?: ReactNode
   aviso?: ReactNode
   /** Conversación, carga o estado vacío: ocupa el alto que queda. */
   children: ReactNode
 }
 
-export function PlantillaDemo({ cabecera, opciones, aviso, children }: Props) {
+export function PlantillaDemo({ cabecera, personas, modo, aviso, children }: Props) {
   return (
     <main className={estilos.principal}>
       {cabecera}
-      <div className={estilos.opciones}>{opciones}</div>
+      <div className={estilos.opciones}>
+        <div className={estilos.personas}>{personas}</div>
+        {modo}
+      </div>
       {aviso}
       {children}
     </main>

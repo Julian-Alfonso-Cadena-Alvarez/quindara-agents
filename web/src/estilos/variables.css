@@ -73,6 +73,7 @@
   /* Medidas */
   --ancho-pagina: 72rem;
   --ancho-campo: 22rem;
+  --ancho-personas: 53rem; /* las tres fichas en una fila, con su título */
   --ancho-escribir: 10rem; /* el campo del chat, antes de dejar el botón debajo */
   --ancho-titulo-chat: 14rem;
   --ancho-etiqueta: 6rem; /* de dónde sale la conversación, partida en dos líneas */

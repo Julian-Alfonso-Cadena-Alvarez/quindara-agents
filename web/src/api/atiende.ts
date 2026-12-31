@@ -1,6 +1,26 @@
-import { quienResponde, terminado, type Turno } from './turnos.ts'
+import {
+  motivoSinGuardar,
+  quienResponde,
+  terminado,
+  type SinGuardar,
+  type Turno,
+} from './turnos.ts'
 
-export type EstadoAtiende = 'espera' | 'elige' | 'filtro' | 'atiende'
+export type EstadoAtiende =
+  | 'espera'
+  | 'elige'
+  | 'atiende'
+  | 'filtro'
+  | 'filtro_salida'
+  | 'sin_respuesta'
+
+/** Lo que pasó cuando firma `aviso`: no siempre fue un filtro. */
+const ESTADOS_AVISO: Readonly<Record<SinGuardar, EstadoAtiende>> = {
+  entrada: 'filtro',
+  salida: 'filtro_salida',
+  fallo: 'sin_respuesta',
+  sin_cupo: 'sin_respuesta',
+}
 
 export interface Atiende {
   /** `orquestador`, `aviso` o el código de un agente. */
@@ -25,6 +45,7 @@ export function atiendeEn(
     const elegido = quienResponde(ultimo)
     return { quien: elegido === 'orquestador' ? quien : elegido, estado: 'espera' }
   }
-  if (quien === 'aviso') return { quien, estado: 'filtro' }
+  const motivo = anterior ? motivoSinGuardar(anterior) : null
+  if (motivo !== null) return { quien, estado: ESTADOS_AVISO[motivo] }
   return { quien, estado: quien === 'orquestador' ? 'elige' : 'atiende' }
 }

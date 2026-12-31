@@ -7,15 +7,27 @@
   min-height: 0;
 }
 
-.principal > * {
-  flex: none;
-}
-
 .opciones {
-  display: grid;
-  gap: var(--espacio-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3) var(--espacio-5);
 }
 
-.opciones:empty {
+/* Las personas toman su propia fila y, si cabe, el tipo de conversación queda en ella, a la derecha.
+   El ancho va escrito porque la leyenda flota y el navegador no la suma. */
+.personas {
+  flex: 1 1 var(--ancho-personas);
+  min-width: 0;
+}
+
+.personas:empty {
   display: none;
+}
+
+@media (min-width: 60rem) {
+  /* Guarda su lugar mientras llegan: el tipo de conversación no se corre. */
+  .personas:empty {
+    display: block;
+  }
 }

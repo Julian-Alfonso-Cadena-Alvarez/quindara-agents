@@ -84,7 +84,7 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
   return (
     <PlantillaDemo
       cabecera={<Cabecera />}
-      opciones={
+      personas={
         <>
           {personajes.length > 1 && personaje !== null && (
             <GrupoOpciones
@@ -101,19 +101,21 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
           {personajes.length === 1 && (
             <QuienPregunta resumen={resumen(personajes[0])} nombre={personajes[0].nombre} />
           )}
-          {EnVivo && (
-            <GrupoOpciones<Modo>
-              variante="segmentos"
-              titulo={TEXTOS.modo.titulo}
-              opciones={[
-                { valor: 'grabada', titulo: TEXTOS.modo.grabada },
-                { valor: 'en_vivo', titulo: TEXTOS.modo.enVivo },
-              ]}
-              elegida={enVivo ? 'en_vivo' : 'grabada'}
-              onElegir={(modo) => ir((personaje ?? elegido).personaId, modo === 'en_vivo')}
-            />
-          )}
         </>
+      }
+      modo={
+        EnVivo && (
+          <GrupoOpciones<Modo>
+            variante="segmentos"
+            titulo={TEXTOS.modo.titulo}
+            opciones={[
+              { valor: 'grabada', titulo: TEXTOS.modo.grabada },
+              { valor: 'en_vivo', titulo: TEXTOS.modo.enVivo },
+            ]}
+            elegida={enVivo ? 'en_vivo' : 'grabada'}
+            onElegir={(modo) => ir((personaje ?? elegido).personaId, modo === 'en_vivo')}
+          />
+        )
       }
       aviso={
         sinCupo && (

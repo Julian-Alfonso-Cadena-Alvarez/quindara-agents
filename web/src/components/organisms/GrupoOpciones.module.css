@@ -1,6 +1,11 @@
+/* Para lectores de pantalla, y siempre el nombre del grupo: a la vista las opciones se explican solas. */
 .titulo {
-  margin-bottom: var(--espacio-2);
-  font-size: var(--texto-m);
+  position: absolute;
+  width: var(--trazo);
+  height: var(--trazo);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* El relleno deja sitio al foco, que el desplazamiento recortaría; el margen lo descuenta. */
@@ -51,10 +56,17 @@
   .fichas {
     flex-wrap: wrap;
   }
+}
 
-  .titulo {
+@media (min-width: 60rem) {
+  .visible {
+    position: static;
     float: left; /* una leyenda no entra en flex: así queda en la misma línea */
-    margin: 0 var(--espacio-3) 0 0;
+    width: auto;
+    height: auto;
+    margin-right: var(--espacio-3);
+    clip-path: none;
+    font-size: var(--texto-m);
     line-height: var(--alto-control);
   }
 }

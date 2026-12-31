@@ -67,3 +67,16 @@ it('la vuelve a traer si cambian las medidas, y deja de mirarlas al desmontar', 
   unmount()
   expect(soltar).toHaveBeenCalled()
 })
+
+it.each(['fichas', 'segmentos'] as const)('el título da nombre al grupo, con %s', (variante) => {
+  render(
+    <GrupoOpciones
+      titulo="Quién"
+      variante={variante}
+      opciones={opciones}
+      elegida={0}
+      onElegir={() => {}}
+    />,
+  )
+  expect(screen.getByRole('group', { name: 'Quién' })).toBeInTheDocument()
+})

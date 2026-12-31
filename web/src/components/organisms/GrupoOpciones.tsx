@@ -50,7 +50,11 @@ export function GrupoOpciones<T extends string | number>({
   }, [elegida, opciones.length])
   return (
     <fieldset>
-      <legend className={estilos.titulo}>{titulo}</legend>
+      <legend
+        className={variante === 'fichas' ? `${estilos.titulo} ${estilos.visible}` : estilos.titulo}
+      >
+        {titulo}
+      </legend>
       <div ref={fila} className={estilos[variante]}>
         {opciones.map(({ valor, ...textos }) => (
           <OpcionRadio

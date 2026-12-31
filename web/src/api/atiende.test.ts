@@ -16,9 +16,10 @@ const turnos = (...preguntas: EventoAgente[][]) =>
   )
 
 const atendida = [ruta('cobranza'), activo('cobranza'), respuesta]
-const filtrada: EventoAgente[] = [
-  { evento: 'respuesta', datos: { texto: 'No puedo.', bloqueo: 'entrada' } },
-]
+const fija = (datos: { bloqueo?: 'entrada' | 'salida'; fallo?: true }): EventoAgente => ({
+  evento: 'respuesta',
+  datos: { texto: 'No puedo.', ...datos },
+})
 
 describe('atiendeEn', () => {
   it('elige: nadie ha atendido', () => {
@@ -47,10 +48,14 @@ describe('atiendeEn', () => {
     expect(atiendeEn(turnos(atendida, []), true, true)).toEqual(cobranza)
   })
 
-  it('filtro: salió un texto fijo', () => {
-    const aviso = { quien: 'aviso', estado: 'filtro' }
-    expect(atiendeEn(turnos(atendida, filtrada), true, false)).toEqual(aviso)
-    expect(atiendeEn(turnos([sinCupo]), false, false)).toEqual(aviso)
+  it.each<[string, EventoAgente, string]>([
+    ['el filtro de entrada', fija({ bloqueo: 'entrada' }), 'filtro'],
+    ['el filtro de salida', fija({ bloqueo: 'salida' }), 'filtro_salida'],
+    ['un fallo', fija({ fallo: true }), 'sin_respuesta'],
+    ['la falta de cupo', sinCupo, 'sin_respuesta'],
+  ])('dice la verdad sobre un texto fijo: %s', (_, evento, estado) => {
+    const eventos = [ruta('cobranza'), activo('cobranza'), evento]
+    expect(atiendeEn(turnos(atendida, eventos), false, false)).toEqual({ quien: 'aviso', estado })
   })
 
   it('una pregunta detenida en vivo vuelve al anterior', () => {

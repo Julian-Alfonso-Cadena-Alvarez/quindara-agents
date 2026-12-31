@@ -116,6 +116,8 @@ export const TEXTOS = {
       espera: 'Preparando la respuesta…',
       elige: 'El orquestador elige quién atiende',
       filtro: 'Un filtro detuvo la pregunta',
+      filtro_salida: 'Un filtro detuvo la respuesta',
+      sin_respuesta: 'El agente no respondió',
       atiende: (agente: string) => `Atiende ${agente}`,
     },
     cambio: (agente: string) => `El orquestador pasó la conversación a ${agente}`,
