@@ -276,6 +276,8 @@ export const TEXTOS = {
     confirmar:
       'Entiendo que es una demo, tengo 18 años o más y no estoy en el Espacio Económico Europeo, Suiza ni el Reino Unido.',
     codigo: 'Código de acceso',
+    sinCodigo: '¿No tienes código?',
+    pedirCodigo: 'Pídemelo por LinkedIn',
     entrar: 'Entrar al chat',
     revisando: 'Revisando…',
     despertando:

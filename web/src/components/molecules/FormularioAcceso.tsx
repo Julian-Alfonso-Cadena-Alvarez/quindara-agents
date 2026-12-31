@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 
 import { TEXTOS } from '../../contenido/textos.ts'
 import { Boton } from '../atoms/Boton.tsx'
+import { PedirCodigo } from './PedirCodigo.tsx'
 import estilos from './FormularioAcceso.module.css'
 
 interface Props {
@@ -66,6 +67,7 @@ export function FormularioAcceso({ revisando, error, onEntrar }: Props) {
           {error}
         </p>
       )}
+      <PedirCodigo />
     </form>
   )
 }
