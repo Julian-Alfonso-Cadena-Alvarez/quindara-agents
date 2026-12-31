@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Acceso } from '../api/acceso.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
@@ -67,9 +67,15 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
   // Cada conversación sale antes de que entre la otra. La clave usa a la persona pedida mientras
   // carga el índice: que llegue no es un cambio de conversación.
   const quien = (personaje ?? elegido).personaId
-  const clave = `${enVivo ? `en_vivo ${cierres}` : 'grabada'} ${quien} ${quien === pedida ? enteroDe(parametros, 'pregunta') : null}`
+  const modo = enVivo ? `en_vivo ${cierres}` : 'grabada'
+  // La entrada con código no es de nadie: cambiar de persona no debe borrar lo escrito.
+  const clave =
+    enVivo && acceso === null
+      ? 'entrada'
+      : `${modo} ${quien} ${quien === pedida ? enteroDe(parametros, 'pregunta') : null}`
+  // Antes que los efectos de la conversación, que pueden avisar en este mismo cambio.
   const vigente = useRef(clave)
-  useEffect(() => {
+  useLayoutEffect(() => {
     vigente.current = clave
   }, [clave])
   const resumen = (p: Personaje) => TEXTOS.personajes.resumen(p.nombreCorto, p.situacion)

@@ -1135,6 +1135,38 @@ describe('Demo en vivo', () => {
       expect(await queda(39, 10)).toBeInTheDocument()
     })
 
+    it('elegir otra persona en la entrada no borra lo escrito ni vuelve a consultar', async () => {
+      await abrir({ apiUrl: API })
+      await userEvent.click(screen.getByRole('radio', { name: TEXTOS.modo.enVivo }))
+      const campo = await screen.findByLabelText(TEXTOS.entrada.codigo)
+      await userEvent.type(campo, 'QND-AAAA')
+      await userEvent.click(screen.getByRole('checkbox', { name: TEXTOS.entrada.confirmar }))
+
+      await userEvent.click(screen.getByRole('radio', { name: new RegExp(andres.nombre) }))
+      await salida()
+      expect(screen.getByLabelText(TEXTOS.entrada.codigo)).toBe(campo)
+      expect(campo).toHaveValue('QND-AAAA')
+      expect(screen.getByRole('checkbox', { name: TEXTOS.entrada.confirmar })).toBeChecked()
+      expect(falso.mock.calls.filter(([url]) => url === `${API}/health`)).toHaveLength(1)
+    })
+
+    it('un código aceptado tras cambiar de persona abre el chat de la elegida', async () => {
+      let aceptar = () => {}
+      rutas[`${API}/acceso`] = () =>
+        new Promise((listo) => {
+          aceptar = () =>
+            listo(Response.json({ restantes_codigo: 40, restantes_conversacion: 10 }))
+        })
+      await entrar()
+      await userEvent.click(screen.getByRole('radio', { name: new RegExp(andres.nombre) }))
+      await salida()
+      await act(async () => aceptar())
+      expect(
+        await screen.findByText(TEXTOS.enVivo.demoTitulo(andres.nombreCorto)),
+      ).toBeInTheDocument()
+      expect(screen.queryByText(TEXTOS.enVivo.demoTitulo(mariana.nombreCorto))).toBeNull()
+    })
+
     it('antes de conversar aclara que es una demo y a nombre de quién se habla', async () => {
       await entrar()
       for (const { nombreCorto, nombre } of [mariana, andres]) {

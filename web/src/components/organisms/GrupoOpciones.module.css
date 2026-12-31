@@ -47,6 +47,11 @@
 }
 
 @media (min-width: 48rem) {
+  /* Solo en angosto van en una fila que se desplaza. */
+  .fichas {
+    flex-wrap: wrap;
+  }
+
   .titulo {
     float: left; /* una leyenda no entra en flex: así queda en la misma línea */
     margin: 0 var(--espacio-3) 0 0;

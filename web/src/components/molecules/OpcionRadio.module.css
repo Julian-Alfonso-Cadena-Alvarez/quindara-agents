@@ -28,6 +28,15 @@
   font-weight: var(--peso-medio);
 }
 
+/* Con colores forzados se pierde el fondo: la elegida engorda el borde y cede relleno, sin moverse. */
+@media (forced-colors: active) {
+  .ficha:has(:checked) {
+    padding: calc(var(--espacio-1) - var(--trazo-foco) + var(--trazo))
+      calc(var(--espacio-4) - var(--trazo-foco) + var(--trazo));
+    border-width: var(--trazo-foco);
+  }
+}
+
 /* Con el relleno de la pista suma el área táctil completa. */
 .segmento {
   min-height: calc(var(--alto-control) - 2 * var(--espacio-1));
