@@ -88,8 +88,14 @@ un acuerdo es quien conversa, con la misma sesión.
   `/demo?persona=2&pregunta=4` abre una grabación en esa pregunta y `/demo?persona=2&modo=en-vivo`, el chat en vivo. El
   código de acceso nunca va en la dirección.
 - **El detrás de la respuesta** (`DetrasRespuesta`): lo que dice la base, el diagrama con el contexto y los créditos.
-  Desde 60rem va al lado y sigue la última pregunta; en angosto se abre debajo del mensaje. La lógica está en
-  `web/src/api/{hallazgos,historial,useDetras}.ts`. `TURNOS_HISTORIAL` debe ser igual en la página y en `sesion.py`.
+  Desde 60rem va al lado y sigue la última pregunta; en angosto es una hoja que sube (`HojaDetras`) y detiene la
+  grabación. La lógica está en `web/src/api/{hallazgos,historial,useDetras}.ts`. `TURNOS_HISTORIAL` debe ser igual en la
+  página y en `sesion.py`.
+- **El chat se desplaza por dentro** (`useHilo`) y la página nunca se mueve sola mientras se conversa: ahí no se usa
+  `scrollIntoView`, sino `web/src/api/desplazar.ts`.
+- **Salidas:** `Relevo` (una pantalla por otra) y `useSalida` (algo que se quita) dejan montado lo que se va hasta que
+  termina de salir. Lo que duran está en `ritmo.ts` (`SALIDA_MS`) y en `variables.css`; `movimiento.test.ts` exige que
+  coincidan y que nada se anime con menos movimiento.
 - El efecto de escritura es visual: el texto llega completo después del filtro. Tiempos en `web/src/api/ritmo.ts`.
 - **SC-001:** el primer intercambio completo se ve en menos de 10 s desde `/demo`.
 - **Guiones** en `scripts/guiones.json`: mínimo 5 preguntas por persona. El inicio describe preguntas de los tres

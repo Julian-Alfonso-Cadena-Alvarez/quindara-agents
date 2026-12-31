@@ -43,8 +43,10 @@ desplaza por dentro.
 **El chat** tiene tres partes:
 
 - **Encabezado:** avatar de quien atiende, título y estado ("Atiende Cobranza", "Preparando la respuesta…"). A la derecha,
-  la fecha de la grabación o "En vivo, es una demo", que en teléfono no se muestra. En vivo, también "Empezar otra
-  conversación".
+  la fecha de la grabación o "En vivo, es una demo". En pantallas de menos de 48rem no se muestra: no cabe, y la fecha y
+  el aviso de la demo ya abren el hilo. En vivo, también "Empezar otra conversación".
+  Si la respuesta es un texto fijo, el estado dice la causa: "Un filtro detuvo la pregunta" (el de entrada), "Un filtro
+  detuvo la respuesta" (el de salida) o "El agente no respondió" (un fallo o la falta de cupo).
 - **Hilo:** empieza con los datos que hoy van arriba (fecha, modelo y archivo, o el aviso de la demo) y sigue con los
   mensajes. Acompaña lo último que llega. Si la persona sube a leer, no la mueve.
 - **Pie:** los controles de la grabación, o los mensajes que quedan y el campo.
@@ -84,6 +86,9 @@ menú. En teléfono sigue encima del campo.
 | Sección citada | 2.600 ms |
 
 Curvas: `cubic-bezier(.4, 0, .2, 1)` para lo de los agentes y `cubic-bezier(.2, .75, .3, 1)` para lo demás.
+
+El globo que crece, y los avisos que se abren al final del hilo, usan `cubic-bezier(.3, .1, .7, .9)`, en los mismos 420 ms.
+Con la curva de los agentes, una respuesta larga saltaba de 33 a 43 px en un solo cuadro; con esta, hasta 22 px.
 
 ## Lo que decide quien construye
 
