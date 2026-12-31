@@ -42,3 +42,25 @@
 .subtitulo:focus {
   outline: none;
 }
+
+/* Al llegar, la sección citada se enciende y vuelve a su resaltado de siempre. */
+@media (prefers-reduced-motion: no-preference) {
+  .actual {
+    animation: cita var(--duracion-cita) ease-out var(--demora-cita) both;
+  }
+
+  @keyframes cita {
+    0% {
+      background: transparent;
+    }
+
+    18%,
+    60% {
+      background: var(--color-cifra);
+    }
+
+    100% {
+      background: var(--color-consulta);
+    }
+  }
+}

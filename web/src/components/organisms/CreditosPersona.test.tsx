@@ -15,7 +15,7 @@ const pintar = (ficha: Contexto = contexto, consultados: number[] = [], onAbrir?
       ficha={ficha}
       consultados={new Set(consultados)}
       nivel={4}
-      onAbrir={onAbrir}
+      onAlternar={onAbrir}
     />,
   )
 const seccion = () => screen.getByRole('region', { name: /^Sus? .*créditos?$/ })

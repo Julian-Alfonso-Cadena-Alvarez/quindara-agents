@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 import type { Contexto, CreditoContexto } from '../../api/grabacion.ts'
 import { formatearDia, TEXTOS } from '../../contenido/textos.ts'
@@ -14,15 +14,25 @@ interface Props {
   consultados: ReadonlySet<number>
   /** El de su título: 4 dentro de un detrás, 3 si va directo en la conversación. */
   nivel: 3 | 4
-  /** Se abrieron todos sus datos: la conversación se pausa para que no los mueva. */
-  onAbrir?: () => void
+  /** Empiezan a la vista todos sus datos: así quedaron en la pregunta anterior. */
+  abiertos?: boolean
+  /** La persona abrió o cerró todos sus datos. */
+  onAlternar?: (abiertos: boolean) => void
 }
 
 const textos = TEXTOS.ficha
 
 /** Lo que hay en la base sobre quien pregunta. */
-export function CreditosPersona({ nombre, ficha, consultados, nivel, onAbrir }: Props) {
+export function CreditosPersona({
+  nombre,
+  ficha,
+  consultados,
+  nivel,
+  abiertos: inicial = false,
+  onAlternar,
+}: Props) {
   const idTitulo = useId()
+  const [abiertos, setAbiertos] = useState(inicial)
   const { creditos, dias_mora: diasMora } = ficha
   const varios = creditos.length > 1
   const Titulo = `h${nivel}` as const
@@ -59,8 +69,12 @@ export function CreditosPersona({ nombre, ficha, consultados, nivel, onAbrir }: 
       </ul>
       <details
         className={estilos.datos}
-        onToggle={(evento) => {
-          if (evento.currentTarget.open) onAbrir?.()
+        open={abiertos}
+        onToggle={({ currentTarget: { open } }) => {
+          // El navegador también avisa cuando ya se montan abiertos.
+          if (open === abiertos) return
+          setAbiertos(open)
+          onAlternar?.(open)
         }}
       >
         <summary className={estilos.abrir}>{textos.abrir}</summary>

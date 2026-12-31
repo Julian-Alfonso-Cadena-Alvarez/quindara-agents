@@ -7,7 +7,10 @@
 }
 
 .contenido {
+  --fundido-escala: 1;
+
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* un texto que no cabe no ensancha el globo */
   gap: var(--espacio-1);
   justify-items: start;
   min-width: 0;
@@ -50,8 +53,7 @@
   max-width: 100%;
   padding: var(--espacio-3) var(--espacio-4);
   border-radius: var(--radio-s) var(--radio-l) var(--radio-l);
-  /* Quien lo contiene puede fijar otro fondo con --globo-fondo. */
-  background: var(--globo-fondo, var(--color-fondo));
+  background: var(--color-fondo);
   font-size: var(--texto-mensaje);
 }
 
@@ -82,12 +84,6 @@
   font-size: var(--texto-m);
 }
 
-/* Todavía no se ha enviado: al enviarse toma el color de los mensajes. */
-.borrador .globo {
-  background: var(--color-hoja);
-  color: var(--color-tinta);
-}
-
 .tocable .globo {
   cursor: pointer;
 }
@@ -102,8 +98,25 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .propio .globo {
-    transition-duration: var(--duracion-encendido);
-    transition-property: background-color, color;
+  .globo {
+    transition: box-shadow var(--duracion-encendido);
+  }
+
+  .crece .globo {
+    animation: crece var(--duracion-agente) var(--curva-globo) backwards;
+  }
+
+  /* Un recorte y no una escala: el texto no se deforma. */
+  @keyframes crece {
+    from {
+      clip-path: inset(
+        0 calc(100% - var(--ancho-globo-espera)) calc(100% - var(--alto-globo-espera)) 0 round
+          var(--radio-s) var(--radio-l) var(--radio-l)
+      );
+    }
+
+    to {
+      clip-path: inset(0 0 0 0 round var(--radio-s) var(--radio-l) var(--radio-l));
+    }
   }
 }

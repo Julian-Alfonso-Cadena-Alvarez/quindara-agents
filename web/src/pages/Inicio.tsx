@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { mostrarSeccion } from '../api/desplazar.ts'
 import type { Grabacion, ResumenGrabacion } from '../api/grabacion.ts'
 import { enlaceEnVivo, RUTAS, useAncla } from '../api/rutas.ts'
 import { useGrabaciones } from '../api/useGrabaciones.ts'
@@ -177,12 +178,12 @@ export function Inicio() {
  * El navegador solo no basta: no restaura la posición y, recién cargada, la sección aún no existe.
  */
 function useAnclaDelInicio(): void {
-  const ancla = useAncla()
+  const ancla = useAncla('inicio')
   const anterior = useRef(ancla)
   useEffect(() => {
     const destino = ancla === '' ? null : document.getElementById(ancla)
     if (destino) {
-      destino.scrollIntoView?.()
+      mostrarSeccion(destino)
       destino.focus({ preventScroll: true })
     } else if (anterior.current !== '') {
       window.scrollTo(0, 0)

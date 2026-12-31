@@ -1,0 +1,4 @@
+/* La respuesta empieza a crecer con este mismo alto: nada salta al reemplazarla. */
+.espera {
+  height: var(--alto-espera);
+}

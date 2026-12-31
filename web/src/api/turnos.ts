@@ -24,8 +24,6 @@ export interface Turno {
 
 /** Ancla de una pregunta en la página. */
 export const idPregunta = (numero: number) => `pregunta-${numero}`
-/** El detrás de su respuesta, cuando va debajo del mensaje. */
-export const idDetras = (numero: number) => `detras-${numero}`
 
 /** Agrupa los pasos de una fuente por turno, sin cambiar su orden. */
 export function agruparPorTurno(pasos: readonly Paso[], conOrquestador = false): Turno[] {
@@ -87,10 +85,14 @@ export function motivoSinGuardar(turno: Turno): SinGuardar | null {
   return null
 }
 
-/** Código del agente, `orquestador` si nadie atiende el tema o `aviso` si el texto es fijo por otra
- *  causa. Sin terminar: el agente que ya se conoce, o `orquestador`. */
-export function quienResponde(turno: Turno): string {
-  if (motivoSinGuardar(turno) !== null) return 'aviso'
+/** Quien firma antes de que llegue la respuesta: el agente que ya se conoce, o `orquestador`. */
+export function quienEspera(turno: Turno): string {
   const decision = turno.eventos.find((e) => e.evento === 'enrutamiento')
   return turno.agente ?? decision?.datos.elegido ?? 'orquestador'
+}
+
+/** Código del agente, `orquestador` si nadie atiende el tema o `aviso` si el texto es fijo por otra
+ *  causa. Sin terminar, quien espera. */
+export function quienResponde(turno: Turno): string {
+  return motivoSinGuardar(turno) !== null ? 'aviso' : quienEspera(turno)
 }

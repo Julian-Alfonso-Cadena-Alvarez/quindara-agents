@@ -1,3 +1,6 @@
+/* En angosto el alto es de la conversación: queda para lectores de pantalla y recibe el foco. */
 .titular {
+  composes: hasta60 from '../atoms/SoloLector.module.css';
+
   font-size: var(--texto-demo);
 }

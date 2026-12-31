@@ -1,0 +1,31 @@
+/* La fila de la rejilla va de nada a lo que mida el contenido: no hace falta saber su altura. */
+.pliegue {
+  display: grid;
+  grid-template-rows: 0fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.abierto {
+  grid-template-rows: 1fr;
+}
+
+.contenido {
+  min-height: 0;
+  overflow: clip;
+}
+
+/* Abierto del todo no recorta: los bordes de foco salen completos. */
+.abierto > .contenido {
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pliegue {
+    transition: grid-template-rows var(--duracion-pliegue) var(--curva-suave);
+  }
+
+  /* Deja de recortar cuando termina de abrirse, no antes. */
+  .abierto > .contenido {
+    transition: overflow 0s var(--duracion-pliegue) allow-discrete;
+  }
+}

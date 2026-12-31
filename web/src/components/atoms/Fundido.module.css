@@ -1,0 +1,42 @@
+.pila {
+  display: grid;
+  justify-items: start;
+}
+
+/* En cuadrícula, un dibujo no deja debajo el hueco que una línea de texto le reserva. */
+.capa {
+  display: grid;
+  grid-area: 1 / 1;
+}
+
+.fuera {
+  opacity: 0;
+}
+
+/* Con transiciones y no con animaciones: si vuelve a mitad del cruce, sigue desde donde iba. */
+@media (prefers-reduced-motion: no-preference) {
+  .capa {
+    transition:
+      opacity var(--duracion-agente) var(--curva-agente),
+      transform var(--duracion-agente) var(--curva-agente);
+  }
+
+  /* Quien lo contiene puede fijar otra con --fundido-escala: un texto no se encoge. */
+  .fuera {
+    transform: scale(var(--fundido-escala, 0.88));
+  }
+
+  /* Lo que ya estaba al montarse se ve de una vez. */
+  @starting-style {
+    .entra {
+      opacity: 0;
+      transform: scale(var(--fundido-escala, 0.88));
+    }
+
+    /* Si llegó ya reemplazada, también se ve salir. */
+    .fuera {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

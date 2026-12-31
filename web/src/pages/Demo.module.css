@@ -1,0 +1,4 @@
+/* La conversación que se ve se queda con el alto que dejan las opciones. */
+.conversacion {
+  composes: reparte from '../estilos/reparto.module.css';
+}

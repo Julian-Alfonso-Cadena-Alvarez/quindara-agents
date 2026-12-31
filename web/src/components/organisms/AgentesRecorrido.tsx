@@ -54,11 +54,7 @@ export function AgentesRecorrido({ opciones, tramo, sigue, salida }: Props) {
       </span>
       <ul className={estilos.lista} aria-label={TEXTOS.recorrido.opciones}>
         {opciones.map((opcion, i) => (
-          <li
-            key={opcion.clave}
-            className={opcion.elegida ? estilos.elegida : undefined}
-            style={estilo(i)}
-          >
+          <li key={opcion.clave} style={estilo(i)}>
             {lugar(i) !== 0.5 && (
               <span className={`${estilos.brazo} ${ladoDe(i)}`}>
                 <Linea

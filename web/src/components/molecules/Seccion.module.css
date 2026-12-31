@@ -56,3 +56,27 @@
     align-items: center;
   }
 }
+
+/*
+ * Se aclara mientras asoma por abajo, al paso del desplazamiento. Sin `view()` y al imprimir se ve
+ * completa; con el foco dentro, también.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .seccion {
+      animation: asoma linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0px entry var(--tramo-asomo);
+    }
+
+    .seccion:focus-within {
+      animation: none;
+    }
+
+    @keyframes asoma {
+      from {
+        opacity: var(--opacidad-asomo);
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import mora120 from '../../../public/recordings/estado-cuenta-mora-120.json'
 import type { EstadoDecidido } from '../../api/acuerdo.ts'
@@ -20,14 +20,13 @@ const PREGUNTA = '¿Cuánto debo?'
 interface Opciones {
   ficha?: Contexto | null
   decision?: EstadoDecidido
-  ancha?: boolean
   desde?: number
   abierto?: boolean
 }
 
 function elemento(
   eventos: readonly EventoAgente[],
-  { ficha = contexto, decision, ancha = true, desde = Infinity, abierto = false }: Opciones = {},
+  { ficha = contexto, decision, desde = Infinity, abierto = false }: Opciones = {},
 ) {
   const turnos = agruparPorTurno([
     { tipo: 'mensaje_usuario', turno: 0, texto: PREGUNTA },
@@ -41,7 +40,6 @@ function elemento(
       nombre="Ana Ruiz"
       ficha={ficha}
       decisiones={decision && [{ acuerdoId: 21, estado: decision }]}
-      ancha={ancha}
       abierto={abierto}
       movimiento={{ animar: true, pausado: false, velocidad: 1, desde }}
     />
@@ -238,19 +236,40 @@ it('marca los créditos que leyó la herramienta, y sin ese dato ninguno', () =>
 })
 
 describe('diagrama', () => {
-  it('empieza abierto en ancho y cerrado en angosto, y se puede cambiar', async () => {
-    const { unmount } = pintar([activo(), respuesta])
+  it('empieza abierto y se puede cerrar', async () => {
+    pintar([activo(), respuesta])
     expect(diagrama()).toHaveAttribute('aria-expanded', 'true')
-    expect(recorrido()).toBeInTheDocument()
-    unmount()
-    pintar([activo(), respuesta], { ancha: false })
-    expect(diagrama()).toHaveAttribute('aria-expanded', 'false')
-    expect(recorrido()).toBeNull()
-    await userEvent.click(diagrama())
-    expect(recorrido()).toBeInTheDocument()
     expect(document.getElementById(diagrama().getAttribute('aria-controls')!)).toContainElement(
       recorrido(),
     )
+    await userEvent.click(diagrama())
+    expect(diagrama()).toHaveAttribute('aria-expanded', 'false')
+    expect(diagrama()).not.toHaveAttribute('aria-controls')
+    // Mientras se pliega sigue a la vista, pero ya no se puede alcanzar.
+    expect(recorrido()!.closest('[inert]')).not.toBeNull()
+    await waitFor(() => expect(recorrido()).toBeNull())
+  })
+
+  it('recuerda cómo lo dejaron y lo avisa', async () => {
+    const onDiagrama = vi.fn()
+    const turnos = agruparPorTurno([{ tipo: 'mensaje_usuario', turno: 0, texto: PREGUNTA }])
+    render(
+      <DetrasRespuesta
+        turno={turnos[0]}
+        historial={historialDe(turnos, 1)}
+        usuario="Ana"
+        nombre="Ana Ruiz"
+        ficha={null}
+        abierto={false}
+        movimiento={{ animar: false, pausado: false, velocidad: 1, desde: 0 }}
+        diagramaInicial={{ abierto: false, desde: 0 }}
+        onDiagrama={onDiagrama}
+      />,
+    )
+    expect(diagrama()).toHaveAttribute('aria-expanded', 'false')
+    expect(recorrido()).toBeNull()
+    await userEvent.click(diagrama())
+    expect(onDiagrama).toHaveBeenLastCalledWith(expect.objectContaining({ abierto: true }))
   })
 
   it('cerrarlo y abrirlo no repite la animación', async () => {
@@ -266,8 +285,7 @@ describe('diagrama', () => {
   })
 
   it('el detalle de una fase se anuncia una sola vez', async () => {
-    pintar([activo(), respuesta], { ancha: false })
-    await userEvent.click(diagrama())
+    pintar([activo(), respuesta])
     await userEvent.click(screen.getByRole('button', { name: /^Filtro de entrada/ }))
     const frase = TEXTOS.recorrido.detalleFiltro
     const vivas = document.querySelectorAll('[role="status"], [aria-live]')

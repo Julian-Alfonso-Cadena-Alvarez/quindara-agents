@@ -1,35 +1,74 @@
-.hoja {
+/* Dos piezas separadas: el chat y, al lado, su detrás. El aviso de aprobación se ubica contra ella. */
+.zona {
   position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
 }
 
-/* O el alto que cabe sobre la barra del pie: así no salta mientras se llena. */
-.cuerpo {
-  min-height: min(var(--alto-chat), 100dvh - var(--alto-pie));
-}
-
-/* Lo que recibe el foco no queda debajo de la barra fija. */
-.cuerpo :is(a, button, summary) {
-  scroll-margin-block: var(--espacio-4) calc(var(--alto-pie) + var(--espacio-3));
-}
-
-.encabezado {
+/* Una ventana: solo se desplaza el hilo. Recorta con `clip` y no con `hidden`, que se dejaría mover. */
+.chat {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-1) var(--espacio-5);
-  padding: var(--espacio-3) var(--espacio-4);
-  border-bottom: var(--trazo) solid var(--color-linea);
+  flex-direction: column;
+  min-width: 0;
+  overflow: clip;
+  border-radius: var(--radio-ventana);
+  background: var(--color-hoja);
+  box-shadow: var(--sombra-ventana);
 }
 
-.titulo {
-  font-size: var(--texto-m);
+/* Lo que se mueve sin fin se detiene con la grabación. */
+.pausado {
+  --marcha: paused;
 }
 
+/* Parte de cero y crece: lo que tiene dentro no alarga la página. `relative` retiene lo que solo leen
+   los lectores de pantalla, que si no quedaría fuera del recorte y también la alargaría. */
+.hilo {
+  position: relative;
+  display: flex;
+  flex: 1 1 0px;
+  flex-direction: column;
+  min-height: var(--alto-hilo-minimo);
+  overflow-y: auto;
+  overflow-anchor: none; /* de seguir lo que llega se encarga `useHilo` */
+  scroll-padding-block: var(--espacio-4); /* el foco no queda pegado al borde */
+  scrollbar-color: var(--color-borde-control) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.hilo:focus-visible {
+  outline-offset: calc(-1 * var(--trazo-foco));
+}
+
+/* Con pocos mensajes, quedan abajo. */
+.contenido {
+  flex: none;
+  container-type: inline-size; /* `Cifra` mide si cabe en una línea */
+  margin-top: auto;
+  padding-block: var(--espacio-3);
+}
+
+.datos,
 .inicio,
 .creditos,
 .aviso {
-  padding: var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-4);
+}
+
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-1) var(--espacio-5);
+}
+
+/* Un aviso puede ser alto y abrirse junto con la última respuesta: sigue su misma curva. */
+.alFinal {
+  --curva-apertura: var(--curva-globo);
 }
 
 .inicio,
@@ -43,33 +82,28 @@
 }
 
 .pie {
-  position: sticky;
-  bottom: 0;
-  z-index: 2; /* sobre las cajas del recorrido */
+  flex: none;
   padding: var(--espacio-3) var(--espacio-4);
   border-top: var(--trazo) solid var(--color-linea);
-  border-radius: 0 0 var(--radio-m) var(--radio-m);
-  background: var(--color-hoja);
+}
+
+/* Lo que se aclara encima del campo. */
+.pie > p {
+  margin-bottom: var(--espacio-2);
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
 }
 
 @media (min-width: 60rem) {
-  .cuerpo {
-    display: grid;
+  .zona {
     grid-template-columns: minmax(0, 1fr) var(--ancho-recorrido);
-    min-height: min(var(--alto-panel), 100dvh - var(--alto-pie));
+    gap: var(--entre-piezas);
   }
 
-  .panel {
-    border-left: var(--trazo) solid var(--color-linea);
-  }
-
-  .encabezado {
-    padding-inline: var(--espacio-5);
-  }
-
+  .datos,
   .inicio,
   .aviso {
-    padding: var(--espacio-4) var(--espacio-5);
+    padding-inline: var(--espacio-5);
   }
 
   .pie {

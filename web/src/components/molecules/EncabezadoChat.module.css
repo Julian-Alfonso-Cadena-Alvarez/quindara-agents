@@ -1,0 +1,69 @@
+/* Se acomoda a su propio ancho: junto al detrás, el chat es más angosto que en una tableta. */
+.encabezado {
+  flex: none;
+  container-type: inline-size;
+  border-bottom: var(--trazo) solid var(--color-linea);
+}
+
+.fila {
+  --avatar-lado: var(--avatar-chat);
+
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-1) var(--espacio-3);
+  padding: var(--espacio-3) var(--espacio-4);
+}
+
+/* El título no cede su lugar: antes se parten en dos líneas la etiqueta y, después, la acción. */
+.textos {
+  --fundido-escala: 1;
+
+  flex: 1 0 min(var(--ancho-titulo-chat), 50%);
+}
+
+.titulo {
+  font-size: var(--texto-m);
+}
+
+.nota {
+  color: var(--color-tinta-suave);
+  font-size: var(--texto-s);
+}
+
+.etiqueta {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .etiqueta {
+    display: block;
+    flex-shrink: 10;
+    min-width: var(--ancho-etiqueta);
+    text-align: right;
+    text-wrap: balance;
+  }
+}
+
+@media (min-width: 60rem) {
+  .fila {
+    padding-inline: var(--espacio-5);
+  }
+}
+
+/* Al lado del detrás, con una acción, no caben los tres: el título queda en su propia fila. */
+@media (min-width: 48rem) {
+  @container (max-width: 36rem) {
+    .fila:has(.etiqueta:not(:last-child)) {
+      flex-wrap: wrap;
+    }
+
+    .textos:has(+ .etiqueta:not(:last-child)) {
+      flex-basis: calc(100% - var(--avatar-lado) - var(--espacio-3));
+    }
+
+    .etiqueta:not(:last-child) {
+      flex: 1 1 0;
+      text-align: left;
+    }
+  }
+}

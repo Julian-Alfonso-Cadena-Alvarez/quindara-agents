@@ -1,0 +1,32 @@
+.apertura {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Una apertura dentro de otra no está en la misma lista. */
+.contenido {
+  --separacion: 0px;
+
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .abre {
+    animation: abre var(--duracion-agente) var(--curva-apertura, var(--curva-agente)) backwards;
+  }
+
+  /* Solo mientras se abre: después cortaría el borde de foco de un botón. */
+  .abre > .contenido {
+    overflow: clip;
+  }
+
+  /* Quien la pone en una lista flexible dice en --separacion lo que hay entre sus elementos. */
+  @keyframes abre {
+    from {
+      grid-template-rows: 0fr;
+      margin-bottom: calc(-1 * var(--separacion, 0px));
+      opacity: 0;
+    }
+  }
+}

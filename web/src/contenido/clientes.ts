@@ -6,10 +6,13 @@ export interface LoQueSeVe {
   enlazar?: true
 }
 
+/** Los de las grabaciones. Un nombre que no esté aquí no compila; una prueba los compara. */
+export type Producto = 'Crédito de consumo' | 'Crédito de libre inversión'
+
 export interface ClienteInicio {
   personaId: number
-  /** Cuántos créditos tiene: solo reserva el espacio mientras carga su grabación. */
-  creditos: 1 | 2
+  /** El producto de cada crédito: solo reserva el espacio mientras carga su grabación. */
+  productos: readonly Producto[]
   /** `null` si está al día. */
   acuerdo: string | null
   vasAVer: readonly LoQueSeVe[]
@@ -19,7 +22,7 @@ export interface ClienteInicio {
 export const CLIENTES: readonly ClienteInicio[] = [
   {
     personaId: 1,
-    creditos: 2,
+    productos: ['Crédito de consumo', 'Crédito de libre inversión'],
     acuerdo: null,
     vasAVer: [
       {
@@ -37,7 +40,7 @@ export const CLIENTES: readonly ClienteInicio[] = [
   },
   {
     personaId: 2,
-    creditos: 1,
+    productos: ['Crédito de libre inversión'],
     acuerdo: 'Todavía puede pedir un acuerdo de pago.',
     vasAVer: [
       {
@@ -51,7 +54,7 @@ export const CLIENTES: readonly ClienteInicio[] = [
   },
   {
     personaId: 3,
-    creditos: 1,
+    productos: ['Crédito de consumo'],
     acuerdo: 'Ya no puede pedir un acuerdo de pago.',
     vasAVer: [
       {

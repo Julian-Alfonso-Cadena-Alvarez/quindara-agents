@@ -1,0 +1,41 @@
+/* Ocupa lo mismo que una línea del texto que lo reemplaza. */
+.puntos {
+  display: flex;
+  align-items: center;
+  gap: var(--entre-puntos);
+  height: calc(1em * var(--interlinea));
+}
+
+.puntos > span {
+  width: var(--punto);
+  height: var(--punto);
+  border-radius: var(--radio-redondo);
+  background: var(--color-tinta-suave);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .puntos > span {
+    animation: punto var(--duracion-punto) ease-in-out infinite alternate;
+    /* Quien los contiene los detiene con --marcha, como al recorrido. */
+    animation-play-state: var(--marcha, running);
+  }
+
+  .puntos > span:nth-child(2) {
+    animation-delay: calc(var(--duracion-punto) / 6);
+  }
+
+  .puntos > span:nth-child(3) {
+    animation-delay: calc(var(--duracion-punto) / 3);
+  }
+
+  @keyframes punto {
+    from {
+      opacity: 0.25;
+      transform: translateY(var(--salto-punto));
+    }
+
+    to {
+      transform: translateY(calc(-1 * var(--salto-punto)));
+    }
+  }
+}

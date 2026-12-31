@@ -5,3 +5,14 @@
   font-weight: var(--peso-medio);
   white-space: pre;
 }
+
+/* En un hilo así de angosto, o con el texto muy grande, una fecha larga no cabe en un globo: baja
+   entera a otra línea y solo se parte si ni sola cabe. Se mide el hilo: el globo depende de ella. */
+@container (max-width: 20rem) {
+  .cifra {
+    display: inline-block;
+    max-width: 100%;
+    line-height: var(--interlinea-rotulo); /* el resaltado conserva su alto */
+    white-space: pre-wrap;
+  }
+}

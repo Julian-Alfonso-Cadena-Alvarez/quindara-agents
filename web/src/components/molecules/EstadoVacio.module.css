@@ -1,9 +1,12 @@
 .vacio {
   display: grid;
+  flex: 1 1 auto;
   align-content: center;
   gap: var(--espacio-2);
   min-height: var(--alto-vacio);
   padding: var(--espacio-5);
+  border-radius: var(--radio-ventana);
+  background: var(--color-hoja);
 }
 
 .titulo {

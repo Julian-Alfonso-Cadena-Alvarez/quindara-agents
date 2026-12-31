@@ -7,7 +7,7 @@
 
 .campo {
   display: grid;
-  flex: 1 1 var(--ancho-campo);
+  flex: 1 1 var(--ancho-escribir); /* en el teléfono cabe con el botón al lado: el alto es del hilo */
   gap: var(--espacio-1);
   min-width: 0;
   font-weight: var(--peso-medio);

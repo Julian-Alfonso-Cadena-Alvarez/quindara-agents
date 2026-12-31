@@ -1,9 +1,15 @@
-/* El pie queda abajo aunque la página sea corta. */
-.sitio {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  grid-template-columns: minmax(0, 1fr);
+/* La barra y la página llenan la ventana; el pie queda después. */
+.pantalla {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
+}
+
+/* La demo mide justo eso: lo largo se desplaza por dentro y no aporta alto. Va con `min-height` para
+   que, si lo que no se desplaza no cabe, como la entrada en un teléfono, la página crezca. */
+.pantalla:has([data-alto-de-ventana]) {
+  min-height: max(var(--alto-demo-minimo), 100dvh);
+  overflow-x: clip; /* el aviso de aprobación entra desde fuera, por la derecha */
 }
 
 .barra,
@@ -21,17 +27,12 @@
   background: var(--color-pie);
 }
 
-/* Mismo ancho y márgenes que la página: todo queda alineado. */
-.contenido,
-.pagina {
+/* Mismo ancho y márgenes que la página (`MarcoPagina`): todo queda alineado. */
+.contenido {
   width: 100%;
   max-width: var(--ancho-pagina);
   margin-inline: auto;
   padding-inline: var(--espacio-4);
-}
-
-.pagina {
-  padding-block: var(--espacio-4);
 }
 
 .contenido {
@@ -80,12 +81,7 @@
 }
 
 @media (min-width: 48rem) {
-  .contenido,
-  .pagina {
+  .contenido {
     padding-inline: var(--espacio-5);
-  }
-
-  .pagina {
-    padding-block: var(--espacio-4) var(--espacio-6);
   }
 }

@@ -7,7 +7,7 @@ import { validarGrabacion } from './validacion.ts'
 
 const grabacion = validarGrabacion(fixture)
 // Sin tiempo de escritura: estas pruebas miran solo las esperas.
-const ritmo = { ...RITMO, letraMs: 0, antesDeEnviarMs: 0, grupoMs: 0 }
+const ritmo = { ...RITMO, antesDeEnviarMs: 0, grupoMs: 0 }
 const OPCIONES = { velocidad: 1, esperaMaximaMs: 1000, pausaEntreTurnosMs: 800, ritmo }
 // Esperas: mensaje 0, 0, 400, 1000 (recorta 60000), 500 | mensaje 800, 200, 100 = 3000 ms.
 const TOTAL = 8
@@ -186,23 +186,36 @@ describe('Reproductor', () => {
 })
 
 describe('Reproductor: escritura', () => {
-  // La pregunta dura 1000 + 200 ms; la respuesta uno (dos palabras, un grupo), 500.
+  // La pregunta espera 200 ms; la respuesta uno (dos palabras, un grupo) dura 500.
   const conEscritura = {
     esperaMaximaMs: 100,
     pausaEntreTurnosMs: 100,
-    ritmo: { ...RITMO, letraMs: 1000 / 12, antesDeEnviarMs: 200, grupoMs: 500 },
+    ritmo: { ...RITMO, antesDeEnviarMs: 200, grupoMs: 500 },
   }
   const visibles = (r: Reproductor) => r.obtenerEstado().escribiendo?.escritura.obtenerVisibles()
 
-  it('ningún evento llega antes de enviar la pregunta', () => {
+  /** Un solo turno cuya respuesta, de 12 palabras, sale en cinco grupos: 2500 ms. */
+  const LARGA = 'una dos tres cuatro cinco seis siete ocho nueve diez once doce'
+  function conLarga() {
+    const [turno] = grabacion.turnos
+    const eventos = [{ t_ms: 0, evento: 'respuesta', datos: { texto: LARGA } }]
+    const unTurno = { ...grabacion, turnos: [{ ...turno, eventos }] } as typeof grabacion
+    const reproductor = new Reproductor(unTurno, conEscritura)
+    reproductor.iniciar()
+    vi.advanceTimersByTime(200)
+    expect(reproductor.obtenerEstado().escribiendo?.tipo).toBe('respuesta')
+    return reproductor
+  }
+
+  it('la pregunta aparece completa y ningún evento llega antes de enviarla', () => {
     const { reproductor, vistos } = crear(conEscritura)
     reproductor.iniciar()
     expect(vistos()).toBe(1)
     expect(reproductor.obtenerEstado().escribiendo?.tipo).toBe('pregunta')
-    vi.advanceTimersByTime(1100)
     expect(visibles(reproductor)).toBe('Pregunta uno'.length)
+    vi.advanceTimersByTime(190)
     expect(vistos()).toBe(1)
-    vi.advanceTimersByTime(110)
+    vi.advanceTimersByTime(20)
     expect(vistos()).toBe(2)
     expect(reproductor.obtenerEstado().escribiendo).toBeNull()
   })
@@ -220,46 +233,43 @@ describe('Reproductor: escritura', () => {
     expect(vistos()).toBe(6)
   })
 
-  it('no avisa por cada letra: solo a quien pinta el texto', () => {
-    const { reproductor } = crear(conEscritura)
-    reproductor.iniciar()
+  it('no avisa por cada grupo: solo a quien pinta el texto', () => {
+    const reproductor = conLarga()
     const general = vi.fn()
     const texto = vi.fn()
     reproductor.suscribir(general)
     reproductor.obtenerEstado().escribiendo!.escritura.suscribir(texto)
-    vi.advanceTimersByTime(1100)
+    vi.advanceTimersByTime(2400)
     expect(general).not.toHaveBeenCalled()
-    expect(texto).toHaveBeenCalledTimes('Pregunta uno'.length)
+    expect(texto).toHaveBeenCalledTimes(4)
   })
 
-  it('pausa a mitad de una palabra y sigue desde ahí', () => {
-    const { reproductor, vistos } = crear(conEscritura)
-    reproductor.iniciar()
-    vi.advanceTimersByTime(500)
+  it('pausa a mitad de una respuesta y sigue desde ahí', () => {
+    const reproductor = conLarga()
+    vi.advanceTimersByTime(1200)
     const antes = visibles(reproductor)!
-    expect(antes).toBeGreaterThan(2)
-    expect(antes).toBeLessThan(10)
+    expect(antes).toBeGreaterThan(0)
+    expect(antes).toBeLessThan(LARGA.length)
     reproductor.pausar()
     expect(vi.getTimerCount()).toBe(0)
     vi.advanceTimersByTime(60_000)
     expect(visibles(reproductor)).toBe(antes)
     reproductor.reanudar()
     expect(visibles(reproductor)).toBe(antes)
-    vi.advanceTimersByTime(690)
-    expect(vistos()).toBe(1)
+    vi.advanceTimersByTime(1290)
+    expect(reproductor.obtenerEstado().fase).toBe('en_curso')
     vi.advanceTimersByTime(20)
-    expect(vistos()).toBe(2)
+    expect(reproductor.obtenerEstado().fase).toBe('terminado')
   })
 
   it('la velocidad se aplica a mitad de la escritura', () => {
-    const { reproductor, vistos } = crear(conEscritura)
-    reproductor.iniciar()
-    vi.advanceTimersByTime(600)
+    const reproductor = conLarga()
+    vi.advanceTimersByTime(1300)
     reproductor.cambiarVelocidad(4)
-    vi.advanceTimersByTime(140)
-    expect(vistos()).toBe(1)
+    vi.advanceTimersByTime(290)
+    expect(reproductor.obtenerEstado().fase).toBe('en_curso')
     vi.advanceTimersByTime(20)
-    expect(vistos()).toBe(2)
+    expect(reproductor.obtenerEstado().fase).toBe('terminado')
   })
 
   it('termina solo cuando la última respuesta está completa', () => {
@@ -274,35 +284,35 @@ describe('Reproductor: escritura', () => {
   })
 
   it.each(['saltarAlFinal', 'cancelar'] as const)('%s no deja nada escribiéndose', (accion) => {
-    const { reproductor } = crear(conEscritura)
-    reproductor.iniciar()
+    const reproductor = conLarga()
     vi.advanceTimersByTime(300)
     reproductor[accion]()
     expect(reproductor.obtenerEstado().escribiendo).toBeNull()
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('reiniciar vuelve a escribir desde la primera letra', () => {
-    const { reproductor } = crear(conEscritura)
-    reproductor.iniciar()
-    vi.advanceTimersByTime(700)
+  it('reiniciar vuelve a la pregunta y a escribir la respuesta desde el comienzo', () => {
+    const reproductor = conLarga()
+    vi.advanceTimersByTime(1200)
     reproductor.reiniciar()
-    expect(visibles(reproductor)).toBe(0)
+    expect(reproductor.obtenerEstado().escribiendo?.tipo).toBe('pregunta')
     expect(vi.getTimerCount()).toBe(1)
+    vi.advanceTimersByTime(200)
+    expect(visibles(reproductor)).toBe(0)
   })
 
   it('sin escritura el texto sale completo y dura lo mismo', () => {
     const { reproductor, vistos } = crear({ ...conEscritura, escribir: false })
     reproductor.iniciar()
     expect(reproductor.obtenerEstado().escribiendo).toBeNull()
-    vi.advanceTimersByTime(1190)
+    vi.advanceTimersByTime(190)
     expect(vistos()).toBe(1)
     vi.advanceTimersByTime(20)
     expect(vistos()).toBe(2)
   })
 
   it('un intercambio nunca pasa del máximo, por largo que sea', () => {
-    expect(INTERCAMBIO_MAXIMO_MS).toBeLessThan(10_000)
+    expect(INTERCAMBIO_MAXIMO_MS).toBe(5560)
     const [turno] = grabacion.turnos
     const [activo, herramienta, , respuesta] = turno.eventos
     const largo = {

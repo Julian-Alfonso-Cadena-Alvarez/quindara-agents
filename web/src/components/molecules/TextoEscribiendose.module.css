@@ -1,4 +1,10 @@
 /* Lo que falta ya ocupa su lugar: ni la página ni las líneas se mueven mientras aparece. */
 .falta {
-  visibility: hidden;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .palabra {
+    transition: opacity var(--duracion-palabra) ease-out;
+  }
 }

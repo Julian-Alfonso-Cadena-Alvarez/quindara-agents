@@ -1,18 +1,68 @@
-.titulo {
-  margin-bottom: var(--espacio-2);
-  font-size: var(--texto-m);
+/* Para lectores de pantalla, y siempre el nombre del grupo: a la vista las opciones se explican solas. */
+.oculto {
+  composes: oculto from '../atoms/SoloLector.module.css';
 }
 
-.opciones {
+/* El de las fichas se ve cuando cabe en su misma línea. */
+.titulo {
+  composes: hasta60 from '../atoms/SoloLector.module.css';
+}
+
+/* El relleno deja sitio al foco, que el desplazamiento recortaría; el margen lo descuenta. */
+.fichas {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--espacio-2);
+  margin: calc(-1 * var(--espacio-2));
+  padding: var(--espacio-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.segmentos {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, var(--ancho-segmento)));
+  padding: var(--espacio-1);
+  border-radius: var(--radio-m);
+  background: var(--color-linea);
+}
+
+/* El fondo que se desliza. Su borde lo separa de la pista, de la que por color casi no se distingue,
+   y lo mantiene a la vista con colores forzados. */
+.segmentos::before {
+  content: '';
+  position: absolute;
+  top: var(--espacio-1);
+  bottom: var(--espacio-1);
+  left: var(--espacio-1);
+  width: calc(50% - var(--espacio-1));
+  border: var(--trazo) solid var(--color-acento);
+  border-radius: var(--radio-s);
+  background: var(--color-hoja);
+}
+
+.enSegunda::before {
+  transform: translateX(100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .segmentos::before {
+    transition: transform var(--duracion-segmento) var(--curva-suave);
+  }
 }
 
 @media (min-width: 48rem) {
+  /* Solo en angosto van en una fila que se desplaza. */
+  .fichas {
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 60rem) {
   .titulo {
     float: left; /* una leyenda no entra en flex: así queda en la misma línea */
-    margin: 0 var(--espacio-3) 0 0;
+    margin-right: var(--espacio-3);
+    font-size: var(--texto-m);
     line-height: var(--alto-control);
   }
 }

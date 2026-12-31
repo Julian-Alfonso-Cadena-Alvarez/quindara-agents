@@ -1,0 +1,27 @@
+@media (prefers-reduced-motion: no-preference) {
+  .entra {
+    animation: entra var(--duracion-llegada) var(--curva-suave) backwards;
+  }
+
+  /* Lo que trae su propia entrada no recibe además la de aquí: se sumarían. */
+  .entra:has([data-entrada-propia]) {
+    animation: none;
+  }
+
+  .sale {
+    opacity: 0;
+  }
+
+  /* Lo que vuelve antes de irse aparece desde donde iba, sin repetir su entrada. */
+  .sale,
+  .vuelve {
+    transition: opacity var(--duracion-salida) var(--curva-suave);
+  }
+
+  @keyframes entra {
+    from {
+      opacity: 0;
+      transform: translateY(var(--subida));
+    }
+  }
+}

@@ -47,6 +47,8 @@ export const TEXTOS = {
     cargando: 'Cargando la conversación…',
     elegir: 'Conversación',
     grabada: 'Grabada el',
+    /** En el encabezado del chat; al comienzo del hilo va también la hora. */
+    etiqueta: (fecha: string) => `Grabada el ${fecha}`,
     modelo: 'Modelo',
     archivo: 'Archivo original (JSON)',
     vaciaTitulo: 'Todavía no hay conversaciones grabadas',
@@ -109,6 +111,15 @@ export const TEXTOS = {
   },
 
   conversacion: {
+    /** En el encabezado del chat. */
+    estado: {
+      espera: 'Preparando la respuesta…',
+      elige: 'El orquestador elige quién atiende',
+      filtro: 'Un filtro detuvo la pregunta',
+      filtro_salida: 'Un filtro detuvo la respuesta',
+      sin_respuesta: 'El agente no respondió',
+      atiende: (agente: string) => `Atiende ${agente}`,
+    },
     cambio: (agente: string) => `El orquestador pasó la conversación a ${agente}`,
     documento: (total: number) => (total === 1 ? 'Documento:' : 'Documentos:'),
     seccion: (titulo: string, seccion: string) => `${titulo}, «${seccion}»`,
@@ -121,13 +132,14 @@ export const TEXTOS = {
       `Queda pendiente de aprobación por una persona: ${tipo}, número ${id}.`,
   },
 
-  /** El panel de una respuesta: a un lado o, en pantallas angostas, debajo de su mensaje. */
+  /** El panel de una respuesta: a un lado o, en pantallas angostas, en una hoja. */
   detras: {
     panel: 'El detrás de las respuestas',
     vacio: 'Aquí verás qué consultó el agente y qué pasó con cada pregunta.',
     titulo: 'El detrás de esta respuesta',
     ver: 'Ver el detrás de la respuesta',
     viendo: 'Estás viendo el detrás',
+    cerrar: 'Cerrar',
     base: 'Lo que dice la base',
     basePendiente: 'Sale cuando el agente termine de responder.',
     sinHerramientas: 'No se usó ninguna herramienta para esta respuesta.',
@@ -295,6 +307,7 @@ export const TEXTOS = {
       `Mensajes que te quedan: ${Math.min(conversacion, codigo)} en esta conversación y ${codigo} con tu código.`,
     topeTitulo: 'Esta conversación de la demo llegó a su límite',
     titulo: (nombre: string) => `Conversación en vivo como ${nombre}`,
+    etiquetaChat: 'En vivo, es una demo',
     inicio: 'Pregunta por tus créditos, por un acuerdo de pago o por las reglas de Quindara: requisitos, tasas, pagos.',
     etiqueta: 'Tu mensaje',
     enviar: 'Enviar mensaje',
@@ -417,6 +430,15 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-CO', {
 
 export function formatearFecha(iso: string): string {
   return FORMATO_FECHA.format(new Date(iso))
+}
+
+const FORMATO_FECHA_SIN_HORA = new Intl.DateTimeFormat('es-CO', {
+  dateStyle: 'long',
+  timeZone: 'America/Bogota',
+})
+
+export function formatearFechaSinHora(iso: string): string {
+  return FORMATO_FECHA_SIN_HORA.format(new Date(iso))
 }
 
 // Un día sin hora se lee y se escribe en UTC: con otra zona se correría al día anterior.

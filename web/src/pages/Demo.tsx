@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Acceso } from '../api/acceso.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
@@ -7,14 +7,15 @@ import {
   enlaceDemo,
   enlaceEnVivo,
   enteroDe,
+  paginaDe,
   pideEnVivo,
   reemplazar,
-  useRuta,
 } from '../api/rutas.ts'
 import { useIndice, type EstadoIndice } from '../api/useIndice.ts'
 import { usePagina } from '../api/usePagina.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
 import { Esperando } from '../components/atoms/Esperando.tsx'
+import { Relevo } from '../components/atoms/Relevo.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
 import { EstadoVacio } from '../components/molecules/EstadoVacio.tsx'
 import { QuienPregunta } from '../components/molecules/QuienPregunta.tsx'
@@ -24,6 +25,7 @@ import { HojaMensaje } from '../components/templates/HojaMensaje.tsx'
 import { PlantillaDemo } from '../components/templates/PlantillaDemo.tsx'
 import { esDe, PERSONAJES, type Personaje } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
+import estilos from './Demo.module.css'
 import { DemoGrabada } from './DemoGrabada.tsx'
 
 // Sin VITE_API_URL la condición es falsa al compilar y este código no llega al paquete.
@@ -36,14 +38,18 @@ function grabacionesDe(indice: EstadoIndice, personaje: Personaje): ResumenGraba
   return indice.grabaciones.filter((resumen) => esDe(resumen, personaje))
 }
 
-/** La persona, la pregunta y el modo vienen en la dirección: `/demo?persona=2&pregunta=4`. */
-export function Demo() {
+/**
+ * La persona, la pregunta y el modo vienen en la dirección: `/demo?persona=2&pregunta=4`. Los recibe
+ * en vez de leerlos: al salir de la página no debe enterarse de la dirección nueva.
+ */
+export function Demo({ parametros }: { parametros: URLSearchParams }) {
   usePagina(TEXTOS.tituloDemo)
-  const { parametros } = useRuta()
   const pedida = enteroDe(parametros, 'persona')
   const elegido = PERSONAJES.find((p) => p.personaId === pedida) ?? PERSONAJES[0]
   const { indice, reintentar } = useIndice()
   const [sinCupo, setSinCupo] = useState<MotivoSinCupo | null>(null)
+  // Veces que el cupo cerró el chat: volver abre otra conversación, aunque la cerrada siga saliendo.
+  const [cierres, setCierres] = useState(0)
   // Aquí y no en el chat: sobrevive al cambiar de persona o al volver de una grabación.
   const [acceso, setAcceso] = useState<Acceso | null>(null)
 
@@ -60,12 +66,26 @@ export function Demo() {
   // El modo se cambia sin agregar historial; la pregunta, de una grabación, no lo acompaña.
   const ir = (persona: number, vivo: boolean) =>
     reemplazar(vivo ? enlaceEnVivo(persona) : enlaceDemo(persona))
+  // Cada conversación sale antes de que entre la otra. La clave usa a la persona pedida mientras
+  // carga el índice: que llegue no es un cambio de conversación.
+  const quien = (personaje ?? elegido).personaId
+  const modo = enVivo ? `en_vivo ${cierres}` : 'grabada'
+  // La entrada con código no es de nadie: cambiar de persona no debe borrar lo escrito.
+  const clave =
+    enVivo && acceso === null
+      ? 'entrada'
+      : `${modo} ${quien} ${quien === pedida ? enteroDe(parametros, 'pregunta') : null}`
+  // Antes que los efectos de la conversación, que pueden avisar en este mismo cambio.
+  const vigente = useRef(clave)
+  useLayoutEffect(() => {
+    vigente.current = clave
+  }, [clave])
   const resumen = (p: Personaje) => TEXTOS.personajes.resumen(p.nombreCorto, p.situacion)
 
   return (
     <PlantillaDemo
       cabecera={<Cabecera />}
-      opciones={
+      personas={
         <>
           {personajes.length > 1 && personaje !== null && (
             <GrupoOpciones
@@ -82,18 +102,21 @@ export function Demo() {
           {personajes.length === 1 && (
             <QuienPregunta resumen={resumen(personajes[0])} nombre={personajes[0].nombre} />
           )}
-          {EnVivo && (
-            <GrupoOpciones<Modo>
-              titulo={TEXTOS.modo.titulo}
-              opciones={[
-                { valor: 'grabada', titulo: TEXTOS.modo.grabada },
-                { valor: 'en_vivo', titulo: TEXTOS.modo.enVivo },
-              ]}
-              elegida={enVivo ? 'en_vivo' : 'grabada'}
-              onElegir={(modo) => ir((personaje ?? elegido).personaId, modo === 'en_vivo')}
-            />
-          )}
         </>
+      }
+      modo={
+        EnVivo && (
+          <GrupoOpciones<Modo>
+            variante="segmentos"
+            titulo={TEXTOS.modo.titulo}
+            opciones={[
+              { valor: 'grabada', titulo: TEXTOS.modo.grabada },
+              { valor: 'en_vivo', titulo: TEXTOS.modo.enVivo },
+            ]}
+            elegida={enVivo ? 'en_vivo' : 'grabada'}
+            onElegir={(modo) => ir((personaje ?? elegido).personaId, modo === 'en_vivo')}
+          />
+        )
       }
       aviso={
         sinCupo && (
@@ -106,30 +129,36 @@ export function Demo() {
         )
       }
     >
-      {EnVivo && enVivo && personaje ? (
-        <Suspense fallback={<Cargando />}>
-          <EnVivo
-            apiUrl={import.meta.env.VITE_API_URL}
+      <Relevo clave={clave} className={estilos.conversacion}>
+        {EnVivo && enVivo && personaje ? (
+          <Suspense fallback={<Cargando />}>
+            <EnVivo
+              apiUrl={import.meta.env.VITE_API_URL}
+              personaje={personaje}
+              acceso={acceso}
+              onAcceso={setAcceso}
+              onSinCupo={(motivo) => {
+                // La conversación que ya está saliendo no deshace lo que la persona acaba de elegir.
+                if (vigente.current !== clave) return
+                // Tampoco si se fue a otra página: esta sigue montada mientras sale.
+                if (paginaDe(window.location.pathname) !== 'demo') return
+                setSinCupo(motivo)
+                setCierres((veces) => veces + 1)
+                // El cupo del modelo vuelve solo: el código sigue sirviendo.
+                if (motivo !== 'proveedor') setAcceso(null)
+                ir(personaje.personaId, false)
+              }}
+            />
+          </Suspense>
+        ) : (
+          <ContenidoGrabado
+            indice={indice}
             personaje={personaje}
-            acceso={acceso}
-            onAcceso={setAcceso}
-            onSinCupo={(motivo) => {
-              setSinCupo(motivo)
-              // El cupo del modelo vuelve solo: el código sigue sirviendo.
-              if (motivo !== 'proveedor') setAcceso(null)
-              ir(personaje.personaId, false)
-            }}
+            pregunta={pregunta ?? undefined}
+            onReintentar={reintentar}
           />
-        </Suspense>
-      ) : (
-        <ContenidoGrabado
-          key={`${personaje?.personaId} ${pregunta}`}
-          indice={indice}
-          personaje={personaje}
-          pregunta={pregunta ?? undefined}
-          onReintentar={reintentar}
-        />
-      )}
+        )}
+      </Relevo>
     </PlantillaDemo>
   )
 }

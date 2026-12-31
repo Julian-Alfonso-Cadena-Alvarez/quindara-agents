@@ -3,12 +3,6 @@
   gap: var(--espacio-4);
 }
 
-/* Dentro del chat, de borde a borde: las líneas dicen dónde empieza y dónde termina. */
-.debajo {
-  padding: var(--espacio-4);
-  border-block: var(--trazo) solid var(--color-borde-control);
-}
-
 .encabezado {
   --avatar-lado: var(--avatar-m);
 
@@ -87,4 +81,10 @@
 
 .abrir[aria-expanded='true'] svg {
   transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .abrir svg {
+    transition: transform var(--duracion-giro) var(--curva-suave);
+  }
 }

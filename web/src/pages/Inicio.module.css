@@ -20,13 +20,8 @@
 
 .clientes {
   display: grid;
-  gap: var(--espacio-6);
+  gap: var(--entre-tarjetas);
   margin-top: var(--espacio-4);
-}
-
-.clientes > * + * {
-  padding-top: var(--espacio-6);
-  border-top: var(--trazo) solid var(--color-linea);
 }
 
 .par {
@@ -68,12 +63,6 @@
 @media (min-width: 60rem) {
   .clientes {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--espacio-5) var(--espacio-6);
-  }
-
-  .clientes > * + * {
-    padding-top: 0;
-    border-top: 0;
   }
 
   /* Dos franjas en una: el margen lo pone quien las junta. */

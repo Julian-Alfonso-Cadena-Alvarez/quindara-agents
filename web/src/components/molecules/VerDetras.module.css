@@ -22,10 +22,6 @@
   text-decoration: underline;
 }
 
-.boton[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-
 .viendo {
   color: var(--color-tinta-suave);
 }

@@ -1,8 +1,8 @@
 import { useId } from 'react'
 
-import type { Contexto, CreditoContexto } from '../../api/grabacion.ts'
+import type { Contexto } from '../../api/grabacion.ts'
 import { enlaceDemo } from '../../api/rutas.ts'
-import { CLIENTES } from '../../contenido/clientes.ts'
+import { CLIENTES, type Producto } from '../../contenido/clientes.ts'
 import { INICIO } from '../../contenido/inicio.ts'
 import type { Personaje } from '../../contenido/personajes.ts'
 import { situacionDe } from '../../contenido/textos.ts'
@@ -30,7 +30,7 @@ export function TarjetaCliente({ personaje, contexto }: Props) {
   const cliente = CLIENTES.find((c) => c.personaId === personaje.personaId)
   if (cliente === undefined) return null
   const { personaId, nombre, nombreCorto } = personaje
-  const { acuerdo, creditos, vasAVer } = cliente
+  const { acuerdo, productos, vasAVer } = cliente
   return (
     <article className={estilos.tarjeta} aria-labelledby={idNombre}>
       <div className={estilos.quien}>
@@ -59,7 +59,7 @@ export function TarjetaCliente({ personaje, contexto }: Props) {
               <Esperando texto={textos.cargando} />
             </div>
             <div className={estilos.reserva} aria-hidden="true">
-              <Cifras datos={muestra(creditos, acuerdo !== null)} acuerdo={acuerdo} />
+              <Cifras datos={muestra(productos, acuerdo !== null)} acuerdo={acuerdo} />
             </div>
           </>
         )}
@@ -116,26 +116,41 @@ function Cifras({ datos, acuerdo }: { datos: DatosCifras; acuerdo: string | null
   )
 }
 
+/**
+ * Cuotas de relleno: pagadas, vencidas y por vencer. No copian las de nadie; solo ocupan los mismos
+ * renglones, y por eso cambian con el producto, cuyo nombre y situación ya deciden dónde parte.
+ */
+const RELLENO = {
+  'Crédito de consumo': { alDia: [12, 0, 20], mora: [2, 2, 2] },
+  'Crédito de libre inversión': { alDia: [3, 0, 21], mora: [2, 3, 20] },
+} as const satisfies Record<Producto, unknown>
+
 /** Un texto del mismo largo, que nunca se ve: así las cifras llegan sin mover lo que sigue. */
-function muestra(total: number, enMora: boolean): DatosCifras {
-  const credito: Omit<CreditoContexto, 'credito_id'> = {
-    producto: 'Crédito de libre inversión',
+function muestra(productos: readonly Producto[], enMora: boolean): DatosCifras {
+  const credito = {
     estado: 'al_dia',
     monto: '',
     tasa: '',
     plazo_meses: 0,
-    cuotas_pagadas: 9,
-    cuotas_vencidas: enMora ? 9 : 0,
-    cuotas_por_vencer: 9,
-    saldo: '$ 0.000.000',
+    saldo: '$ 2.345.678',
     valor_vencido: '',
     vencida_desde: null,
     dias_mora: 0,
     proxima_cuota: null,
-  }
+  } as const
   return {
-    saldo_total: '$ 00.000.000',
-    valor_vencido_total: '$ 0.000.000',
-    creditos: Array.from({ length: total }, (_, i) => ({ ...credito, credito_id: i })),
+    saldo_total: '$ 20.000.000',
+    valor_vencido_total: '$ 1.234.567',
+    creditos: productos.map((producto, i) => {
+      const [pagadas, vencidas, porVencer] = RELLENO[producto][enMora ? 'mora' : 'alDia']
+      return {
+        ...credito,
+        producto,
+        credito_id: i,
+        cuotas_pagadas: pagadas,
+        cuotas_vencidas: vencidas,
+        cuotas_por_vencer: porVencer,
+      }
+    }),
   }
 }

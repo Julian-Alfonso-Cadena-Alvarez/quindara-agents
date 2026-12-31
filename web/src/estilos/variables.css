@@ -2,7 +2,9 @@
  * Único lugar con colores y medidas. La idea visual: la conversación es la hoja y, a su lado, el
  * plano de lo que pasó por dentro, entre una barra y un pie petróleo. El naranja claro es de lo que
  * el agente consultó; el fuerte, de su borde y de las cuotas vencidas.
- * CSS no permite variables en @media: los cortes 48rem y 60rem se repiten en los componentes.
+ * CSS no permite variables en @media: los cortes 48rem y 60rem se repiten en los componentes. Hay dos
+ * más que no miden la ventana: 36rem, el ancho del encabezado del chat (`EncabezadoChat`), y 20rem, el
+ * del hilo (`Cifra`).
  */
 :root {
   color-scheme: light dark;
@@ -73,12 +75,19 @@
   /* Medidas */
   --ancho-pagina: 72rem;
   --ancho-campo: 22rem;
+  --ancho-personas: 53rem; /* las tres fichas en una fila, con su título */
+  --ancho-escribir: 10rem; /* el campo del chat, antes de dejar el botón debajo */
+  --ancho-titulo-chat: 14rem;
+  --ancho-etiqueta: 6rem; /* de dónde sale la conversación, partida en dos líneas */
   --ancho-recorrido: 27rem;
+  --entre-piezas: 1.75rem; /* entre el chat y su detrás */
   --ancho-nodo: 17rem;
   --ancho-mensaje: 85%;
+  --ancho-segmento: 6.25rem; /* cada mitad de "Grabada / En vivo" */
   --ancho-paso: 6.25rem; /* "Paso 44 de 44", el más ancho de dos cifras */
   --ancho-indice: 18rem;
   --ancho-tarjeta: 27rem;
+  --entre-tarjetas: 1.25rem; /* entre los clientes del inicio */
   --monta-hoja: 9rem; /* lo que la hoja del inicio sube sobre la portada */
   --foto-autor: 6rem; /* el archivo mide 240 px: nítida hasta el doble */
   /* El ejemplo del inicio ya cargado, medido desde 360 px: lo reserva mientras llega. */
@@ -88,12 +97,12 @@
   --alto-cuota: 1rem;
   --alto-control: 2.75rem;
   --alto-vacio: 14rem;
-  --alto-chat: 59.5rem; /* en angosto, antes de que la conversación lo llene */
-  --alto-panel: 96rem; /* el detrás de una primera respuesta, ya completo */
+  --alto-demo-minimo: 38rem; /* en una ventana más baja, la página se desplaza */
+  --alto-hilo-minimo: 10rem; /* si no cabe ni esto, la página crece */
   --alto-texto-maximo: 10rem;
+  --alto-hoja: 82dvh; /* la del detrás, como máximo: arriba se sigue viendo el chat */
   --alto-base: 9rem; /* lo que dice la base, mientras llega */
-  --alto-aviso: 5.5rem; /* hasta donde baja la solicitud por decidir, arriba a la derecha */
-  --alto-pie: 7.5rem; /* la barra fija más alta: el formulario en vivo */
+  --alto-aviso: 3.75rem; /* lo que el detrás le deja a la solicitud por decidir, con su aire */
   --alto-barra: 0.5rem;
   --icono: 1.125rem;
   --avatar-s: 1.75rem;
@@ -104,7 +113,14 @@
   --retrato: 2.25rem; /* avatares de la aprobación: el aviso y la tarjeta de asesor */
   --alto-casilla: 0.625rem; /* medidor de contexto */
   --punto: 0.4375rem;
-  --alto-cursor: 1.15em;
+  --entre-puntos: 0.375rem;
+  --salto-punto: 2px;
+  /* La espera: el globo de los puntos y, con el nombre encima, lo que ocupa hasta que responden. */
+  --ancho-globo-espera: calc(3 * var(--punto) + 2 * var(--entre-puntos) + 2 * var(--espacio-4));
+  --alto-globo-espera: calc(var(--texto-mensaje) * var(--interlinea) + 2 * var(--espacio-3));
+  --alto-espera: calc(
+    var(--texto-nodo) * var(--interlinea) + var(--espacio-1) + var(--alto-globo-espera)
+  );
   --numero: 1.375rem;
 
   /* Líneas del recorrido */
@@ -131,10 +147,13 @@
   --radio-s: 0.25rem;
   --radio-m: 0.75rem;
   --radio-l: 1.25rem;
+  --radio-ventana: 1.125rem;
+  --radio-tarjeta: 0.875rem;
   --radio-redondo: 50%;
   --radio-pastilla: 999px;
   --sombra-flotante: 0 0.75rem 2rem rgb(18 22 42 / 30%);
   --sombra-hoja: 0 1.5rem 3rem -1.25rem rgb(6 48 60 / 35%);
+  --sombra-ventana: 0 1px 0 #cfdde1, 0 22px 44px -22px rgb(6 48 60 / 38%);
 
   /* Movimiento */
   --duracion-espera: 1200ms;
@@ -148,6 +167,37 @@
   --curva-rebote: cubic-bezier(0.2, 1.25, 0.35, 1);
   --duracion-llamado: 6000ms;
   --duracion-tarjeta: 350ms;
+  /* Cambios de pantalla: lo anterior sale y lo nuevo aparece subiendo. Las salidas se repiten en
+     `SALIDA_MS`, de `api/ritmo.ts`: quien sale se desmonta al cumplirlas. */
+  --duracion-salida: 130ms;
+  --duracion-llegada: 260ms;
+  --duracion-raya: 280ms;
+  --duracion-pliegue: 300ms;
+  --duracion-segmento: 240ms;
+  --duracion-giro: 240ms; /* la flecha de lo que se pliega */
+  /* El detrás de otra pregunta: sus bloques entran uno tras otro. */
+  --duracion-bloque: 280ms;
+  --demora-bloque: 55ms;
+  --duracion-hoja: 340ms;
+  --curva-suave: cubic-bezier(0.2, 0.75, 0.3, 1);
+  --subida: 0.625rem;
+  /* Mensajes: la pregunta llega de una vez y lo de cada agente cambia fundiéndose. */
+  --duracion-pregunta: 150ms;
+  --llegada-pregunta: 0.875rem;
+  --duracion-agente: 420ms;
+  --curva-agente: cubic-bezier(0.4, 0, 0.2, 1);
+  /* La del globo que crece: con la de los agentes, una respuesta larga abría más de 24 px en un cuadro. */
+  --curva-globo: cubic-bezier(0.3, 0.1, 0.7, 0.9);
+  --duracion-palabra: 280ms;
+  --duracion-punto: 1100ms;
+  /* Inicio: la portada entra en dos tiempos y cada franja se aclara mientras asoma. */
+  --duracion-portada: 300ms;
+  --demora-portada: 70ms;
+  --tramo-asomo: 110px; /* lo que hay que bajar para verla del todo */
+  --opacidad-asomo: 0.15;
+  /* La sección de los lineamientos a la que se llega. */
+  --duracion-cita: 2600ms;
+  --demora-cita: 250ms;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -175,5 +225,6 @@
     --color-aviso: #43380f;
     --color-aviso-tinta: #ffe9a6;
     --color-velo: rgb(0 0 0 / 60%);
+    --sombra-ventana: 0 22px 44px -22px rgb(0 0 0 / 70%);
   }
 }

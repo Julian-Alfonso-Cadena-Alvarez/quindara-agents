@@ -11,9 +11,16 @@ import { TEXTOS } from '../../contenido/textos.ts'
 import { Avatar } from '../atoms/Avatar.tsx'
 import { Icono } from '../atoms/Icono.tsx'
 import { LoQueDiceLaBase } from '../molecules/LoQueDiceLaBase.tsx'
+import { Pliegue } from '../molecules/Pliegue.tsx'
 import { CreditosPersona } from './CreditosPersona.tsx'
 import { RecorridoPregunta } from './RecorridoPregunta.tsx'
 import estilos from './DetrasRespuesta.module.css'
+
+export interface Diagrama {
+  abierto: boolean
+  /** Lo que ya había al abrirlo o cerrarlo no vuelve a animarse. */
+  desde: number
+}
 
 interface Props {
   turno: Turno
@@ -26,12 +33,14 @@ interface Props {
   ficha: Contexto | null
   /** Lo que decidió el asesor sobre los acuerdos que se pidieron en este turno. */
   decisiones?: readonly DecisionAcuerdo[]
-  /** Al lado del chat; si no, debajo de su mensaje, con el diagrama cerrado. */
-  ancha: boolean
   /** Pueden llegar más eventos de este turno. */
   abierto: boolean
   movimiento: Movimiento
-  onAbrirDatos?: () => void
+  /** Cómo quedaron los datos y el diagrama la última vez: cada pregunta monta un panel nuevo. */
+  datosAbiertos?: boolean
+  onDatos?: (abiertos: boolean) => void
+  diagramaInicial?: Diagrama
+  onDiagrama?: (diagrama: Diagrama) => void
 }
 
 const textos = TEXTOS.detras
@@ -44,24 +53,22 @@ export function DetrasRespuesta({
   nombre,
   ficha,
   decisiones,
-  ancha,
   abierto,
   movimiento,
-  onAbrirDatos,
+  datosAbiertos,
+  onDatos,
+  diagramaInicial,
+  onDiagrama,
 }: Props) {
   const id = useId()
-  /** `desde`: lo que ya había al abrirlo o cerrarlo no vuelve a animarse. */
-  const [diagrama, setDiagrama] = useState({ abierto: ancha, desde: 0 })
+  const [diagrama, setDiagrama] = useState(diagramaInicial ?? { abierto: true, desde: 0 })
   const { eventos } = turno
   const hallazgos = hallazgosDe(eventos, ficha, decisiones)
   const consultados = useMemo(() => creditosConsultados(eventos), [eventos])
   const listo = terminado(turno)
 
   return (
-    <section
-      className={ancha ? estilos.detras : `${estilos.detras} ${estilos.debajo}`}
-      aria-labelledby={`${id}titulo`}
-    >
+    <section className={estilos.detras} aria-labelledby={`${id}titulo`}>
       <div className={estilos.encabezado}>
         <Avatar quien={quienResponde(turno)} />
         <div className={estilos.textos}>
@@ -93,24 +100,26 @@ export function DetrasRespuesta({
             className={estilos.abrir}
             aria-expanded={diagrama.abierto}
             aria-controls={diagrama.abierto ? `${id}diagrama` : undefined}
-            onClick={() => setDiagrama({ abierto: !diagrama.abierto, desde: contarPasos(turno) })}
+            onClick={() => {
+              const nuevo = { abierto: !diagrama.abierto, desde: contarPasos(turno) }
+              setDiagrama(nuevo)
+              onDiagrama?.(nuevo)
+            }}
           >
             {textos.diagrama}
             <Icono nombre="abrir" />
           </button>
         </h4>
-        {diagrama.abierto && (
-          <div id={`${id}diagrama`}>
-            <RecorridoPregunta
-              key={turno.numero}
-              turno={turno}
-              historial={historial}
-              usuario={usuario}
-              abierto={abierto}
-              movimiento={{ ...movimiento, desde: Math.max(movimiento.desde, diagrama.desde) }}
-            />
-          </div>
-        )}
+        <Pliegue id={`${id}diagrama`} abierto={diagrama.abierto}>
+          <RecorridoPregunta
+            key={turno.numero}
+            turno={turno}
+            historial={historial}
+            usuario={usuario}
+            abierto={abierto}
+            movimiento={{ ...movimiento, desde: Math.max(movimiento.desde, diagrama.desde) }}
+          />
+        </Pliegue>
       </div>
 
       {ficha && (
@@ -119,7 +128,8 @@ export function DetrasRespuesta({
           ficha={ficha}
           consultados={consultados}
           nivel={4}
-          onAbrir={onAbrirDatos}
+          abiertos={datosAbiertos}
+          onAlternar={onDatos}
         />
       )}
     </section>

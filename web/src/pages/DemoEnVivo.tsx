@@ -4,12 +4,18 @@ import type { Acceso, Restantes } from '../api/acceso.ts'
 import { acuerdosPedidos, type EstadoAcuerdo } from '../api/acuerdo.ts'
 import { creditoDelCertificado, descargarCertificado } from '../api/certificado.ts'
 import { ErrorEnVivo } from '../api/clienteEnVivo.ts'
+import { traerMientrasSeAbre } from '../api/desplazar.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
 import { useFicha } from '../api/useFicha.ts'
 import type { Fase } from '../api/fuente.ts'
+import { prefiereMenosMovimiento } from '../api/preferencias.ts'
+import { SALIDA_MS } from '../api/ritmo.ts'
 import { agruparPorTurno, type Turno } from '../api/turnos.ts'
 import { useConversacionEnVivo } from '../api/useConversacionEnVivo.ts'
+import { Apertura } from '../components/atoms/Apertura.tsx'
 import { Boton } from '../components/atoms/Boton.tsx'
+import { EtiquetaAdaptable } from '../components/atoms/EtiquetaAdaptable.tsx'
+import { Icono } from '../components/atoms/Icono.tsx'
 import { SoloLector } from '../components/atoms/SoloLector.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
 import { FormularioMensaje } from '../components/molecules/FormularioMensaje.tsx'
@@ -56,6 +62,9 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
     (id) => !cerrados.includes(id),
   )
 
+  const respuesta = anuncio(fase, ultimo)
+  const solicitud = porDecidir === undefined ? '' : TEXTOS.asesor.anuncio
+
   const decisiones = useCallback(
     (turno: Turno) =>
       acuerdosPedidos([turno]).flatMap((acuerdoId) => {
@@ -78,6 +87,15 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
     <>
       <Conversacion
         titulo={textos.titulo(personaje.nombreCorto)}
+        etiqueta={textos.etiquetaChat}
+        accion={
+          turnos.length > 0 && (
+            <Boton onClick={cliente.reiniciar}>
+              <Icono nombre="reiniciar" />
+              <EtiquetaAdaptable>{textos.nueva}</EtiquetaAdaptable>
+            </Boton>
+          )
+        }
         usuario={personaje.nombreCorto}
         nombre={personaje.nombre}
         ficha={ficha}
@@ -86,19 +104,12 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
         escribiendo={estado.escribiendo}
         corrida={sessionId}
         enviosPropios={turnos.length}
-        anuncio={anuncio(fase, ultimo)}
+        anuncio={respuesta}
+        anunciosEnHoja={[respuesta, solicitud]}
         datos={
-          <>
-            <Aviso titulo={textos.demoTitulo(personaje.nombreCorto)}>
-              {textos.demo(personaje.nombreCorto)}
-            </Aviso>
-            {restantes && <p>{textos.restantes(restantes)}</p>}
-            {turnos.length > 0 && (
-              <div>
-                <Boton onClick={cliente.reiniciar}>{textos.nueva}</Boton>
-              </div>
-            )}
-          </>
+          <Aviso titulo={textos.demoTitulo(personaje.nombreCorto)}>
+            {textos.demo(personaje.nombreCorto)}
+          </Aviso>
         }
         inicio={textos.inicio}
         aviso={
@@ -144,14 +155,17 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
           )
         }
         pie={
-          <FormularioMensaje
-            esperando={fase === 'en_curso'}
-            onEnviar={(mensaje) => void cliente.enviar(mensaje)}
-            onDetener={cliente.cancelar}
-          />
+          <>
+            {restantes && <p>{textos.restantes(restantes)}</p>}
+            <FormularioMensaje
+              esperando={fase === 'en_curso'}
+              onEnviar={(mensaje) => void cliente.enviar(mensaje)}
+              onDetener={cliente.cancelar}
+            />
+          </>
         }
       />
-      <SoloLector anuncia>{porDecidir === undefined ? '' : TEXTOS.asesor.anuncio}</SoloLector>
+      <SoloLector anuncia>{solicitud}</SoloLector>
     </>
   )
 }
@@ -166,7 +180,13 @@ function DescargaCertificado({ apiUrl, creditoId, sessionId }: PropsDescarga) {
   const [activa, setActiva] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const control = useRef<AbortController | null>(null)
+  const alerta = useRef<HTMLParagraphElement>(null)
   useEffect(() => () => control.current?.abort(), [])
+  // Se abre debajo del botón, que puede ser lo último que se ve del hilo.
+  useEffect(() => {
+    if (error === null) return
+    return traerMientrasSeAbre(alerta.current!, prefiereMenosMovimiento() ? 0 : SALIDA_MS.agente)
+  }, [error])
 
   const descargar = async () => {
     const { signal } = (control.current = new AbortController())
@@ -185,7 +205,13 @@ function DescargaCertificado({ apiUrl, creditoId, sessionId }: PropsDescarga) {
       <Boton onClick={() => void descargar()} inactivo={activa}>
         {activa ? textos.descargando : textos.descargar}
       </Boton>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <Apertura anima>
+          <p ref={alerta} role="alert">
+            {error}
+          </p>
+        </Apertura>
+      )}
     </>
   )
 }

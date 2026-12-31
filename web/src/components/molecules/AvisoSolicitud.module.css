@@ -1,4 +1,5 @@
-/* En celular ocupa una fila sobre el formulario; en pantallas anchas, arriba a la derecha. */
+/* Ocupa una fila sobre el formulario; en pantallas anchas, arriba a la derecha de las dos piezas, en el
+   lugar que le deja el detrás. */
 .entrada {
   width: fit-content;
   margin: 0 0 var(--espacio-3) auto;
@@ -31,11 +32,12 @@
   outline-offset: calc(-1 * (var(--trazo-foco) + var(--trazo-fuerte)));
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 60rem) {
   .entrada {
-    position: fixed;
-    top: var(--espacio-5);
-    right: var(--espacio-5);
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2; /* sobre las cajas del recorrido */
     margin: 0;
   }
 }
@@ -54,7 +56,7 @@
     animation-play-state: paused;
   }
 
-  @media (min-width: 48rem) {
+  @media (min-width: 60rem) {
     .entrada {
       animation-name: entrar;
     }

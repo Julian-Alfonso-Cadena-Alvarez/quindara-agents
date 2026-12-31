@@ -1,16 +1,31 @@
-.principal,
-.opciones {
-  display: grid;
+/* Lo de arriba mide lo suyo y la conversación se queda con el resto del alto. */
+.principal {
+  composes: reparte from '../../estilos/reparto.module.css';
+
   gap: var(--espacio-3);
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-3) var(--espacio-5);
+}
+
+/* Las personas toman su propia fila y, si cabe, el tipo de conversación queda en ella, a la derecha.
+   El ancho va escrito porque la leyenda flota y el navegador no la suma. */
+.personas {
+  flex: 1 1 var(--ancho-personas);
   min-width: 0;
 }
 
-.opciones:empty {
+.personas:empty {
   display: none;
 }
 
-.hoja {
-  min-width: 0;
-  border-radius: var(--radio-m);
-  background: var(--color-hoja);
+@media (min-width: 60rem) {
+  /* Guarda su lugar mientras llegan: el tipo de conversación no se corre. */
+  .personas:empty {
+    display: block;
+  }
 }

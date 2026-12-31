@@ -1,0 +1,44 @@
+.respuesta {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.contenido {
+  min-height: 0;
+}
+
+/* Lo que acompaña al texto tampoco se funde. */
+.saltada {
+  --duracion-llegada: 0ms;
+}
+
+/* Se alinea con el globo, no con el avatar. */
+.detras {
+  margin-left: calc(var(--avatar-chat) + var(--espacio-3));
+}
+
+/* Mientras se escribe la respuesta, ya ocupa su lugar. */
+.oculto {
+  visibility: hidden;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .detras:not(.oculto) {
+    transition: opacity var(--duracion-llegada) var(--curva-suave);
+  }
+
+  .crece {
+    overflow: clip;
+    animation: abre var(--duracion-agente) var(--curva-globo) backwards;
+  }
+
+  /* La fila se abre a la vez que se va lo que medía la espera: el alto sale de ella y no de cero. */
+  @keyframes abre {
+    from {
+      grid-template-rows: 0fr;
+      padding-bottom: var(--alto-espera);
+    }
+  }
+}

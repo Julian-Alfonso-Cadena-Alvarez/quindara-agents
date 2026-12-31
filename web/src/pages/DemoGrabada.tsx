@@ -6,7 +6,7 @@ import type { Herramienta } from '../api/eventos.ts'
 import type { Fase } from '../api/fuente.ts'
 import type { Grabacion, ResumenGrabacion } from '../api/grabacion.ts'
 import { prefiereMenosMovimiento } from '../api/preferencias.ts'
-import { agruparPorTurno, idPregunta, type Turno } from '../api/turnos.ts'
+import { agruparPorTurno, type Turno } from '../api/turnos.ts'
 import { useReproductor } from '../api/useReproductor.ts'
 import { ErrorDescarga } from '../api/validacion.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
@@ -18,7 +18,7 @@ import { DatosGrabacion } from '../components/molecules/DatosGrabacion.tsx'
 import { Conversacion } from '../components/organisms/Conversacion.tsx'
 import { HojaMensaje } from '../components/templates/HojaMensaje.tsx'
 import type { Personaje } from '../contenido/personajes.ts'
-import { TEXTOS } from '../contenido/textos.ts'
+import { formatearFechaSinHora, TEXTOS } from '../contenido/textos.ts'
 
 /** Las grabaciones anteriores al orquestador no traen su decisión en ninguna pregunta. */
 const tieneOrquestador = ({ turnos }: Grabacion) =>
@@ -107,12 +107,6 @@ function Reproduccion({
     menosMovimiento && lista?.estado.fase === 'inactivo' ? lista.controles.saltarAlFinal : null
   useEffect(() => mostrarCompleta?.(), [mostrarCompleta])
 
-  // Apareció completa sin reproducirse: se baja a la pregunta pedida.
-  const completa = lista?.estado.corrida === 0 && lista.estado.fase === 'terminado'
-  useEffect(() => {
-    if (completa && pregunta) document.getElementById(idPregunta(pregunta))?.scrollIntoView?.()
-  }, [completa, pregunta])
-
   const selector = grabaciones.length > 1 && (
     <div>
       <Desplegable
@@ -149,9 +143,12 @@ function Reproduccion({
   }
 
   const { grabacion, estado, controles } = lista
+  // Apareció completa sin reproducirse: se lee desde la pregunta pedida.
+  const completa = estado.corrida === 0 && estado.fase === 'terminado'
   return (
     <Conversacion
       titulo={grabacion.titulo}
+      etiqueta={TEXTOS.grabacion.etiqueta(formatearFechaSinHora(grabacion.fecha_grabacion))}
       usuario={personaje.nombreCorto}
       nombre={personaje.nombre}
       ficha={grabacion.contexto ?? null}
@@ -162,6 +159,7 @@ function Reproduccion({
       pausado={estado.fase === 'pausado'}
       velocidad={estado.velocidad}
       saltada={estado.saltada}
+      abrirEn={completa ? (pregunta ?? 1) : undefined}
       anuncio={ANUNCIOS[estado.fase] ?? ''}
       datos={
         <>

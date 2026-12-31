@@ -149,7 +149,7 @@ describe('ClienteEnVivo: escritura de la respuesta', () => {
     const { escritura } = cliente.obtenerEstado().escribiendo!
     expect(escritura.obtenerVisibles()).toBe(0)
     expect(vi.getTimerCount()).toBe(1)
-    vi.advanceTimersByTime(300)
+    vi.advanceTimersByTime(120)
     expect(escritura.obtenerVisibles()).toBeGreaterThan(0)
     expect(escritura.obtenerVisibles()).toBeLessThan(texto.length)
     vi.runAllTimers()

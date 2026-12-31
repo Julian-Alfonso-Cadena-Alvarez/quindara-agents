@@ -1,33 +1,38 @@
-import { idDetras } from '../../api/turnos.ts'
+import type { Ref } from 'react'
+
 import { TEXTOS } from '../../contenido/textos.ts'
-import { Icono } from '../atoms/Icono.tsx'
 import { SoloLector } from '../atoms/SoloLector.tsx'
 import estilos from './VerDetras.module.css'
 
 interface Props {
   /** La pregunta: distingue cada botón de los demás. */
   numero: number
+  /** Es el que está a la vista. */
   abierto: boolean
+  /** Se abre en un diálogo. Si no, se ve a un lado. */
+  enHoja: boolean
   onAbrir: () => void
-  /** Si el panel va debajo, el botón también lo cierra. */
-  onCerrar?: () => void
+  ref?: Ref<HTMLButtonElement>
 }
 
 const textos = TEXTOS.detras
 
 /** Abre el detrás de una respuesta. Si se ve a un lado, el de la que está abierta solo lo dice. */
-export function VerDetras({ numero, abierto, onAbrir, onCerrar }: Props) {
-  if (abierto && !onCerrar) return <p className={estilos.viendo}>{textos.viendo}</p>
+export function VerDetras({ numero, abierto, enHoja, onAbrir, ref }: Props) {
+  if (abierto && !enHoja) return <p className={estilos.viendo}>{textos.viendo}</p>
   return (
     <button
+      ref={ref}
       type="button"
       className={estilos.boton}
-      aria-expanded={onCerrar && abierto}
-      aria-controls={onCerrar && abierto ? idDetras(numero) : undefined}
-      onClick={abierto ? onCerrar : onAbrir}
+      aria-haspopup={enHoja ? 'dialog' : undefined}
+      onClick={({ currentTarget }) => {
+        // Safari no enfoca el botón que se toca, y ahí vuelve el foco al cerrar la hoja.
+        currentTarget.focus({ preventScroll: true })
+        onAbrir()
+      }}
     >
       <span className={estilos.texto}>{textos.ver}</span> <SoloLector>{numero}</SoloLector>
-      {onCerrar && <Icono nombre="abrir" />}
     </button>
   )
 }

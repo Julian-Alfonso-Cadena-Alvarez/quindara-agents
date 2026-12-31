@@ -1,12 +1,13 @@
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import fotoAutor from '../../public/autor.jpg?inline'
 import alDia from '../../public/recordings/estado-cuenta-al-dia.json'
 import mora120 from '../../public/recordings/estado-cuenta-mora-120.json'
 import mora45 from '../../public/recordings/estado-cuenta-mora-45.json'
 import indice from '../../public/recordings/index.json'
+import { navegar } from '../api/rutas.ts'
 import { AUTOR } from '../contenido/autor.ts'
 import { INICIO } from '../contenido/inicio.ts'
 import { formatearDia, TEXTOS } from '../contenido/textos.ts'
@@ -17,6 +18,10 @@ vi.mock('../contenido/repositorio.ts', () => repositorio)
 
 const publicadas = [alDia, mora45, mora120]
 let archivos: Record<string, unknown>
+
+// `App` descarga cada página al abrirla. En las pruebas la primera vez también se compila, y con el
+// equipo ocupado eso solo ya pasa del segundo que esperan las consultas.
+beforeAll(() => Promise.all([import('./Inicio.tsx'), import('./Demo.tsx'), import('./Lineamientos.tsx')]))
 
 beforeEach(() => {
   repositorio.URL_REPOSITORIO = null
@@ -82,6 +87,78 @@ describe('navegación', () => {
     act(() => window.history.back())
     expect(await titular(INICIO.portada.titular)).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe(INICIO.pagina))
+  })
+
+  it('al cambiar de página, la que sale no cambia de contenido', async () => {
+    abrir('/demo?persona=2')
+    const andres = await screen.findByRole('radio', { name: /Andrés/ })
+    expect(andres).toBeChecked()
+
+    // Sin esperas: se mira dentro de los 130 ms de la salida.
+    fireEvent.click(menu().getByRole('link', { name: 'Inicio' }))
+    expect(window.location.pathname).toBe('/')
+    expect(menu().getByRole('link', { current: 'page' })).toHaveTextContent('Inicio')
+    expect(andres).toBeInTheDocument()
+    expect(andres).toBeChecked()
+    expect(andres.closest('[inert]')).not.toBeNull()
+
+    await titular(INICIO.portada.titular)
+    expect(andres).not.toBeInTheDocument()
+  })
+
+  it('volver atrás a mitad de la salida deja la página que estaba, sin volver a montarla', async () => {
+    abrir('/')
+    const principal = await titular(INICIO.portada.titular)
+    fireEvent.click(menu().getByRole('link', { name: 'Demo' }))
+    act(() => navegar('/'))
+    await new Promise((listo) => setTimeout(listo, 200))
+    expect(principal).toBeInTheDocument()
+    expect(principal.closest('[inert]')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toEqual([principal])
+  })
+
+  it('al salir de `/#clientes`, el inicio no sube ni mueve el foco', async () => {
+    abrir('/#clientes')
+    const principal = await titular(INICIO.portada.titular)
+    const clientes = screen.getByRole('heading', { level: 2, name: 'Los tres clientes' })
+    await waitFor(() => expect(clientes).toHaveFocus())
+    vi.mocked(window.scrollTo).mockClear()
+
+    // Sin esperas: se mira dentro de los 130 ms de la salida.
+    fireEvent.click(enlace('Ver la conversación de Mariana'))
+    expect(window.location.search).toBe('?persona=1')
+    expect(principal).toBeInTheDocument()
+    expect(window.scrollTo).not.toHaveBeenCalled()
+    expect(principal).not.toHaveFocus()
+
+    await titular(TEXTOS.titular)
+  })
+
+  it('al salir de los lineamientos, la sección y el índice conservan su marca', async () => {
+    abrir('/lineamientos#pqrs/tiempo-de-respuesta')
+    await titular(TEXTOS.lineamientos.titulo)
+    const seccion = document.getElementById('pqrs/tiempo-de-respuesta')!
+    const marcada = screen.getByRole('link', { current: 'location' })
+    expect(seccion.className).toMatch(/actual/)
+
+    fireEvent.click(menu().getByRole('link', { name: 'Demo' }))
+    expect(seccion).toBeInTheDocument()
+    expect(seccion.className).toMatch(/actual/)
+    expect(marcada).toHaveAttribute('aria-current', 'location')
+
+    await titular(TEXTOS.titular)
+  })
+
+  it('la raya del menú está bajo la página activa, y sin ella no hay raya', async () => {
+    abrir('/')
+    await titular(INICIO.portada.titular)
+    const raya = () =>
+      screen.getByRole('navigation', { name: TEXTOS.menu.titulo }).querySelector('span')
+    expect(raya()).toHaveStyle({ transform: 'translateX(0%)' })
+    await userEvent.click(menu().getByRole('link', { name: 'Lineamientos' }))
+    expect(raya()).toHaveStyle({ transform: 'translateX(200%)' })
+    act(() => navegar('/nada'))
+    expect(raya()).toBeNull()
   })
 
   it('/demo/ es la demo y una ruta desconocida lleva al inicio', async () => {
@@ -193,6 +270,12 @@ describe('inicio', () => {
     'Resultados',
     'Seguridad',
   ]
+
+  it('la portada trae su propia entrada, para que la página no le sume otra', async () => {
+    abrir('/')
+    const titulo = await titular(INICIO.portada.titular)
+    expect(titulo.closest('[data-entrada-propia]')).not.toBeNull()
+  })
 
   it('muestra las secciones en el orden del diseño', async () => {
     vi.stubEnv('VITE_API_URL', API)

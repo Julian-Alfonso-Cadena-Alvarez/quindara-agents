@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 export const RUTAS = { inicio: '/', demo: '/demo', lineamientos: '/lineamientos' } as const
 export type Pagina = keyof typeof RUTAS
@@ -92,12 +92,19 @@ function suscribir(oyente: () => void): () => void {
 
 const leer = () => window.location.pathname + window.location.search
 
-/** Lo que va después de `#`; vacío si no hay nada. */
-export function useAncla(): string {
-  return useSyncExternalStore(suscribir, leerAncla)
+/**
+ * Lo que va después de `#` en la dirección de `pagina`; vacío si no hay nada. Al irse a otra conserva
+ * lo último: la que sale todavía está a la vista y no debe reaccionar a la dirección nueva.
+ */
+export function useAncla(pagina: Pagina): string {
+  /** `null` si la dirección ya es de otra página. */
+  const actual = useSyncExternalStore(suscribir, () =>
+    paginaDe(window.location.pathname) === pagina ? window.location.hash.slice(1) : null,
+  )
+  const [ultima, setUltima] = useState(actual ?? '')
+  if (actual !== null && actual !== ultima) setUltima(actual)
+  return actual ?? ultima
 }
-
-const leerAncla = () => window.location.hash.slice(1)
 
 export function useRuta(): { pagina: Pagina | null; parametros: URLSearchParams } {
   const { pathname, searchParams } = new URL(

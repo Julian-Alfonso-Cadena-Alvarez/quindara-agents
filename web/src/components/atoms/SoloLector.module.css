@@ -1,8 +1,33 @@
-.oculto {
+/* No se ve, pero lo leen los lectores de pantalla. Las otras dos se ven desde 48rem y desde 60rem. */
+.oculto,
+.hasta48,
+.hasta60 {
   position: absolute;
   width: var(--trazo);
   height: var(--trazo);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media (min-width: 48rem) {
+  .hasta48 {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+
+@media (min-width: 60rem) {
+  .hasta60 {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
 }

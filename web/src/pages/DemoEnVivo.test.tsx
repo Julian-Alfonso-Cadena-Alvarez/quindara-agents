@@ -1,11 +1,17 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
 import { contexto } from '../pruebas/contexto.ts'
-import { desplazar } from '../pruebas/desplazar.ts'
+import {
+  desplazar,
+  elHilo,
+  HILO_AL_FINAL,
+  medirHilo,
+  vigilarPagina,
+} from '../pruebas/desplazar.ts'
 import { flujoAbierto, sse } from '../pruebas/flujo.ts'
 import { DemoEnVivo } from './DemoEnVivo.tsx'
 
@@ -39,9 +45,11 @@ const boton = (name: string) => screen.getByRole('button', { name })
 const buscarAviso = () => screen.queryByRole('button', { name: textos.aviso })
 
 let ancha = false
+let menosMovimiento = true
 
 beforeEach(() => {
   ancha = false
+  menosMovimiento = true
   rutas = {
     '/chat': () => new Response(PEDIDO),
     '/acuerdos/12': () => Response.json(ACUERDO),
@@ -53,7 +61,7 @@ beforeEach(() => {
   falso.mockClear()
   vi.stubGlobal('fetch', falso)
   vi.stubGlobal('matchMedia', (consulta: string) => ({
-    matches: consulta.includes('motion') || ancha,
+    matches: consulta.includes('motion') ? menosMovimiento : ancha,
     addEventListener: () => {},
     removeEventListener: () => {},
   }))
@@ -186,6 +194,105 @@ describe('Rol de asesor', () => {
   })
 })
 
+describe('La espera', () => {
+  const { espera, elige } = TEXTOS.conversacion.estado
+  const puntos = () => document.querySelectorAll('[class*="puntos"]')
+  const estados = () =>
+    [...document.querySelectorAll('header p')]
+      .filter((p) => !p.closest('[aria-hidden]'))
+      .map((p) => p.textContent)
+
+  async function esperar() {
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    abrir()
+    await escribir()
+    await act(async () => flujo.enviar(sse('agente_activo', { agente: 'cobranza' })))
+    expect(puntos()).toHaveLength(1)
+    expect(estados()).toContain(espera)
+    return flujo
+  }
+
+  describe.each([
+    ['con menos movimiento', true],
+    ['con movimiento', false],
+  ])('%s', (_, menos) => {
+    beforeEach(() => {
+      menosMovimiento = menos
+    })
+
+    async function terminada() {
+      // El encabezado lo dice ya; lo anterior, si se funde, queda debajo.
+      expect(estados()).toContain(elige)
+      expect(estados()).not.toContain(espera)
+      // La espera sale sola: ya no se lee ni cuenta como mensaje pendiente.
+      if (menos) expect(puntos()).toHaveLength(0)
+      else expect(puntos()[0].closest('[inert]')).not.toBeNull()
+      await waitFor(() => expect(puntos()).toHaveLength(0))
+      await waitFor(() => expect(screen.queryByText(espera)).toBeNull())
+      expect(estados()).toContain(elige)
+      expect(screen.getByText('Hagámoslo en 6 cuotas')).toBeInTheDocument()
+    }
+
+    it('al detener, los puntos se van y el encabezado deja de esperar', async () => {
+      await esperar()
+      await userEvent.click(boton(TEXTOS.enVivo.detener))
+      const nota = screen.getByText(TEXTOS.enVivo.cancelado)
+      expect(nota).toHaveAttribute('role', 'status')
+      expect(nota.closest('[class*="_abre"]')).not.toBeNull()
+      await terminada()
+    })
+
+    it('si falla la red, los puntos se van y el encabezado deja de esperar', async () => {
+      const flujo = await esperar()
+      await act(async () => flujo.cortar())
+      const alerta = screen.getByRole('alert')
+      expect(alerta.closest('[class*="_abre"]')).not.toBeNull()
+      await terminada()
+    })
+  })
+
+  it('lo que decide el asesor se abre, y sin decisión no ocupa lugar', async () => {
+    abrir()
+    await escribir()
+    const turno = (await screen.findByText('Lo pedí.')).closest('li')!
+    const vacios = [...turno.querySelectorAll('div')].filter((e) => e.childNodes.length === 0)
+    expect(vacios).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: textos.aviso }))
+    await userEvent.click(await screen.findByRole('button', { name: textos.aprobar }))
+    const decision = await screen.findByText(textos.enElChat.aprobado(12))
+    expect(decision.closest('[class*="_abre"]')).not.toBeNull()
+  })
+})
+
+it('si falla la descarga del certificado, el error queda a la vista en el hilo', async () => {
+  const deLaPagina = vigilarPagina()
+  const certificado = {
+    agente: 'cobranza',
+    nombre: 'generar_certificado_pdf',
+    argumentos_sin_pii: { credito_id: 3 },
+    resultado_resumido: 'Certificado listo',
+  }
+  rutas['/chat'] = () =>
+    new Response(sse('herramienta', certificado) + sse('respuesta', { texto: 'Listo.' }))
+  abrir()
+  elHilo().style.overflowY = 'auto'
+  await escribir()
+  const descargar = await screen.findByRole('button', { name: TEXTOS.enVivo.descargar })
+  // El hilo mide 400 px y el error sale justo debajo.
+  const medida = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+  onTestFinished(() => medida.mockRestore())
+  medida.mockImplementation(function (this: HTMLElement) {
+    if (this.role !== 'alert') return new DOMRect(0, 0, 0, 400)
+    return new DOMRect(0, 400 - elHilo().scrollTop, 0, 60)
+  })
+  elHilo().scrollTop = 0
+  await userEvent.click(descargar)
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+  expect(elHilo().scrollTop).toBe(60)
+  expect(deLaPagina).not.toHaveBeenCalled()
+})
+
 describe('El detrás de la respuesta', () => {
   const verDetras = (pregunta: number) => boton(`${TEXTOS.detras.ver} ${pregunta}`)
   const buscarDetras = () => screen.queryByRole('region', { name: TEXTOS.detras.titulo })
@@ -248,10 +355,7 @@ describe('El detrás de la respuesta', () => {
     rutas['/chat'] = () => new Response(activo + sse('respuesta', { texto: 'Listo.' }))
     await escribir('La que sigue')
     await screen.findByText('Listo.')
-    if (!esAncha) {
-      await userEvent.click(verDetras(2))
-      await userEvent.click(boton(TEXTOS.detras.diagrama))
-    }
+    if (!esAncha) await userEvent.click(verDetras(2))
     expect(caja('contexto')).toHaveTextContent('0 de 6 preguntas')
     expect(screen.queryByRole('button', { name: `${TEXTOS.detras.ver} 1` })).toBeNull()
   })
@@ -331,32 +435,117 @@ describe('El detrás de la respuesta', () => {
     ['ancho', true],
   ])('enviar vuelve al final, y subir después no arrastra, en %s', async (_, esAncha) => {
     ancha = esAncha
-    const bajar = vi.fn()
-    HTMLElement.prototype.scrollIntoView = bajar
-    onTestFinished(() => {
-      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
-    })
+    const deLaPagina = vigilarPagina()
+    medirHilo()
     abrir()
     await conversar('Uno.')
-    if (!esAncha) await userEvent.click(verDetras(1))
-    desplazar(900, 0)
-    desplazar(700, 200)
-    bajar.mockClear()
+    if (!esAncha) {
+      await userEvent.click(verDetras(1))
+      await userEvent.click(boton(TEXTOS.detras.cerrar))
+    }
+    desplazar(elHilo(), 300)
 
     const flujo = flujoAbierto()
     rutas['/chat'] = () => flujo.respuesta
     await escribir('La que sigue')
-    expect(bajar).toHaveBeenCalledWith({ block: 'nearest' })
+    expect(elHilo().scrollTop).toBe(HILO_AL_FINAL)
 
-    desplazar(1200, 0)
-    desplazar(1000, 200)
-    bajar.mockClear()
+    desplazar(elHilo(), 300)
     await act(async () => {
       flujo.enviar(activo + sse('respuesta', { texto: 'Dos.' }))
       flujo.cerrar()
     })
     expect(await screen.findByText('Dos.')).toBeInTheDocument()
-    expect(bajar).not.toHaveBeenCalled()
+    expect(elHilo().scrollTop).toBe(300)
+    expect(deLaPagina).not.toHaveBeenCalled()
+  })
+
+  it('el aviso de la demo empieza el hilo y lo que queda va encima del campo', async () => {
+    rutas['/chat'] = () =>
+      new Response(sse('respuesta', { texto: 'Listo.' }), {
+        headers: { 'X-Restantes-Codigo': '39', 'X-Restantes-Conversacion': '9' },
+      })
+    abrir()
+    expect(screen.getByText(TEXTOS.enVivo.etiquetaChat)).toBeInTheDocument()
+    expect(elHilo()).toContainElement(screen.getByText(TEXTOS.enVivo.demo(andres.nombreCorto)))
+    await escribir()
+    const quedan = await screen.findByText(
+      TEXTOS.enVivo.restantes({ codigo: 39, conversacion: 9 }),
+    )
+    expect(elHilo()).not.toContainElement(quedan)
+    expect(quedan.compareDocumentPosition(screen.getByLabelText(TEXTOS.enVivo.etiqueta))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    // Reiniciar la conversación queda en el encabezado, siempre a la vista.
+    expect(elHilo()).not.toContainElement(boton(TEXTOS.enVivo.nueva))
+  })
+
+  it('un aviso de error se trae a la vista, aunque llegue tarde', async () => {
+    medirHilo()
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    abrir()
+    await escribir()
+    // Todavía cerca del final, pero sin llegar: el aviso quedaría debajo.
+    desplazar(elHilo(), HILO_AL_FINAL - 40)
+    await act(async () => flujo.cortar())
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(elHilo().scrollTop).toBe(HILO_AL_FINAL)
+  })
+
+  it('la hoja sigue en la respuesta elegida aunque llegue otra, y al cerrarla queda el aviso', async () => {
+    abrir()
+    await conversar('Uno.')
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    await escribir('La que sigue')
+    await userEvent.click(verDetras(1))
+    await act(async () => {
+      flujo.enviar(activo + PEDIDO)
+      flujo.cerrar()
+    })
+    expect(await screen.findByText('Lo pedí.')).toBeInTheDocument()
+    const hoja = screen.getByRole('dialog', { name: TEXTOS.detras.panel })
+    expect(within(hoja).getByText('Pregunta Uno.')).toBeInTheDocument()
+
+    await userEvent.click(boton(TEXTOS.detras.cerrar))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(verDetras(1)).toHaveFocus()
+    await userEvent.click(buscarAviso()!)
+    expect(screen.getByRole('dialog', { name: textos.titulo })).toBeInTheDocument()
+  })
+
+  it('con la hoja abierta, lo que llega se anuncia dentro de ella y una sola vez', async () => {
+    abrir()
+    await conversar('Uno.')
+    /** Lo de atrás queda inerte: solo se oye lo que cambia dentro de la hoja. */
+    const anunciado = () =>
+      within(screen.getByRole('dialog', { name: TEXTOS.detras.panel }))
+        .getAllByRole('status')
+        .map((zona) => zona.textContent)
+        .filter(Boolean)
+    await userEvent.click(verDetras(1))
+    // La respuesta ya se había anunciado en el chat.
+    expect(anunciado()).toEqual([])
+    await userEvent.click(boton(TEXTOS.detras.cerrar))
+
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    await escribir('La que sigue')
+    await userEvent.click(verDetras(1))
+    expect(anunciado()).toEqual([])
+    await act(async () => {
+      flujo.enviar(activo + PEDIDO)
+      flujo.cerrar()
+    })
+    await waitFor(() =>
+      expect(anunciado()).toEqual([TEXTOS.anuncios.respondio('Lo pedí.'), textos.anuncio]),
+    )
+
+    // Al volver a abrirla no se repite.
+    await userEvent.click(boton(TEXTOS.detras.cerrar))
+    await userEvent.click(verDetras(1))
+    expect(anunciado()).toEqual([])
   })
 
   it('detener una pregunta conserva el detrás que se había elegido', async () => {

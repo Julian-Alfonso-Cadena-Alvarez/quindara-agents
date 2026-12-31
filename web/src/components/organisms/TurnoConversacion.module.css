@@ -1,18 +1,22 @@
 .turno {
+  --separacion: var(--espacio-4);
+
   padding-block: var(--espacio-2);
 }
 
+/* En columna flexible y no en cuadrícula: ahí un margen negativo sí descuenta la separación. */
 .pregunta,
 .respuesta {
-  display: grid;
-  align-content: start;
-  gap: var(--espacio-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--separacion);
   padding: var(--espacio-3) var(--espacio-4);
 }
 
 .cambio {
-  justify-self: center;
+  width: fit-content;
   max-width: var(--ancho-nodo); /* en celular ocupa dos líneas parejas */
+  margin-inline: auto;
   padding: var(--espacio-1) var(--espacio-4);
   border-radius: var(--radio-l);
   background: var(--color-acento-tenue);
@@ -27,18 +31,11 @@
   margin-left: calc(var(--avatar-chat) + var(--espacio-3));
 }
 
-.junto:empty {
-  display: none;
-}
-
-/* Mientras se escribe la respuesta, ya ocupa su lugar. */
-.oculto {
-  visibility: hidden;
-}
-
-/* De borde a borde: el diagrama necesita el ancho. */
-.detras {
-  margin: var(--espacio-2) calc(-1 * var(--espacio-4)) 0;
+/* El lugar de los puntos, desde que llega la pregunta: al enviarse, nada se corre. */
+.reserva,
+.espera {
+  flex: none;
+  height: var(--alto-espera);
 }
 
 @media (min-width: 48rem) {
@@ -51,5 +48,40 @@
   .pregunta,
   .respuesta {
     padding-inline: var(--espacio-5);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Se mueve el mensaje y no su fila: así cabe en el relleno y el hilo no se desplaza a lo ancho. */
+  .nueva > * {
+    animation: llega var(--duracion-pregunta) var(--curva-suave) backwards;
+  }
+
+  /* Con transiciones: si se detiene mientras aparece, se va desde donde iba. */
+  .espera {
+    transition:
+      opacity var(--duracion-agente) var(--curva-agente),
+      height var(--duracion-agente) var(--curva-agente),
+      margin-bottom var(--duracion-agente) var(--curva-agente);
+  }
+
+  .cierra {
+    height: 0;
+    margin-bottom: calc(-1 * var(--separacion));
+    overflow: clip;
+    opacity: 0;
+  }
+
+  @starting-style {
+    .espera:not(.cierra) {
+      opacity: 0;
+    }
+  }
+
+  @keyframes llega {
+    from {
+      opacity: 0;
+      transform: translate(var(--llegada-pregunta), var(--llegada-pregunta));
+    }
   }
 }
