@@ -204,3 +204,33 @@ describe('validarIndice', () => {
     expect(() => validarIndice({})).toThrow(ErrorGrabacion)
   })
 })
+
+/** Las que leen los créditos de una persona: la página marca los que consultaron. */
+const LEEN_CREDITOS = new Set([
+  'consultar_creditos',
+  'proximo_pago',
+  'consultar_mora',
+  'simular_acuerdo',
+  'proponer_acuerdo',
+  'generar_certificado_pdf',
+])
+
+describe('las grabaciones publicadas dicen qué créditos se consultaron', () => {
+  it.each([
+    ['al día', alDia],
+    ['45 días de mora', mora45],
+    ['120 días de mora', mora120],
+  ])('%s', (_caso, publicada) => {
+    const { contexto: ficha, turnos } = validarGrabacion(publicada)
+    const suyos = (ficha?.creditos ?? []).map((credito) => credito.credito_id)
+    const consultas = turnos
+      .flatMap((turno) => turno.eventos)
+      .flatMap((evento) => (evento.evento === 'herramienta' ? [evento.datos] : []))
+      .filter((datos) => LEEN_CREDITOS.has(datos.nombre))
+    expect(consultas).not.toHaveLength(0)
+    for (const { nombre, creditos } of consultas) {
+      expect(creditos, nombre).toBeDefined()
+      expect(suyos, nombre).toEqual(expect.arrayContaining(creditos!))
+    }
+  })
+})
