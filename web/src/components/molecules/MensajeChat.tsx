@@ -55,7 +55,11 @@ export function MensajeChat({
   if (activo) clases.push(estilos.activo)
   const color = COLORES.get(quien)
   return (
-    <div className={clases.join(' ')} data-escribiendo={escritura ? true : undefined}>
+    <div
+      className={clases.join(' ')}
+      data-mensaje
+      data-escribiendo={escritura ? true : undefined}
+    >
       <Avatar quien={quien} />
       <div className={estilos.contenido}>
         <p className={color ? `${estilos.autor} ${color}` : estilos.autor}>{autor}</p>

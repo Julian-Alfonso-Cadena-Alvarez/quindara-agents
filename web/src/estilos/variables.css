@@ -73,7 +73,11 @@
   /* Medidas */
   --ancho-pagina: 72rem;
   --ancho-campo: 22rem;
+  --ancho-escribir: 10rem; /* el campo del chat, antes de dejar el botón debajo */
+  --ancho-titulo-chat: 14rem;
+  --ancho-etiqueta: 6rem; /* de dónde sale la conversación, partida en dos líneas */
   --ancho-recorrido: 27rem;
+  --entre-piezas: 1.75rem; /* entre el chat y su detrás */
   --ancho-nodo: 17rem;
   --ancho-mensaje: 85%;
   --ancho-segmento: 6.25rem; /* cada mitad de "Grabada / En vivo" */
@@ -89,12 +93,11 @@
   --alto-cuota: 1rem;
   --alto-control: 2.75rem;
   --alto-vacio: 14rem;
-  --alto-chat: 59.5rem; /* en angosto, antes de que la conversación lo llene */
-  --alto-panel: 96rem; /* el detrás de una primera respuesta, ya completo */
+  --alto-demo-minimo: 38rem; /* en una ventana más baja, la página se desplaza */
+  --alto-hilo-minimo: 10rem; /* si no cabe ni esto, la página crece */
   --alto-texto-maximo: 10rem;
   --alto-base: 9rem; /* lo que dice la base, mientras llega */
-  --alto-aviso: 5.5rem; /* hasta donde baja la solicitud por decidir, arriba a la derecha */
-  --alto-pie: 7.5rem; /* la barra fija más alta: el formulario en vivo */
+  --alto-aviso: 3.75rem; /* lo que el detrás le deja a la solicitud por decidir, con su aire */
   --alto-barra: 0.5rem;
   --icono: 1.125rem;
   --avatar-s: 1.75rem;
@@ -132,10 +135,12 @@
   --radio-s: 0.25rem;
   --radio-m: 0.75rem;
   --radio-l: 1.25rem;
+  --radio-ventana: 1.125rem;
   --radio-redondo: 50%;
   --radio-pastilla: 999px;
   --sombra-flotante: 0 0.75rem 2rem rgb(18 22 42 / 30%);
   --sombra-hoja: 0 1.5rem 3rem -1.25rem rgb(6 48 60 / 35%);
+  --sombra-ventana: 0 1px 0 #cfdde1, 0 22px 44px -22px rgb(6 48 60 / 38%);
 
   /* Movimiento */
   --duracion-espera: 1200ms;
@@ -186,5 +191,6 @@
     --color-aviso: #43380f;
     --color-aviso-tinta: #ffe9a6;
     --color-velo: rgb(0 0 0 / 60%);
+    --sombra-ventana: 0 22px 44px -22px rgb(0 0 0 / 70%);
   }
 }

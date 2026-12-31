@@ -15,16 +15,18 @@ export function PlantillaSitio({
 }) {
   return (
     <div className={estilos.sitio}>
-      <header className={estilos.barra}>
-        <div className={estilos.contenido}>
-          <div className={estilos.identidad}>
-            <p className={estilos.marca}>{TEXTOS.marca}</p>
-            <p className={estilos.aclaracion}>{TEXTOS.aclaracion}</p>
+      <div className={estilos.pantalla}>
+        <header className={estilos.barra}>
+          <div className={estilos.contenido}>
+            <div className={estilos.identidad}>
+              <p className={estilos.marca}>{TEXTOS.marca}</p>
+              <p className={estilos.aclaracion}>{TEXTOS.aclaracion}</p>
+            </div>
+            <Menu activa={activa} />
           </div>
-          <Menu activa={activa} />
-        </div>
-      </header>
-      {children}
+        </header>
+        {children}
+      </div>
       <footer className={estilos.pie}>
         <div className={estilos.contenido}>
           <p className={estilos.marca}>{TEXTOS.marca}</p>

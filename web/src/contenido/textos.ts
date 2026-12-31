@@ -47,6 +47,8 @@ export const TEXTOS = {
     cargando: 'Cargando la conversación…',
     elegir: 'Conversación',
     grabada: 'Grabada el',
+    /** En el encabezado del chat; al comienzo del hilo va también la hora. */
+    etiqueta: (fecha: string) => `Grabada el ${fecha}`,
     modelo: 'Modelo',
     archivo: 'Archivo original (JSON)',
     vaciaTitulo: 'Todavía no hay conversaciones grabadas',
@@ -109,6 +111,13 @@ export const TEXTOS = {
   },
 
   conversacion: {
+    /** En el encabezado del chat. */
+    estado: {
+      espera: 'Preparando la respuesta…',
+      elige: 'El orquestador elige quién atiende',
+      filtro: 'Un filtro detuvo la pregunta',
+      atiende: (agente: string) => `Atiende ${agente}`,
+    },
     cambio: (agente: string) => `El orquestador pasó la conversación a ${agente}`,
     documento: (total: number) => (total === 1 ? 'Documento:' : 'Documentos:'),
     seccion: (titulo: string, seccion: string) => `${titulo}, «${seccion}»`,
@@ -295,6 +304,7 @@ export const TEXTOS = {
       `Mensajes que te quedan: ${Math.min(conversacion, codigo)} en esta conversación y ${codigo} con tu código.`,
     topeTitulo: 'Esta conversación de la demo llegó a su límite',
     titulo: (nombre: string) => `Conversación en vivo como ${nombre}`,
+    etiquetaChat: 'En vivo, es una demo',
     inicio: 'Pregunta por tus créditos, por un acuerdo de pago o por las reglas de Quindara: requisitos, tasas, pagos.',
     etiqueta: 'Tu mensaje',
     enviar: 'Enviar mensaje',
@@ -417,6 +427,15 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-CO', {
 
 export function formatearFecha(iso: string): string {
   return FORMATO_FECHA.format(new Date(iso))
+}
+
+const FORMATO_FECHA_SIN_HORA = new Intl.DateTimeFormat('es-CO', {
+  dateStyle: 'long',
+  timeZone: 'America/Bogota',
+})
+
+export function formatearFechaSinHora(iso: string): string {
+  return FORMATO_FECHA_SIN_HORA.format(new Date(iso))
 }
 
 // Un día sin hora se lee y se escribe en UTC: con otra zona se correría al día anterior.

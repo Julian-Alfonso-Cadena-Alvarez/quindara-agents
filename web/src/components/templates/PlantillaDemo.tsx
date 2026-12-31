@@ -6,7 +6,7 @@ interface Props {
   cabecera: ReactNode
   opciones: ReactNode
   aviso?: ReactNode
-  /** La hoja: conversación, carga o estado vacío. */
+  /** Conversación, carga o estado vacío: ocupa el alto que queda. */
   children: ReactNode
 }
 
@@ -16,7 +16,7 @@ export function PlantillaDemo({ cabecera, opciones, aviso, children }: Props) {
       {cabecera}
       <div className={estilos.opciones}>{opciones}</div>
       {aviso}
-      <div className={estilos.hoja}>{children}</div>
+      {children}
     </main>
   )
 }

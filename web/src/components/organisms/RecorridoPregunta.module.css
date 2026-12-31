@@ -31,9 +31,9 @@
   text-align: center;
 }
 
-/* Deja libre el alto de la barra fija al traerlo a la vista. */
+/* Deja aire al traerlo a la vista. */
 .detalle {
-  scroll-margin-block: var(--espacio-4) calc(var(--alto-pie) + var(--espacio-3));
+  scroll-margin-block: var(--espacio-4);
 }
 
 .detalle:not(:empty) {

@@ -1,3 +1,15 @@
 .titular {
   font-size: var(--texto-demo);
 }
+
+/* En angosto el alto es de la conversación: queda para lectores de pantalla y recibe el foco. */
+@media (max-width: 59.99rem) {
+  .titular {
+    position: absolute;
+    width: var(--trazo);
+    height: var(--trazo);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

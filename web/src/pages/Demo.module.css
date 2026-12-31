@@ -1,0 +1,7 @@
+/* La conversación que se ve toma el alto que dejan las opciones y se lo pasa a lo que tiene dentro. */
+.conversacion {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}

@@ -1,11 +1,17 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
 import { contexto } from '../pruebas/contexto.ts'
-import { desplazar } from '../pruebas/desplazar.ts'
+import {
+  desplazar,
+  elHilo,
+  HILO_AL_FINAL,
+  medirHilo,
+  vigilarPagina,
+} from '../pruebas/desplazar.ts'
 import { flujoAbierto, sse } from '../pruebas/flujo.ts'
 import { DemoEnVivo } from './DemoEnVivo.tsx'
 
@@ -331,32 +337,59 @@ describe('El detrás de la respuesta', () => {
     ['ancho', true],
   ])('enviar vuelve al final, y subir después no arrastra, en %s', async (_, esAncha) => {
     ancha = esAncha
-    const bajar = vi.fn()
-    HTMLElement.prototype.scrollIntoView = bajar
-    onTestFinished(() => {
-      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
-    })
+    const deLaPagina = vigilarPagina()
+    medirHilo()
     abrir()
     await conversar('Uno.')
     if (!esAncha) await userEvent.click(verDetras(1))
-    desplazar(900, 0)
-    desplazar(700, 200)
-    bajar.mockClear()
+    desplazar(elHilo(), 300)
 
     const flujo = flujoAbierto()
     rutas['/chat'] = () => flujo.respuesta
     await escribir('La que sigue')
-    expect(bajar).toHaveBeenCalledWith({ block: 'nearest' })
+    expect(elHilo().scrollTop).toBe(HILO_AL_FINAL)
 
-    desplazar(1200, 0)
-    desplazar(1000, 200)
-    bajar.mockClear()
+    desplazar(elHilo(), 300)
     await act(async () => {
       flujo.enviar(activo + sse('respuesta', { texto: 'Dos.' }))
       flujo.cerrar()
     })
     expect(await screen.findByText('Dos.')).toBeInTheDocument()
-    expect(bajar).not.toHaveBeenCalled()
+    expect(elHilo().scrollTop).toBe(300)
+    expect(deLaPagina).not.toHaveBeenCalled()
+  })
+
+  it('el aviso de la demo empieza el hilo y lo que queda va encima del campo', async () => {
+    rutas['/chat'] = () =>
+      new Response(sse('respuesta', { texto: 'Listo.' }), {
+        headers: { 'X-Restantes-Codigo': '39', 'X-Restantes-Conversacion': '9' },
+      })
+    abrir()
+    expect(screen.getByText(TEXTOS.enVivo.etiquetaChat)).toBeInTheDocument()
+    expect(elHilo()).toContainElement(screen.getByText(TEXTOS.enVivo.demo(andres.nombreCorto)))
+    await escribir()
+    const quedan = await screen.findByText(
+      TEXTOS.enVivo.restantes({ codigo: 39, conversacion: 9 }),
+    )
+    expect(elHilo()).not.toContainElement(quedan)
+    expect(quedan.compareDocumentPosition(screen.getByLabelText(TEXTOS.enVivo.etiqueta))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    // Reiniciar la conversación queda en el encabezado, siempre a la vista.
+    expect(elHilo()).not.toContainElement(boton(TEXTOS.enVivo.nueva))
+  })
+
+  it('un aviso de error se trae a la vista, aunque llegue tarde', async () => {
+    medirHilo()
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    abrir()
+    await escribir()
+    // Todavía cerca del final, pero sin llegar: el aviso quedaría debajo.
+    desplazar(elHilo(), HILO_AL_FINAL - 40)
+    await act(async () => flujo.cortar())
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(elHilo().scrollTop).toBe(HILO_AL_FINAL)
   })
 
   it('detener una pregunta conserva el detrás que se había elegido', async () => {

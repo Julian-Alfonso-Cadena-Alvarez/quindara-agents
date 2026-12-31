@@ -1,9 +1,19 @@
-/* El pie queda abajo aunque la página sea corta. */
+/* Lo que entra desde un lado no ensancha la página. */
 .sitio {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  grid-template-columns: minmax(0, 1fr);
+  overflow-x: clip;
+}
+
+/* La barra y la página llenan la ventana; el pie queda después. */
+.pantalla {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
+}
+
+/* La demo mide justo eso: lo largo se desplaza por dentro y no aporta alto. Va con `min-height` para
+   que, si lo que no se desplaza no cabe, como la entrada en un teléfono, la página crezca. */
+.pantalla:has([data-alto-de-ventana]) {
+  min-height: max(var(--alto-demo-minimo), 100dvh);
 }
 
 .barra,

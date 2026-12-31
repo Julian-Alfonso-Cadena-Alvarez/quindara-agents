@@ -2,20 +2,23 @@ import { useId, useMemo, type ReactNode } from 'react'
 
 import type { DecisionAcuerdo } from '../../api/acuerdo.ts'
 import type { Movimiento } from '../../api/animacion.ts'
+import { atiendeEn } from '../../api/atiende.ts'
 import type { Escribiendo } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
 import type { Contexto } from '../../api/grabacion.ts'
 import { historialDe } from '../../api/historial.ts'
+import { prefiereMenosMovimiento } from '../../api/preferencias.ts'
 import { idPregunta, terminado, type Turno } from '../../api/turnos.ts'
 import { useAcompanar } from '../../api/useAcompanar.ts'
 import { contarPasos, useDetras } from '../../api/useDetras.ts'
+import { useHilo } from '../../api/useHilo.ts'
 import { useLlegadas } from '../../api/useLlegadas.ts'
 import { usePantallaAncha } from '../../api/usePantallaAncha.ts'
-import { useSeguirFinal } from '../../api/useSeguirFinal.ts'
 import { useSinSalto } from '../../api/useSinSalto.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
 import { SoloLector } from '../atoms/SoloLector.tsx'
 import { DecisionAsesor } from '../molecules/DecisionAsesor.tsx'
+import { EncabezadoChat } from '../molecules/EncabezadoChat.tsx'
 import { ColumnaDetras } from './ColumnaDetras.tsx'
 import { CreditosPersona } from './CreditosPersona.tsx'
 import { DetrasRespuesta } from './DetrasRespuesta.tsx'
@@ -24,6 +27,10 @@ import estilos from './Conversacion.module.css'
 
 interface Props {
   titulo: string
+  /** De dónde sale: una grabación, con su fecha, o el chat en vivo. */
+  etiqueta: string
+  /** Lo que se puede hacer con la conversación entera, en el encabezado. */
+  accion?: ReactNode
   /** Nombre corto: firma sus mensajes. */
   usuario: string
   /** Nombre completo, como está en la base. */
@@ -37,26 +44,29 @@ interface Props {
   escribiendo?: Escribiendo | null
   /** Cambia al empezar de nuevo: el panel se limpia. */
   corrida: string | number
-  /** Mensajes que envió quien conversa: con cada uno, la página vuelve al final. */
+  /** Mensajes que envió quien conversa: con cada uno, el hilo vuelve al final. */
   enviosPropios?: number
   /** Congela la animación del recorrido. */
   pausado?: boolean
   velocidad?: number
   /** Apareció completa de una vez: no hay nada que animar. */
   saltada?: boolean
+  /** Empieza a la vista en esta pregunta, y no al final. */
+  abrirEn?: number
   /** Lo único que se lee solo en un lector de pantalla; el resto se recorre a mano. */
   anuncio: string
+  /** Sobre la conversación: lo primero del hilo. */
   datos?: ReactNode
   /** Se muestra si todavía no hay turnos. */
   inicio?: ReactNode
   aviso?: ReactNode
-  /** Barra fija al pie: controles de la grabación o formulario. */
+  /** Debajo del hilo, siempre a la vista: controles de la grabación o formulario. */
   pie: ReactNode
   /** Lo que ofrece una herramienta usada, por ejemplo la descarga del certificado. */
   extra?: (herramienta: Herramienta) => ReactNode
   /** Lo que un asesor ya decidió sobre los acuerdos pedidos en un turno. */
   decisiones?: (turno: Turno) => readonly DecisionAcuerdo[]
-  /** Lo que espera una decisión de quien conversa: sale junto a la barra del pie. */
+  /** Lo que espera una decisión de quien conversa: sale encima del pie o, en ancho, sobre el detrás. */
   solicitud?: ReactNode
   /** Se eligió leer el detrás de una respuesta mientras la conversación sigue. */
   onElegirAnterior?: () => void
@@ -70,6 +80,8 @@ const NINGUNO: ReadonlySet<number> = new Set()
 
 export function Conversacion({
   titulo,
+  etiqueta,
+  accion,
   usuario,
   nombre,
   ficha,
@@ -81,6 +93,7 @@ export function Conversacion({
   pausado = false,
   velocidad = 1,
   saltada = false,
+  abrirEn,
   anuncio,
   datos,
   inicio,
@@ -98,12 +111,20 @@ export function Conversacion({
   const preguntando = escribiendo?.tipo === 'pregunta'
   const enviados = useMemo(() => (preguntando ? turnos.slice(0, -1) : turnos), [turnos, preguntando])
   const porDecidir = Boolean(solicitud)
+  const conAviso = Boolean(aviso)
   const cambio = useMemo(
-    () => [enviados, decisiones, porDecidir],
-    [enviados, decisiones, porDecidir],
+    () => [enviados, decisiones, porDecidir, conAviso],
+    [enviados, decisiones, porDecidir, conAviso],
   )
-  const activo = enCurso || escribiendo !== null || porDecidir
-  const final = useSeguirFinal(cambio, activo, `${corrida} ${enviosPropios}`)
+  const activo = enCurso || escribiendo !== null || porDecidir || conAviso
+  const hilo = useHilo({
+    cambio,
+    activo,
+    retomar: `${corrida} ${enviosPropios}`,
+    suave: !saltada && !prefiereMenosMovimiento(),
+    saltada,
+    abrirEn,
+  })
   const ancha = usePantallaAncha()
   const ultimo = turnos.at(-1)
   const enMarcha = enCurso || pausado
@@ -118,7 +139,7 @@ export function Conversacion({
   // Volver a una respuesta no repite su animación.
   const movimiento: Movimiento = { animar: !saltada && !elegido, pausado, velocidad, desde }
   const columna = useAcompanar(mostrado, movimiento.animar && mostrado === ultimo)
-  const sinSalto = useSinSalto(visible)
+  const sinSalto = useSinSalto(visible, hilo)
 
   const detras = mostrado && (
     <DetrasRespuesta
@@ -177,58 +198,70 @@ export function Conversacion({
   }
 
   return (
-    <section className={estilos.hoja} aria-labelledby={idTitulo}>
-      <div className={estilos.cuerpo}>
-        <div>
-          <header className={estilos.encabezado}>
-            <h2 id={idTitulo} className={estilos.titulo}>
-              {titulo}
-            </h2>
-            {datos}
-          </header>
-          {turnos.length === 0 && inicio && <p className={estilos.inicio}>{inicio}</p>}
-          <ol>
-            {turnos.map((turno) => (
-              <TurnoConversacion
-                key={`${corrida} ${turno.numero}`}
-                turno={turno}
-                usuario={usuario}
-                enCurso={enCurso && !preguntando && turno === ultimo}
-                escribiendo={turno === ultimo ? escribiendo : null}
-                detras={accesoA(turno)}
-                extra={extra}
-                cierre={decisiones?.(turno).map(({ acuerdoId, estado }) => (
-                  <DecisionAsesor key={acuerdoId} acuerdoId={acuerdoId} decision={estado} />
-                ))}
-                onAbrirFuente={onAbrirFuente}
-              />
-            ))}
-          </ol>
-          {!ancha && !enMarcha && conDetras.length === 0 && creditos && (
-            <div className={estilos.creditos}>{creditos}</div>
-          )}
-          {aviso && <div className={estilos.aviso}>{aviso}</div>}
-        </div>
-        {ancha && (
-          <div className={estilos.panel}>
-            <ColumnaDetras ref={columna} conSolicitud={porDecidir}>
-              {detras ?? (
-                <div className={estilos.antes}>
-                  <p className={estilos.vacio}>{TEXTOS.detras.vacio}</p>
-                  {creditos}
-                </div>
-              )}
-            </ColumnaDetras>
+    <div className={estilos.zona}>
+      <section className={estilos.chat} aria-labelledby={idTitulo}>
+        <EncabezadoChat
+          id={idTitulo}
+          titulo={titulo}
+          {...atiendeEn(turnos, enMarcha, preguntando)}
+          etiqueta={etiqueta}
+          accion={accion}
+        />
+        {/* Recibe el foco para poder desplazarlo con el teclado, como antes la página. */}
+        <div
+          ref={hilo}
+          className={estilos.hilo}
+          role="group"
+          aria-labelledby={idTitulo}
+          tabIndex={0}
+        >
+          <div className={estilos.contenido}>
+            {datos && <div className={estilos.datos}>{datos}</div>}
+            {turnos.length === 0 && inicio && <p className={estilos.inicio}>{inicio}</p>}
+            <ol>
+              {turnos.map((turno) => (
+                <TurnoConversacion
+                  key={`${corrida} ${turno.numero}`}
+                  turno={turno}
+                  usuario={usuario}
+                  enCurso={enCurso && !preguntando && turno === ultimo}
+                  escribiendo={turno === ultimo ? escribiendo : null}
+                  detras={accesoA(turno)}
+                  extra={extra}
+                  cierre={decisiones?.(turno).map(({ acuerdoId, estado }) => (
+                    <DecisionAsesor key={acuerdoId} acuerdoId={acuerdoId} decision={estado} />
+                  ))}
+                  onAbrirFuente={onAbrirFuente}
+                />
+              ))}
+            </ol>
+            {!ancha && !enMarcha && conDetras.length === 0 && creditos && (
+              <div className={estilos.creditos}>{creditos}</div>
+            )}
+            {/* Es lo último que hay que leer: el hilo lo trae a la vista como a un mensaje. */}
+            {aviso && (
+              <div className={estilos.aviso} data-mensaje>
+                {aviso}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      <div className={estilos.pie}>
-        {solicitud}
-        {pie}
-      </div>
-      {/* Después de la barra fija: al llegar aquí ya no tapa nada, sea cual sea su alto. */}
-      <div ref={final} />
-      <SoloLector anuncia>{anuncio}</SoloLector>
-    </section>
+        </div>
+        <div className={estilos.pie}>
+          {solicitud}
+          {pie}
+        </div>
+        <SoloLector anuncia>{anuncio}</SoloLector>
+      </section>
+      {ancha && (
+        <ColumnaDetras ref={columna} conSolicitud={porDecidir}>
+          {detras ?? (
+            <div className={estilos.antes}>
+              <p className={estilos.vacio}>{TEXTOS.detras.vacio}</p>
+              {creditos}
+            </div>
+          )}
+        </ColumnaDetras>
+      )}
+    </div>
   )
 }

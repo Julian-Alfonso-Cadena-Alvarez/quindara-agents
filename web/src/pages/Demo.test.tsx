@@ -1,15 +1,21 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import fixture from '../api/__fixtures__/prueba-dos-turnos.json'
 import conOrquestador from '../api/__fixtures__/prueba-orquestador.json'
 import { SALIDA_MS } from '../api/ritmo.ts'
 import { AUTOR } from '../contenido/autor.ts'
 import { PERSONAJES } from '../contenido/personajes.ts'
-import { TEXTOS } from '../contenido/textos.ts'
+import { formatearFecha, TEXTOS } from '../contenido/textos.ts'
 import { contexto } from '../pruebas/contexto.ts'
-import { desplazar } from '../pruebas/desplazar.ts'
+import {
+  desplazar,
+  elHilo,
+  HILO_AL_FINAL,
+  medirHilo,
+  vigilarPagina,
+} from '../pruebas/desplazar.ts'
 import { flujoAbierto, sse } from '../pruebas/flujo.ts'
 
 const API = 'http://localhost:8000'
@@ -123,7 +129,9 @@ describe('Demo grabada', () => {
     expect(recorrido(1).getByText('limite: 3')).toBeInTheDocument()
     expect(screen.getByText('Respuesta uno')).toBeInTheDocument()
     expect(screen.getByText('Pregunta dos')).toBeInTheDocument()
-    expect(screen.getByText(/1 de enero de 2026/)).toBeInTheDocument()
+    // Al comienzo del hilo, con la hora; en el encabezado, siempre a la vista, solo el día.
+    expect(screen.getByText(formatearFecha(fixture.fecha_grabacion))).toBeInTheDocument()
+    expect(screen.getByText(TEXTOS.grabacion.etiqueta('1 de enero de 2026'))).toBeInTheDocument()
     expect(screen.getByText('modelo-falso')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', progreso(8))
     expect(screen.getByRole('progressbar')).toHaveAttribute('value', '8')
@@ -468,10 +476,11 @@ describe('Demo grabada', () => {
       expect('Pregunta uno'.startsWith(visto)).toBe(true)
       expect(visto).not.toBe('Pregunta uno')
       expect(screen.queryByRole('region', { name: /Recorrido/ })).toBeNull()
-      expect(screen.queryByText(TEXTOS.conversacion.trabajando)).toBeNull()
+      expect(screen.queryAllByText(TEXTOS.conversacion.trabajando)).toHaveLength(0)
       await pasa(2)
       expect(recorrido(1).getByRole('button', { name: /^Pregunta de/ })).toBeInTheDocument()
-      expect(screen.getByText(TEXTOS.conversacion.trabajando)).toBeInTheDocument()
+      // En el hilo y en el encabezado del chat.
+      expect(screen.getAllByText(TEXTOS.conversacion.trabajando)).toHaveLength(2)
       expect(document.querySelector('[data-escribiendo]')).toBeNull()
     })
 
@@ -511,6 +520,63 @@ describe('Demo grabada', () => {
       await act(() => vi.advanceTimersByTimeAsync(300))
       cleanup()
       expect(vi.getTimerCount()).toBe(0)
+    })
+  })
+
+  describe('la ventana del chat', () => {
+    it('el encabezado dice quién atiende y qué está haciendo', async () => {
+      rutas[`/recordings/${fixture.id}.json`] = () =>
+        Response.json({ ...conOrquestador, id: fixture.id })
+      const { espera, elige, atiende } = TEXTOS.conversacion.estado
+      vi.useFakeTimers()
+      await abrir()
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      expect(screen.getByText(elige)).toBeInTheDocument()
+      const esperando = () => screen.queryAllByText(espera).length > 0
+      const avanzar = () => act(() => vi.advanceTimersByTimeAsync(50))
+      while (!esperando()) await avanzar()
+      expect(screen.queryByText(elige)).toBeNull()
+      // La pausa no la hace parecer terminada.
+      act(() => boton('Pausar').click())
+      expect(esperando()).toBe(true)
+      act(() => boton('Reproducir').click())
+      while (esperando()) await avanzar()
+      expect(screen.getByText(atiende('Estado de cuenta'))).toBeInTheDocument()
+    })
+
+    it('la fecha, el modelo y el archivo son lo primero del hilo', async () => {
+      await abrir()
+      const pregunta = await screen.findByText('Pregunta uno')
+      const archivo = screen.getByRole('link', { name: TEXTOS.grabacion.archivo })
+      expect(elHilo()).toContainElement(archivo)
+      expect(archivo.compareDocumentPosition(pregunta)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+
+    it.each([
+      ['en la pregunta pedida', '?persona=1&pregunta=2', 2],
+      ['en la primera', '', 1],
+    ])('con movimiento reducido abre %s', async (_, busqueda, numero) => {
+      window.history.replaceState(null, '', `/demo${busqueda}`)
+      medirHilo()
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        const [, pregunta] = /^pregunta-(\d)$/.exec(this.id) ?? []
+        return new DOMRect(0, pregunta ? Number(pregunta) * 100 - elHilo().scrollTop : 0, 0, 0)
+      })
+      await abrir({ menosMovimiento: true })
+      await screen.findByText(progreso(8))
+      expect(elHilo().scrollTop).toBe(numero * 100)
+    })
+
+    it('ir al final baja el hilo aunque la persona hubiera subido', async () => {
+      medirHilo()
+      await abrir()
+      await screen.findByText('Pregunta uno')
+      desplazar(elHilo(), HILO_AL_FINAL)
+      desplazar(elHilo(), 100)
+      await userEvent.click(boton('Ir al final'))
+      expect(elHilo().scrollTop).toBe(HILO_AL_FINAL)
     })
   })
 
@@ -628,20 +694,17 @@ describe('Demo grabada', () => {
     })
 
     it('una pregunta grabada no arrastra a quien subió a leer', async () => {
-      const bajar = vi.fn()
-      HTMLElement.prototype.scrollIntoView = bajar
-      onTestFinished(() => {
-        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
-      })
+      const deLaPagina = vigilarPagina()
+      medirHilo()
       await empezar(false)
+      deLaPagina.mockClear() // Abrir la página la deja arriba.
       await pasa(3)
-      expect(bajar).toHaveBeenCalled()
-      desplazar(900, 0)
-      desplazar(700, 200)
-      bajar.mockClear()
+      expect(elHilo().scrollTop).toBe(HILO_AL_FINAL)
+      desplazar(elHilo(), 300)
       await pasa(7)
       expect(screen.getByText('Pregunta dos')).toBeInTheDocument()
-      expect(bajar).not.toHaveBeenCalled()
+      expect(elHilo().scrollTop).toBe(300)
+      expect(deLaPagina).not.toHaveBeenCalled()
     })
 
     it.each([

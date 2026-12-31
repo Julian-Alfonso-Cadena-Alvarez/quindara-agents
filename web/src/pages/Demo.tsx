@@ -24,6 +24,7 @@ import { HojaMensaje } from '../components/templates/HojaMensaje.tsx'
 import { PlantillaDemo } from '../components/templates/PlantillaDemo.tsx'
 import { esDe, PERSONAJES, type Personaje } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
+import estilos from './Demo.module.css'
 import { DemoGrabada } from './DemoGrabada.tsx'
 
 // Sin VITE_API_URL la condición es falsa al compilar y este código no llega al paquete.
@@ -125,7 +126,7 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
         )
       }
     >
-      <Relevo clave={clave}>
+      <Relevo clave={clave} className={estilos.conversacion}>
         {EnVivo && enVivo && personaje ? (
           <Suspense fallback={<Cargando />}>
             <EnVivo

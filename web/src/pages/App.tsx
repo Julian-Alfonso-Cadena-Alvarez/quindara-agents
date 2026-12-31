@@ -4,6 +4,7 @@ import { huboNavegacion, interceptarEnlaces, useRuta } from '../api/rutas.ts'
 import { Relevo } from '../components/atoms/Relevo.tsx'
 import { MarcoPagina } from '../components/templates/MarcoPagina.tsx'
 import { PlantillaSitio } from '../components/templates/PlantillaSitio.tsx'
+import estilos from './App.module.css'
 import { NoExiste } from './NoExiste.tsx'
 
 /** Cada página se descarga solo al abrirla. */
@@ -38,10 +39,9 @@ export function App() {
   useEffect(despertarChat, [])
   return (
     <PlantillaSitio activa={ruta.pagina}>
-      {/* Por fuera del relevo: la entrada empieza cuando la página ya se descargó. El hueco deja el
-          pie abajo mientras tanto. */}
-      <Suspense fallback={<div />}>
-        <Relevo clave={ruta.pagina ?? 'no-existe'}>
+      {/* Por fuera del relevo: la entrada empieza cuando la página ya se descargó. */}
+      <Suspense fallback={null}>
+        <Relevo clave={ruta.pagina ?? 'no-existe'} className={estilos.pagina}>
           <MarcoPagina pagina={ruta.pagina}>
             {ruta.pagina === 'inicio' && <Inicio />}
             {ruta.pagina === 'demo' && <Demo parametros={ruta.parametros} />}
