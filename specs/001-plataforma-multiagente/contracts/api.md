@@ -49,8 +49,9 @@ llegar en cualquier punto y termina el turno.
 - `fallo` va en `true` si `texto` es la disculpa por un fallo interno; si no, falta.
 - Un turno con `fallo` o `bloqueo` no entra al historial: el siguiente mensaje no lo tiene en su contexto.
 
-`creditos` es la lista de `credito_id` que leyó la herramienta, sin repetidos y en orden de aparición. No son
-los que menciona la respuesta. El campo falta si no leyó ninguno o si falló.
+`creditos` es la lista de `credito_id` que trae el resultado de la herramienta, sin repetidos y en orden de
+aparición. No son los que menciona la respuesta. El campo falta si el resultado no trae ninguno, por ejemplo si no
+aplica un acuerdo, o si la herramienta falló.
 
 `fuentes` es una lista sin repetidos de `{documento, titulo, seccion, ancla}`: las secciones de los
 lineamientos que citó el agente, en el orden en que las usó. `documento` es el nombre del archivo sin

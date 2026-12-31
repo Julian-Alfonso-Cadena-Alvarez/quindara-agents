@@ -78,7 +78,7 @@ Decisiones que el spec deja abiertas y este plan fija:
 
 ## Avance
 
-Hechas las tareas 1 a 4. Sigue la 5. Las tareas 3 a 10 cambian la página: su commit espera el sí sobre las capturas.
+Hechas las tareas 1 a 10. La 11 está en revisión; después sigue el PR.
 
 Decisiones tomadas al ejecutar:
 
@@ -91,9 +91,6 @@ Decisiones tomadas al ejecutar:
 
 Pendiente de resolver:
 
-- Tarea 7: `ultimos_pagos` trae 3 entre todos los créditos, así que el rótulo es "Últimos pagos".
-- Tarea 9: falta la foto, y decidir el lema de la barra en el inicio ("Demo de agentes de IA" en el mockup).
-- Tarea 11: en `api.md`, `creditos` son los que trae el resultado; y una aserción débil en `test_agente_cobranza.py:382`.
 - El aviso de aprobación tapa parte del menú a 1280 px cuando la página está arriba.
 
 ### Task 1: La API dice qué créditos leyó y qué respuesta es una disculpa

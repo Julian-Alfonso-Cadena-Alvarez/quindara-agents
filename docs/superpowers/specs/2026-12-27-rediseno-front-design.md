@@ -77,7 +77,7 @@ Contiene, en este orden:
    | Herramienta | Qué muestra |
    |---|---|
    | Consultar créditos | Saldo de cada crédito consultado |
-   | Próximo pago | Valor vencido, desde cuándo y días de mora; si está al día, la próxima cuota |
+   | Próximo pago | Si está vencido, el valor, desde cuándo y los días de mora; en todo caso, la próxima cuota si queda alguna |
    | Historial de pagos | Los últimos pagos, máximo tres |
    | Certificado PDF | El crédito del certificado |
    | Lineamientos | Documento y sección citada |

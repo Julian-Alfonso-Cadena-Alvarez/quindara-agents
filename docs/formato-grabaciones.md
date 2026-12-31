@@ -106,8 +106,8 @@ ninguna. `ancla` es única dentro de `documento`, no entre documentos. El `texto
 `bloqueo` aparece solo si un filtro cambió la respuesta por un texto fijo: `entrada` detuvo la pregunta
 antes de llamar al modelo; `salida` detuvo lo que escribió el modelo.
 
-`creditos` son los `credito_id` que leyó la herramienta, no los que menciona la respuesta; falta si no leyó
-ninguno. Las grabaciones anteriores a este campo no lo traen.
+`creditos` son los `credito_id` que trae el resultado de la herramienta, no los que menciona la respuesta; falta si
+el resultado no trae ninguno o si la herramienta falló. Las grabaciones anteriores a este campo no lo traen.
 
 `fallo` aparece solo si `texto` es la disculpa por un fallo interno. Un turno con `fallo` o `bloqueo` no entra
 al historial de la conversación.

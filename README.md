@@ -31,7 +31,7 @@ chatear en vivo; si no hay cupo, la página lo avisa y sigue con las grabaciones
 | Estado de cuenta | Saldo, cuotas, próximo pago, mora, historial y certificado de deuda en PDF | ✅ Listo |
 | Atención al cliente | Productos, tasas, requisitos, pagos y acuerdos con RAG y citas; radica PQRS | ✅ Listo |
 | Orquestador | Elige agente, o ninguno, con salida estructurada y un motivo visible | ✅ Listo |
-| Página de demo | Conversaciones, diagrama del recorrido, ficha de cada persona y lineamientos | ✅ Listo |
+| Página de demo | Inicio, conversaciones, el detrás de cada respuesta (lo consultado, el recorrido y el contexto) y lineamientos | ✅ Listo |
 | Cobranza | Simula acuerdos de pago y los pide; en el chat en vivo, quien conversa los aprueba como asesor | ✅ Listo |
 | Consultas entre agentes | Un agente le pide datos al dueño, con permisos y máximo 2 saltos | ✅ Listo |
 | Modo en vivo público | Código de acceso, topes de uso, interruptor y activación automática. API en Render y base en Neon | ✅ Listo |
@@ -210,10 +210,11 @@ A multi-agent AI platform for a fictional Colombian lender, built to be **verifi
 Postgres, every policy answer cites its source section, and the UI shows which agent the orchestrator chose and why.
 
 - **Working today:** orchestrator, account-statement agent (SQL tools), customer-service agent (RAG with validated
-  citations), input and output guardrails, evaluations against the real model, and a public demo that replays real
-  recorded runs.
-- **Planned:** collections agent with human approval, agent-to-agent queries with permissions, public live mode, an
-  internal HR agent, OpenTelemetry traces and an MCP server.
+  citations), collections agent with human approval, agent-to-agent queries with permissions, input and output
+  guardrails, evaluations against the real model, and a public demo that replays real recorded runs and offers live chat
+  with an access code.
+- **In progress:** an internal HR agent; it only runs in the local API.
+- **Planned:** OpenTelemetry traces and an MCP server.
 - **Stack:** Python 3.12, Microsoft Agent Framework, FastAPI (SSE), PostgreSQL + pgvector, Gemini, React, TypeScript,
   GitHub Actions and Cloudflare Pages.
 
