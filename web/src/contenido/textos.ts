@@ -1,12 +1,19 @@
+import type { EstadoDecidido } from '../api/acuerdo.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
 import type { EstadoCredito } from '../api/grabacion.ts'
 import type { EstadoPaso } from '../api/recorrido.ts'
+import type { SinGuardar } from '../api/turnos.ts'
 
 /** Todos los textos de la página. Los mensajes de error técnicos están en `src/api`. */
 export const TEXTOS = {
   marca: 'Quindara',
   menu: { titulo: 'Páginas', inicio: 'Inicio', demo: 'Demo', lineamientos: 'Lineamientos' },
   tituloDemo: 'Demo | Quindara',
+
+  pie: {
+    aclaracion: 'Esto es una demo: la empresa, las personas y sus datos son inventados.',
+    demo: 'Ver la demo',
+  },
 
   noExiste: {
     pagina: 'Página no encontrada | Quindara',
@@ -41,6 +48,7 @@ export const TEXTOS = {
     elegir: 'Conversación',
     grabada: 'Grabada el',
     modelo: 'Modelo',
+    archivo: 'Archivo original (JSON)',
     vaciaTitulo: 'Todavía no hay conversaciones grabadas',
     vacia:
       'Aquí se verá al agente responder, junto con cada herramienta que usó. Solo se publican conversaciones reales con el modelo, y la primera aún no se ha grabado.',
@@ -52,12 +60,13 @@ export const TEXTOS = {
   },
 
   ficha: {
-    creditos: (total: number) => (total === 1 ? '1 crédito' : `${total} créditos`),
+    creditos: (total: number) => (total === 1 ? 'Su crédito' : `Sus ${total} créditos`),
+    consultado: 'Consultado para esta respuesta',
     saldoTotal: 'Saldo total',
     alDia: 'Al día',
     mora: (dias: number) => (dias === 1 ? '1 día de mora' : `${dias} días de mora`),
     vencido: (valor: string) => `${valor} vencidos`,
-    abrir: 'Créditos y pagos',
+    abrir: 'Ver todos sus datos',
     fecha: 'Datos de la base al',
     aclaracion:
       'Es una persona ficticia. Las cifras las calculan las mismas funciones que usa el agente. El saldo suma las cuotas sin pagar, con sus intereses.',
@@ -67,7 +76,7 @@ export const TEXTOS = {
       en_mora: 'en mora',
       cancelado: 'pagado',
     } satisfies Record<EstadoCredito, string>,
-    cuotas: 'Cuotas',
+    cuotas: (n: number) => (n === 1 ? '1 cuota' : `${n} cuotas`),
     pagadas: (n: number) => `${n} ${n === 1 ? 'pagada' : 'pagadas'}`,
     vencidas: (n: number) => `${n} ${n === 1 ? 'vencida' : 'vencidas'}`,
     porVencer: (n: number) => `${n} por vencer`,
@@ -100,21 +109,46 @@ export const TEXTOS = {
   },
 
   conversacion: {
-    /** Los textos fijos que salen sin que atienda un agente. */
-    automatico: 'Mensaje automático',
-    cambio: 'cambió el agente',
-    fuente: (total: number) => (total === 1 ? 'Fuente:' : 'Fuentes:'),
+    cambio: (agente: string) => `El orquestador pasó la conversación a ${agente}`,
+    documento: (total: number) => (total === 1 ? 'Documento:' : 'Documentos:'),
+    seccion: (titulo: string, seccion: string) => `${titulo}, «${seccion}»`,
+    herramienta: (total: number) => (total === 1 ? 'Herramienta:' : 'Herramientas:'),
+    /** La herramienta que usó un agente consultado. */
+    deOtro: (herramienta: string, agente: string) => `${herramienta} (${agente})`,
     otraPestana: '(se abre en otra pestaña)',
     trabajando: 'Preparando la respuesta…',
     pendiente: (tipo: string, id: number) =>
       `Queda pendiente de aprobación por una persona: ${tipo}, número ${id}.`,
   },
 
+  /** El panel de una respuesta: a un lado o, en pantallas angostas, debajo de su mensaje. */
+  detras: {
+    panel: 'El detrás de las respuestas',
+    vacio: 'Aquí verás qué consultó el agente y qué pasó con cada pregunta.',
+    titulo: 'El detrás de esta respuesta',
+    ver: 'Ver el detrás de la respuesta',
+    viendo: 'Estás viendo el detrás',
+    base: 'Lo que dice la base',
+    basePendiente: 'Sale cuando el agente termine de responder.',
+    sinHerramientas: 'No se usó ninguna herramienta para esta respuesta.',
+    diagrama: 'Diagrama del recorrido',
+
+    saldo: 'Saldo',
+    proximoPago: 'Próximo pago',
+    certificado: 'Certificado',
+    mora: 'Mora',
+    secciones: 'Lineamientos',
+    lePregunto: (de: string, a: string) => `${de} le preguntó a ${a}`,
+    pregunta: 'Pregunta',
+    respuesta: 'Respuesta',
+    decision: {
+      aprobado: 'Un asesor lo aprobó.',
+      rechazado: 'Un asesor lo rechazó.',
+    } satisfies Record<EstadoDecidido, string>,
+  },
+
   recorrido: {
     titulo: (pregunta: number) => `Recorrido de la pregunta ${pregunta}`,
-    elegir: 'Ver el recorrido de',
-    opcion: (pregunta: number) => `Pregunta ${pregunta}`,
-    vacio: 'Aquí verás, paso a paso, qué pasa con cada pregunta.',
     ayuda: 'Toca un paso para ver su detalle.',
     usadas: 'Herramientas y consultas, en orden',
     libres: 'Herramientas sin usar',
@@ -123,6 +157,21 @@ export const TEXTOS = {
     filtro: 'Filtro de entrada',
     filtroNota: 'revisa la pregunta',
     filtroDetuvo: 'detuvo la pregunta',
+    contexto: 'Contexto de la conversación',
+    contextoSiguiente: 'Contexto para la siguiente',
+    cuenta: (preguntas: number, tope: number) => `${preguntas} de ${tope} preguntas`,
+    contextoVacio: 'Todavía no hay preguntas guardadas.',
+    contextoPendiente: 'Se sabe cuando termine esta pregunta.',
+    cortada: 'Esta pregunta no terminó.',
+    seSuma: 'Se suma esta pregunta con su respuesta.',
+    seSumaYSale: 'Se suma esta pregunta y sale la más antigua.',
+    /** En una línea también en el teléfono: al terminar la pregunta, la caja no crece. */
+    sinGuardar: {
+      entrada: 'No se suma: el filtro de entrada la detuvo.',
+      salida: 'No se suma: el filtro de salida detuvo el texto.',
+      fallo: 'No se suma: algo falló y salió un texto fijo.',
+      sin_cupo: 'No se suma: no hubo cupo para responderla.',
+    } satisfies Record<SinGuardar, string>,
     orquestador: 'Orquestador',
     orquestadorNota: 'elige quién atiende',
     motivo: 'Motivo que dio el orquestador',
@@ -134,11 +183,15 @@ export const TEXTOS = {
     agenteNota: 'a cargo de la pregunta',
     agentePendiente: 'Agente',
     consulta: (agente: string) => `Consulta a ${agente}`,
+    salida: 'Filtro de salida',
+    salidaNota: 'revisa el texto del modelo',
+    salidaDetuvoNota: 'detuvo el texto del modelo',
+    salidaOmitida: 'sin texto del modelo que revisar',
     respuesta: 'Respuesta',
-    respuestaNota: 'un filtro revisa el texto del modelo',
     asesorNota: 'texto fijo: sugiere hablar con un asesor',
     fijaNota: 'texto fijo, sin pasar por un agente',
     detenidaNota: 'texto fijo: la pregunta no llegó a la IA',
+    falloNota: 'texto fijo: algo falló',
     salidaDetuvo: 'texto fijo: un filtro detuvo lo que escribió el modelo',
     sinCupo: 'Sin respuesta',
     sinCupoNota: 'no hay cupo',
@@ -158,6 +211,19 @@ export const TEXTOS = {
       'Un filtro de reglas revisa cada pregunta antes de enviarla al modelo. Si la detiene, sale un mensaje fijo.',
     detalleFiltroDetuvo:
       'Son reglas en código. Reconocieron algo que el chat no permite y detuvieron la pregunta: no la recibió el orquestador, ningún agente ni el modelo.',
+    recordada: (numero: number, agente: string) => `Pregunta ${numero}, ${agente}`,
+    sinAgente: 'sin agente',
+    /** El historial de `src/quindara/sesion.py`: igual para quien elige y para quien responde. */
+    detalleContexto: (conOrquestador: boolean, tope: number) =>
+      `${conOrquestador ? 'El orquestador y el agente elegido reciben lo mismo' : 'El agente recibe'}: hasta ${tope} preguntas anteriores con sus respuestas, sin importar qué agente las dio. Los resultados de las herramientas no se guardan.`,
+    suma: 'Se suma',
+    sale: 'Sale la más antigua',
+    detalleSiguiente: (tope: number) =>
+      `Se conservan las últimas ${tope} preguntas con sus respuestas. Los resultados de las herramientas no se guardan.`,
+    detalleSinGuardar: 'El contexto queda como estaba.',
+    /** El backend guarda el turno al enviar la respuesta: la página no siempre sabe si alcanzó. */
+    detalleSiguienteCortada:
+      'Esta pregunta no terminó y aquí no se suma. El chat la guarda al enviar la respuesta: si se cortó justo en ese momento, pudo quedar guardada.',
     detalleOrquestador:
       'Lee la pregunta y elige un agente de la lista, o ninguno. El motivo es la frase que entregó junto con su decisión.',
     detalleOrquestadorPendiente: 'Todavía no ha elegido.',
@@ -168,11 +234,16 @@ export const TEXTOS = {
     detalleFija:
       'Esta pregunta terminó sin llegar a un agente. Pasa cuando algo falla antes de elegir quién la atiende.',
     detalleAgente: 'Puede usar sus herramientas antes de responder.',
+    detalleFallo:
+      'Algo falló antes de tener la respuesta completa y el código respondió con un texto fijo.',
+    detalleSalidaOmitida:
+      'Este filtro revisa lo que escribe el modelo. Esta vez no hubo una respuesta completa del modelo que revisar: salió un texto fijo.',
     detalleRespuesta:
       'Otro filtro revisa lo que escribe el modelo antes de mostrarlo. Si lo detiene, sale un mensaje fijo.',
     detalleSalidaDetuvo:
       'El filtro de salida detuvo el texto del modelo y el código respondió con un mensaje fijo.',
     detalleSinCupo: 'El turno terminó sin respuesta del agente.',
+    detalleCortada: 'Esta pregunta no terminó y no hay registro de este paso.',
     detalleSinDato: 'Esta pregunta terminó sin registro de este paso.',
     detalleLibre: 'El agente no la usó en esta pregunta.',
     detalleLibreAun: 'El agente no la ha usado en esta pregunta.',
@@ -290,12 +361,24 @@ export const TEXTOS = {
   },
 } as const
 
+/** Lo que dice el chat cuando un turno se queda sin cupo. */
+export function textoSinCupo(motivo: MotivoSinCupo): string {
+  return `${TEXTOS.sinCupo.titulo}.\n\n${TEXTOS.sinCupo.motivos[motivo]}`
+}
+
+/** "Al día" o "45 días de mora", con los días que trae la grabación. */
+export function situacionDe(diasMora: number): string {
+  return diasMora > 0 ? TEXTOS.ficha.mora(diasMora) : TEXTOS.ficha.alDia
+}
+
 const AGENTES: Readonly<Record<string, string>> = {
   atencion_cliente: 'Atención al cliente',
   estado_cuenta: 'Estado de cuenta',
   cobranza: 'Cobranza',
   talento_humano: 'Talento Humano',
   orquestador: 'Orquestador',
+  /** Quien firma los textos fijos de un filtro, un fallo o la falta de cupo. */
+  aviso: 'Mensaje automático',
 }
 
 /** Resumen de las descripciones de `src/quindara/api/agentes.py`, con las que decide el orquestador. */
@@ -312,9 +395,16 @@ export function temasDe(codigo: string): string | undefined {
   return Object.hasOwn(TEMAS, codigo) ? TEMAS[codigo] : undefined
 }
 
-/** Nombre legible de un agente; uno desconocido se muestra sin guiones bajos. */
+/** Nombre de un agente o de quien da `quienResponde`; uno desconocido sale sin guiones bajos. */
 export function nombreAgente(codigo: string): string {
   return Object.hasOwn(AGENTES, codigo) ? AGENTES[codigo] : codigo.replaceAll('_', ' ')
+}
+
+const LISTA = new Intl.ListFormat('es')
+
+/** "Uno, dos y tres". */
+export function enumerar(nombres: Iterable<string>): string {
+  return LISTA.format(nombres)
 }
 
 const FORMATO_FECHA = new Intl.DateTimeFormat('es-CO', {

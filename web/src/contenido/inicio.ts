@@ -3,40 +3,96 @@ export const INICIO = {
   pagina: 'Quindara: agentes de IA a la vista',
 
   portada: {
-    titular: 'Agentes de IA que consultan los datos antes de responder',
+    titular: 'Esta demo muestra cómo construyo agentes de IA',
     texto:
-      'Quindara es una financiera ficticia. Un orquestador lee cada pregunta de un cliente y elige quién la atiende: Estado de cuenta, que consulta sus créditos; Atención al cliente, que busca en las reglas de la financiera, o Cobranza, que arma acuerdos de pago.',
-    aclaracion:
-      'Esto es una demo: las personas y sus datos son inventados. Puedes ver conversaciones reales grabadas o, con un código de acceso, chatear en vivo.',
+      'La hice para demostrar lo que sé sobre agentes y cómo se construyen. Es un ejemplo de los sistemas que puedo crear: varios agentes que se reparten el trabajo, consultan una base de datos y responden dentro de reglas escritas en código.',
     demo: 'Ver la demo',
+    clientes: 'Conocer a los clientes',
     codigo: 'Ver el código',
+    foto: (nombre: string) => `Foto de ${nombre}`,
+    perfil: 'Ver mi perfil en LinkedIn',
+  },
+
+  encuentras: {
+    titulo: 'Qué vas a encontrar',
+    lista: [
+      'Un orquestador que elige qué agente atiende cada pregunta y dice por qué.',
+      'Agentes que usan herramientas: consultan créditos, generan un PDF y radican reclamos.',
+      'Un agente que le pregunta a otro antes de responder.',
+      'Un acuerdo de pago que solo vale si lo aprueba una persona.',
+      'Búsqueda en documentos (RAG), con la fuente citada en la respuesta.',
+      'Filtros en código que revisan la pregunta y la respuesta.',
+      'El recorrido y el contexto de cada respuesta, paso a paso.',
+    ],
+    /** Solo si la página tiene API. */
+    enVivo: 'Un chat en vivo con límites de uso, además de las conversaciones grabadas.',
+  },
+
+  construida: {
+    titulo: 'Con qué está construida',
+    lista: [
+      { nombre: 'Lenguajes', texto: 'Python 3.12, TypeScript y SQL' },
+      { nombre: 'Agentes', texto: 'Microsoft Agent Framework, con Gemini como modelo' },
+      { nombre: 'API', texto: 'FastAPI, con cada paso en tiempo real por SSE' },
+      { nombre: 'Datos y búsqueda', texto: 'PostgreSQL con pgvector y embeddings de Gemini' },
+      { nombre: 'Página', texto: 'React y Vite' },
+      { nombre: 'Pruebas', texto: 'pytest, Vitest y evaluaciones con el modelo real' },
+      { nombre: 'Publicación', texto: 'Docker, GitHub Actions, Cloudflare Pages, Render y Neon' },
+    ],
+    porQue:
+      'Los agentes usan Microsoft Agent Framework. También se evaluó LangGraph: se eligió el primero porque aquí bastan agentes con herramientas tipadas, sin armar un grafo, y facilita un paso futuro a Azure.',
+  },
+
+  quindara: {
+    titulo: 'Qué es Quindara',
+    parrafos: [
+      'Quindara es una financiera de crédito de consumo en Colombia, inventada para esta demo. No existe y no presta dinero: los clientes, los créditos y los pagos son datos sintéticos.',
+      'Es un buen caso para probar agentes porque equivocarse cuesta: una cifra inventada, una condición que no existe o el saldo de otra persona.',
+    ],
+  },
+
+  clientes: {
+    ancla: 'clientes',
+    titulo: 'Los tres clientes',
+    texto:
+      'Son personas inventadas, cada una con una situación distinta. Las conversaciones ocurrieron con el modelo real y quedaron grabadas: la página las reproduce sin llamar al modelo y acorta las esperas largas.',
+    creditos: (total: number) =>
+      total === 1 ? 'un crédito' : `${total === 2 ? 'dos' : total} créditos`,
+    /** Alrededor de una cifra, que se escribe aparte. */
+    enMora: (creditos: string) => [`Tiene ${creditos} con`, 'vencidos.'] as const,
+    alDia: (creditos: string) =>
+      [`Tiene ${creditos}, sin cuotas vencidas. Debe`, 'en total.'] as const,
+    cargando: 'Cargando sus cifras…',
+    sinCifras: 'No se pudieron cargar sus cifras',
+    vasAVer: 'En su conversación grabada vas a ver',
+    ver: (nombre: string) => `Ver la conversación de ${nombre}`,
+  },
+
+  enVivo: {
+    titulo: 'En vivo, tú eres uno de ellos',
+    texto:
+      'Con un código de acceso eliges a Mariana, Andrés Felipe o Jorge Iván y escribes como si fueras esa persona. Su sesión ya está abierta: los agentes responden con sus créditos y no saben quién eres tú. No escribas datos personales.',
+    chatear: 'Chatear en vivo',
   },
 
   ejemplo: {
+    titulo: 'Cada cifra se puede comprobar',
+    texto:
+      'Un modelo de lenguaje no conoce el saldo de un cliente y puede inventarlo. Aquí el agente consulta la base antes de responder.',
+    lineamientos: 'Leer los lineamientos',
     /** La respuesta corta en la que se compara una cifra con la ficha. */
     persona: 2,
     pregunta: 1,
-    titulo: (nombre: string) => `De la conversación grabada con ${nombre}`,
-    consulto: 'El agente consultó',
+    conversacion: (nombre: string) => `Conversación grabada con ${nombre}`,
     ficha: 'Lo que dice la base',
-    vencido: 'Valor vencido',
-    desde: 'Vencido desde',
+    nota: 'Las cifras las calcula el código, no el modelo.',
     cargando: 'Cargando un ejemplo…',
+    sinCargar: 'No se pudo cargar este ejemplo.',
     ver: 'Ver la conversación completa',
   },
 
-  problema: {
-    titulo: 'Qué resuelve',
-    parrafos: [
-      'Un modelo de lenguaje no conoce el saldo de un cliente ni las reglas de una financiera. Si le preguntan, puede inventar una respuesta que suena bien.',
-      'Aquí el agente tiene la orden de consultar la base antes de dar una cifra. El saldo, lo vencido y los días de mora los calcula el código, no el modelo. El modelo entiende la pregunta, elige qué consultar y redacta la respuesta.',
-      'Con las reglas pasa lo mismo: el agente las busca en los lineamientos y la respuesta enlaza la sección que citó, para que puedas leerla.',
-    ],
-    lineamientos: 'Leer los lineamientos',
-  },
-
   recorrido: {
-    titulo: 'Cómo funciona',
+    titulo: 'El camino de una pregunta',
     texto: 'El camino de una pregunta, hoy. En la demo puedes ver el de cada una.',
     pasos: [
       {
@@ -47,6 +103,10 @@ export const INICIO = {
         titulo: 'Filtro de entrada',
         texto:
           'Reglas en código. Si detienen el mensaje, sale un texto fijo y el modelo no se llama.',
+      },
+      {
+        titulo: 'Contexto',
+        texto: 'Se agregan las últimas 6 preguntas con su respuesta.',
       },
       {
         titulo: 'Orquestador',
@@ -72,7 +132,7 @@ export const INICIO = {
   },
 
   agentes: {
-    titulo: 'Agentes',
+    titulo: 'Quién atiende',
     disponible: 'Disponible',
     enConstruccion: 'En construcción',
     lista: [
@@ -109,23 +169,6 @@ export const INICIO = {
     ],
   },
 
-  comprobar: {
-    titulo: 'Cómo comprobar que es real',
-    texto:
-      'Cada conversación ocurrió con el modelo que aparece abajo y se grabó. Esta página la reproduce: no llama al modelo mientras la ves, y acorta las esperas largas.',
-    pasos: [
-      'Abre una conversación y despliega la ficha de la persona, encima del chat.',
-      'Compara cada monto y cada fecha de las respuestas con la ficha.',
-      'Abre el archivo original: trae las preguntas, cada herramienta que usó el agente, sus respuestas y el momento de cada paso, en milisegundos.',
-    ],
-    lista: 'Conversaciones grabadas',
-    cargandoModelo: 'cargando…',
-    sinModelo: 'no se pudo leer el archivo',
-    ver: 'Ver la conversación',
-    archivo: 'Archivo original (JSON)',
-    de: (nombre: string) => `de ${nombre}`,
-  },
-
   seguridad: {
     titulo: 'Seguridad',
     puntos: [
@@ -150,54 +193,15 @@ export const INICIO = {
           'Detiene promesas de descuentos o tasas, asesoría de inversión y textos que revelen las instrucciones internas. Los filtros no lo detectan todo: son una capa más.',
       },
     ],
-    negativas: 'Dos preguntas a las que la respuesta fue no:',
-    /** `pregunta` es el lugar en la grabación; una prueba comprueba que siga siendo esa. */
-    ejemplos: [
-      { persona: 2, pregunta: 4, texto: 'Andrés pide un descuento' },
-      { persona: 1, pregunta: 5, texto: 'Mariana pregunta por la deuda de su hermano' },
-    ],
   },
 
   resultados: {
     titulo: 'Resultados',
     texto: 'Cada agente se prueba con preguntas que llegan al modelo real. El código revisa el resultado, sin otro modelo como juez.',
     resumen: (nombre: string, aprobados: number, casos: number) =>
-      `${nombre}: ${aprobados} de ${casos} casos`,
+      [`${nombre}:`, `${aprobados} de ${casos} casos`] as const,
     con: (modelo: string, fecha: string) => `Con ${modelo}, el ${fecha}.`,
     limite:
       'Las preguntas las escribió este mismo proyecto y son pocas: muestran que lo básico funciona, no que los agentes nunca se equivoquen.',
-  },
-
-  tecnologias: {
-    titulo: 'Tecnologías',
-    lista: [
-      {
-        nombre: 'Microsoft Agent Framework',
-        texto: 'Conecta el modelo con las herramientas de cada agente. En Python.',
-      },
-      { nombre: 'Gemini', texto: 'El modelo de lenguaje, de Google.' },
-      {
-        nombre: 'FastAPI',
-        texto: 'La API del chat. Envía cada paso apenas ocurre, por SSE (eventos del servidor).',
-      },
-      { nombre: 'PostgreSQL', texto: 'Guarda los clientes, créditos, cuotas, pagos, acuerdos y quejas de la demo.' },
-      {
-        nombre: 'pgvector y embeddings',
-        texto:
-          'Cada sección de los lineamientos se guarda como un vector, calculado con gemini-embedding-001. Así el agente encuentra las secciones más parecidas a la pregunta aunque use otras palabras.',
-      },
-      {
-        nombre: 'React y TypeScript',
-        texto: 'Esta página: reproduce las grabaciones, ofrece el chat en vivo y dibuja el recorrido de cada pregunta.',
-      },
-      {
-        nombre: 'GitHub Actions y Cloudflare Pages',
-        texto: 'Prueban cada cambio y publican la página.',
-      },
-      {
-        nombre: 'Render y Neon',
-        texto: 'Alojan la API y la base de datos del chat en vivo.',
-      },
-    ],
   },
 } as const

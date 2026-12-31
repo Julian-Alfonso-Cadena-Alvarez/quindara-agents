@@ -18,11 +18,13 @@
   order: -1;
 }
 
+/* Ancho fijo: las cifras de la fuente no miden lo mismo y la barra cambiaría de largo. */
 .paso {
   flex: none;
+  min-width: var(--ancho-paso);
   color: var(--color-tinta-suave);
   font-size: var(--texto-s);
-  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 @media (min-width: 48rem) {

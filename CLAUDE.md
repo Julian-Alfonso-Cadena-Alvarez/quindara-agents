@@ -4,8 +4,8 @@ Plataforma multiagente de demo para una financiera ficticia, con datos sintétic
 la arquitectura. El alcance detallado está en `specs/001-plataforma-multiagente/` (spec, plan, contratos y tareas) y
 los principios en `.specify/memory/constitution.md`.
 
-Construido: Estado de cuenta, Atención al cliente, orquestador, página y Cobranza (T025 a T029). Abierta a
-medias: T031 (falta grabar el ataque). El asesor que aprueba un acuerdo es quien conversa, con la misma sesión.
+Construido: Estado de cuenta, Atención al cliente, orquestador, página y Cobranza (T025 a T031). El asesor que aprueba
+un acuerdo es quien conversa, con la misma sesión.
 
 ## Reglas
 
@@ -42,6 +42,8 @@ medias: T031 (falta grabar el ataque). El asesor que aprueba un acuerdo es quien
 - **Filtros:** reglas propias, sin modelo juez. Si el de entrada bloquea, no se llama al modelo.
 - **Sesión:** solo los personajes de `PERSONAJES` pueden chatear, según su canal. Identidad no permitida: 403 uniforme.
 - **Registros:** se ocultan `session_id`, IP, nómina, datos personales y secretos.
+- **Campos opcionales de los eventos:** `herramienta.creditos`, los `credito_id` que trae el resultado, y
+  `respuesta.fallo`, `true` si es la disculpa. La página funciona con y sin ellos, porque se publica aparte de la API.
 - **Certificado:** PDF con `fpdf2` en `GET /certificados/{id}`, atado a la sesión.
 
 ### Datos
@@ -83,10 +85,16 @@ medias: T031 (falta grabar el ataque). El asesor que aprueba un acuerdo es quien
 - **Diseño atómico** en `web/src/components/{atoms,molecules,organisms,templates}` y `web/src/pages`. Sin lógica de
   negocio en los átomos. CSS Modules con variables de diseño, en claro y oscuro.
 - Rutas: `/`, `/demo` y `/lineamientos`. La versión pública trae las grabaciones y el chat en vivo con código.
+  `/demo?persona=2&pregunta=4` abre una grabación en esa pregunta y `/demo?persona=2&modo=en-vivo`, el chat en vivo. El
+  código de acceso nunca va en la dirección.
+- **El detrás de la respuesta** (`DetrasRespuesta`): lo que dice la base, el diagrama con el contexto y los créditos.
+  Desde 60rem va al lado y sigue la última pregunta; en angosto se abre debajo del mensaje. La lógica está en
+  `web/src/api/{hallazgos,historial,useDetras}.ts`. `TURNOS_HISTORIAL` debe ser igual en la página y en `sesion.py`.
 - El efecto de escritura es visual: el texto llega completo después del filtro. Tiempos en `web/src/api/ritmo.ts`.
 - **SC-001:** el primer intercambio completo se ve en menos de 10 s desde `/demo`.
-- **Guiones** en `scripts/guiones.json`: mínimo 5 preguntas por persona. El home enlaza Mariana 5 y Andrés 4: no cambiar
-  ese orden.
+- **Guiones** en `scripts/guiones.json`: mínimo 5 preguntas por persona. El inicio describe preguntas de los tres
+  guiones por su número (`web/src/contenido/clientes.ts`) y usa Andrés 1 como ejemplo (`inicio.ts`): si cambia el orden,
+  fallan `clientes.test.ts` y `App.test.tsx`.
 - **Aprobación grabada:** con `"decision"` en un turno del guion, la grabadora decide el acuerdo por la API y lo guarda en
   la grabación.
 

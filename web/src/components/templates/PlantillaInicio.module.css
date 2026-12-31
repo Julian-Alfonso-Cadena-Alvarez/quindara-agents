@@ -1,4 +1,17 @@
+/* Cada franja llega a los bordes; su contenido queda alineado con la barra y el pie. */
 .hoja {
+  --margen-minimo: var(--espacio-4);
+  --margen-inicio: max(
+    var(--margen-minimo),
+    calc((100% - var(--ancho-pagina)) / 2 + var(--margen-minimo))
+  );
+
   min-width: 0;
   background: var(--color-hoja);
+}
+
+@media (min-width: 48rem) {
+  .hoja {
+    --margen-minimo: var(--espacio-5);
+  }
 }

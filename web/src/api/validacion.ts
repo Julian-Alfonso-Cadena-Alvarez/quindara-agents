@@ -61,6 +61,12 @@ function entero(valor: unknown, ruta: string): number {
   return valor
 }
 
+/** Para las marcas que solo van cuando aplican. */
+function verdadero(valor: unknown, ruta: string): true {
+  if (valor !== true) fallar(ruta, 'true')
+  return valor
+}
+
 function cantidad(valor: unknown, ruta: string): number {
   const numero = entero(valor, ruta)
   if (numero < 0) fallar(ruta, 'un número entero que no sea negativo')
@@ -161,6 +167,11 @@ export function validarEvento(nombre: unknown, datos: unknown, ruta = 'evento'):
           nombre: texto(d.nombre, `${r}.nombre`),
           argumentos_sin_pii: objeto(d.argumentos_sin_pii, `${r}.argumentos_sin_pii`),
           resultado_resumido: textoOVacio(d.resultado_resumido, `${r}.resultado_resumido`),
+          ...(d.creditos !== undefined && {
+            creditos: lista(d.creditos, `${r}.creditos`).map((id, i) =>
+              entero(id, `${r}.creditos[${i}]`),
+            ),
+          }),
         },
       }
     case 'pendiente_aprobacion':
@@ -176,6 +187,7 @@ export function validarEvento(nombre: unknown, datos: unknown, ruta = 'evento'):
           ...(d.bloqueo !== undefined && {
             bloqueo: unoDe(d.bloqueo, FILTROS, `${r}.bloqueo`),
           }),
+          ...(d.fallo !== undefined && { fallo: verdadero(d.fallo, `${r}.fallo`) }),
           ...(d.fuentes !== undefined && {
             fuentes: lista(d.fuentes, `${r}.fuentes`).map((fuente, i) =>
               validarFuente(fuente, `${r}.fuentes[${i}]`),

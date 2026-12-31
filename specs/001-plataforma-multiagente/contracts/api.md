@@ -27,9 +27,9 @@ Con `modo_en_vivo` en `on`, cada mensaje aceptado de `/chat` trae las cabeceras 
 | enrutamiento | opciones, elegido (código o null), motivo |
 | agente_activo | agente |
 | consulta_agente | de, a, pregunta, respuesta_resumida, salto (1 o 2) |
-| herramienta | agente, nombre, argumentos_sin_pii, resultado_resumido |
+| herramienta | agente, nombre, argumentos_sin_pii, resultado_resumido, creditos (opcional) |
 | pendiente_aprobacion | tipo, id |
-| respuesta | texto, fuentes (opcional), bloqueo (opcional: entrada, salida) |
+| respuesta | texto, fuentes (opcional), bloqueo (opcional: entrada, salida), fallo (opcional: true) |
 | sin_cupo | motivo (apagado, codigo_invalido, codigo_vencido, muchos_intentos, proveedor, tope_codigo, tope_conversacion, tope_diario) |
 
 Orden de un turno: `enrutamiento`, `agente_activo`, las herramientas y consultas, y `respuesta`. `sin_cupo` puede
@@ -46,6 +46,12 @@ llegar en cualquier punto y termina el turno.
 - `bloqueo` dice qué filtro cambió la respuesta por un texto fijo: `entrada` detuvo el mensaje antes de
   llamar al modelo; `salida` detuvo lo que escribió el modelo. No dice qué regla se activó.
 - Si el orquestador falla, el turno es solo `respuesta` con la disculpa, o solo `sin_cupo`.
+- `fallo` va en `true` si `texto` es la disculpa por un fallo interno; si no, falta.
+- Un turno con `fallo` o `bloqueo` no entra al historial: el siguiente mensaje no lo tiene en su contexto.
+
+`creditos` es la lista de `credito_id` que trae el resultado de la herramienta, sin repetidos y en orden de
+aparición. No son los que menciona la respuesta. El campo falta si el resultado no trae ninguno, por ejemplo si no
+aplica un acuerdo, o si la herramienta falló.
 
 `fuentes` es una lista sin repetidos de `{documento, titulo, seccion, ancla}`: las secciones de los
 lineamientos que citó el agente, en el orden en que las usó. `documento` es el nombre del archivo sin

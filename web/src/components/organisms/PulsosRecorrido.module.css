@@ -13,7 +13,7 @@
   width: var(--pulso);
   height: var(--pulso);
   border-radius: var(--radio-redondo);
-  background: var(--color-acento);
+  background: var(--color-recorrido);
   box-shadow: 0 0 0 var(--trazo-fuerte) var(--color-acento-tenue);
   opacity: 0;
   offset-rotate: 0deg;
@@ -22,7 +22,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .pulso {
-    animation: ir calc(var(--tiempo-tramo) * var(--tramos-pulso)) linear
+    animation: ir var(--tiempo-tramo) linear
       calc(var(--tiempo-tramo) * var(--tramo));
     animation-play-state: var(--marcha);
   }

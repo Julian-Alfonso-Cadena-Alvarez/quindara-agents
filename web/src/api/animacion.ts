@@ -18,13 +18,18 @@ export interface Movimiento {
 export interface Programa {
   /** Cuántos tramos hay en el lote. */
   tramos: number
-  /** Ocupa dos: de la pregunta al filtro y del filtro al orquestador. */
+  /** Ocupa tres: de la pregunta al filtro, al contexto y al orquestador. */
   orquestador: number | null
-  /** Uno desde el orquestador; sin él, dos: de la pregunta al filtro y del filtro al agente. */
+  /** Uno desde el orquestador; sin él, tres: de la pregunta al filtro, al contexto y al agente. */
   agente: number | null
   acciones: (number | null)[]
-  /** Si el filtro detuvo la pregunta, dos: de la pregunta al filtro y del filtro a la respuesta. */
+  /**
+   * Dos: al filtro de salida y a la respuesta. Si el de entrada detuvo la pregunta, también dos: de
+   * la pregunta al filtro y del filtro a la respuesta.
+   */
   final: number | null
+  /** De la respuesta al contexto de la pregunta siguiente. */
+  siguiente: number | null
 }
 
 /** `desde`: primer evento del turno que se anima; `Infinity` si ninguno. */
@@ -40,14 +45,15 @@ export function programar(
     return inicio
   }
   const decidio = orquestador !== null && orquestador.decision !== null
-  const detenida = bloqueo === 'entrada'
-  const conocido = agente.codigo !== null || decidio || detenida
+  // Si no se sabe hasta dónde llegó, no hay de dónde salir.
+  const conocido = agente.codigo !== null || decidio || bloqueo === 'entrada'
+  const indiceFinal = conocido && final ? final.indice : null
   const programa = {
-    orquestador: reservar(orquestador?.indice ?? null, 2),
-    agente: reservar(agente.indice, decidio ? 1 : 2),
+    orquestador: reservar(orquestador?.indice ?? null, 3),
+    agente: reservar(agente.indice, decidio ? 1 : 3),
     acciones: acciones.map(({ indice }) => reservar(indice)),
-    // Si no se sabe hasta dónde llegó, no hay de dónde salir.
-    final: conocido ? reservar(final?.indice ?? null, detenida ? 2 : 1) : null,
+    final: reservar(indiceFinal, 2),
+    siguiente: reservar(indiceFinal),
   }
   return { ...programa, tramos }
 }

@@ -1,45 +1,63 @@
 /*
  * Único lugar con colores y medidas. La idea visual: la conversación es la hoja y, a su lado, el
- * plano de lo que pasó por dentro. El rosado es solo de lo que el agente consultó.
+ * plano de lo que pasó por dentro, entre una barra y un pie petróleo. El naranja claro es de lo que
+ * el agente consultó; el fuerte, de su borde y de las cuotas vencidas.
  * CSS no permite variables en @media: los cortes 48rem y 60rem se repiten en los componentes.
  */
 :root {
   color-scheme: light dark;
 
   /* Color */
-  --color-fondo: #e6e9f0;
+  --color-fondo: #f1f6f8;
   --color-hoja: #ffffff;
-  --color-tinta: #1e2547;
-  --color-tinta-suave: #555d80;
-  --color-acento: #2f3fa0;
+  --color-tinta: #14232a;
+  --color-tinta-suave: #43555d;
+  --color-acento: #0a4a5c;
   --color-sobre-acento: #ffffff;
-  --color-acento-tenue: #e9ecfa;
-  --color-linea: #ccd1e1;
-  --color-borde-control: #757da1;
-  --color-consulta: #fbe3e6;
-  --color-consulta-tinta: #54203a;
+  --color-acento-tenue: #eaf1f4;
+  --color-linea: #d3e0e4;
+  --color-borde-control: #6f878f;
+  --color-consulta: #fff1e7;
+  --color-cifra: #ffd3b5;
+  --color-recorrido: #c55b20; /* borde de lo consultado y cuotas vencidas */
+  --color-banda: #0a4a5c;
+  --color-sobre-banda: #ffffff; /* también sobre el pie */
+  --color-borde-banda: #7fb0bd; /* botón secundario sobre la banda */
+  --color-pie: #06303c;
+  --color-llamado: #ffd3b5;
+  --color-sobre-llamado: #14232a;
+  --color-bot-estado-cuenta: #0a4a5c;
+  --color-bot-atencion-cliente: #a34815;
+  --color-bot-cobranza: #5b3f8c;
+  --color-bot-talento-humano: #8a2f52;
+  --color-bot-adorno: #ffd3b5; /* accesorio, sobre el círculo de cualquier bot */
   --color-aviso: #fff0c2;
   --color-aviso-tinta: #4f3b00;
-  --color-vencida: #a87400;
   --color-velo: rgb(30 37 71 / 45%);
+  --color-foco: var(--color-acento); /* lo cambia quien tenga fondo oscuro */
 
-  /* Tipografía: solo fuentes del sistema */
-  --fuente-texto: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --fuente-rotulo:
-    Bahnschrift, 'DIN Alternate', 'Avenir Next Condensed', 'Roboto Condensed', var(--fuente-texto);
+  /* Tipografía: la fuente se sirve desde la página */
+  --fuente-texto: 'Albert Sans Variable', system-ui, sans-serif;
+  --fuente-rotulo: var(--fuente-texto);
   --fuente-codigo: Consolas, ui-monospace, monospace;
   --texto-xs: 0.8125rem;
   --texto-s: 0.875rem;
   --texto-nodo: 0.9375rem;
   --texto-m: 1rem;
+  --texto-mensaje: clamp(1rem, 0.9rem + 0.35vw, 1.125rem);
   --texto-l: 1.1875rem;
+  --texto-demo: 1.625rem; /* título de la demo: deja ver antes la conversación */
   --texto-xl: clamp(1.5rem, 1.15rem + 1.6vw, 2.125rem);
-  --texto-titular: clamp(1.875rem, 1.2rem + 2.6vw, 3rem);
+  --texto-titular: clamp(2.25rem, 1rem + 3.3vw, 3.625rem);
+  --texto-hoja: 1.5rem; /* títulos dentro de la hoja del inicio */
+  --texto-resultado: 1.75rem;
   --peso-normal: 400;
   --peso-medio: 600;
   --interlinea: 1.5;
   --interlinea-rotulo: 1.2;
   --interlinea-nota: 1.35;
+  --interlinea-titular: 1.05;
+  --apretado: -0.02em; /* entre letras, en los títulos grandes */
   --largo-linea: 62ch;
 
   /* Espacio */
@@ -50,6 +68,7 @@
   --espacio-5: 1.5rem;
   --espacio-6: 2.25rem;
   --espacio-7: 3.5rem;
+  --espacio-8: 5rem; /* arriba y abajo de cada franja del inicio */
 
   /* Medidas */
   --ancho-pagina: 72rem;
@@ -57,27 +76,43 @@
   --ancho-recorrido: 27rem;
   --ancho-nodo: 17rem;
   --ancho-mensaje: 85%;
-  --ancho-rotulo: 15rem; /* títulos de sección del inicio, a la izquierda */
-  --ancho-credito: 20rem;
+  --ancho-paso: 6.25rem; /* "Paso 44 de 44", el más ancho de dos cifras */
   --ancho-indice: 18rem;
   --ancho-tarjeta: 27rem;
-  --alto-ejemplo: 25rem; /* lo reserva mientras carga */
-  --alto-cuota: 0.75rem;
+  --monta-hoja: 9rem; /* lo que la hoja del inicio sube sobre la portada */
+  --foto-autor: 6rem; /* el archivo mide 240 px: nítida hasta el doble */
+  /* El ejemplo del inicio ya cargado, medido desde 360 px: lo reserva mientras llega. */
+  --alto-ejemplo: max(45.25rem, 63.5rem - 49vw);
+  --alto-ejemplo-medio: 48.5rem; /* desde 48rem */
+  --alto-ejemplo-ancho: 27.75rem; /* desde 60rem, con la base al lado */
+  --alto-cuota: 1rem;
   --alto-control: 2.75rem;
   --alto-vacio: 14rem;
-  --alto-recorrido: 34.5rem;
+  --alto-chat: 59.5rem; /* en angosto, antes de que la conversación lo llene */
+  --alto-panel: 96rem; /* el detrás de una primera respuesta, ya completo */
   --alto-texto-maximo: 10rem;
+  --alto-base: 9rem; /* lo que dice la base, mientras llega */
+  --alto-aviso: 5.5rem; /* hasta donde baja la solicitud por decidir, arriba a la derecha */
   --alto-pie: 7.5rem; /* la barra fija más alta: el formulario en vivo */
   --alto-barra: 0.5rem;
   --icono: 1.125rem;
-  --retrato: 2.25rem;
+  --avatar-s: 1.75rem;
+  --avatar-m: 2.75rem;
+  --avatar-l: 3.25rem;
+  --avatar-chat: clamp(2.25rem, 1.4rem + 3.5vw, var(--avatar-m));
+  --avatar-contexto: 1.375rem; /* quién respondió cada pregunta del contexto */
+  --retrato: 2.25rem; /* avatares de la aprobación: el aviso y la tarjeta de asesor */
+  --alto-casilla: 0.625rem; /* medidor de contexto */
   --punto: 0.4375rem;
   --alto-cursor: 1.15em;
   --numero: 1.375rem;
 
   /* Líneas del recorrido */
-  --canal: 3rem; /* entre las dos columnas de herramientas: por ahí baja la línea central */
-  --paso-vertical: 1.5rem;
+  --canal: 2.5rem; /* entre las dos columnas de herramientas: por ahí baja la línea central */
+  --canal-ancho: 3rem; /* desde 60rem */
+  --paso-vertical: 1.375rem;
+  --paso-vertical-ancho: 1.5rem;
+  --paso-vertical-denso: 1.25rem; /* en ancho, si hay orquestador */
   --aire-flecha: 0.25rem; /* entre una línea y una caja */
   --punta-largo: 0.4375rem;
   --punta-ancho: 0.6875rem;
@@ -85,6 +120,7 @@
   --relleno-nodo: 0.25rem;
   --alto-herramienta: 4rem;
   --alto-opcion: 3.25rem;
+  --alto-siguiente: 2.0625rem; /* medidor y una línea: al terminar la pregunta, nada se mueve */
   --codo-alto: 0.75rem; /* lo que baja una línea antes de cambiar de columna */
   --caida: 1rem; /* de ahí a la caja del agente */
 
@@ -94,9 +130,11 @@
   --trazo-foco: 3px;
   --radio-s: 0.25rem;
   --radio-m: 0.75rem;
+  --radio-l: 1.25rem;
   --radio-redondo: 50%;
   --radio-pastilla: 999px;
   --sombra-flotante: 0 0.75rem 2rem rgb(18 22 42 / 30%);
+  --sombra-hoja: 0 1.5rem 3rem -1.25rem rgb(6 48 60 / 35%);
 
   /* Movimiento */
   --duracion-espera: 1200ms;
@@ -114,20 +152,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-fondo: #12162a;
-    --color-hoja: #1c213c;
-    --color-tinta: #e9ecf8;
-    --color-tinta-suave: #aeb6d6;
-    --color-acento: #b3bfff;
-    --color-sobre-acento: #151a35;
-    --color-acento-tenue: #2a3157;
-    --color-linea: #39416a;
-    --color-borde-control: #7f88b5;
-    --color-consulta: #3c2535;
-    --color-consulta-tinta: #fbdbe2;
+    --color-fondo: #0c171c;
+    --color-hoja: #14242b;
+    --color-tinta: #e6eff2;
+    --color-tinta-suave: #a9bcc4;
+    --color-acento: #8fd0e3;
+    --color-sobre-acento: #0c171c;
+    --color-acento-tenue: #1b323b;
+    --color-linea: #2a424c;
+    --color-borde-control: #6f8b96;
+    --color-consulta: #3a2618;
+    --color-cifra: #6b3b1d;
+    --color-recorrido: #f0935a;
+    --color-banda: #103a47;
+    --color-sobre-banda: #e6eff2;
+    --color-pie: #08242d;
+    --color-bot-estado-cuenta: #8fd0e3;
+    --color-bot-atencion-cliente: #f5a878;
+    --color-bot-cobranza: #c4adf0;
+    --color-bot-talento-humano: #f0a3c0;
+    --color-bot-adorno: #6b3b1d;
     --color-aviso: #43380f;
     --color-aviso-tinta: #ffe9a6;
-    --color-vencida: #e8b93f;
     --color-velo: rgb(0 0 0 / 60%);
   }
 }

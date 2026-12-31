@@ -4,20 +4,35 @@ import estilos from './Seccion.module.css'
 
 interface Props {
   titulo: string
-  /** Sobre el plano azul y a todo el ancho: lo que pasa por dentro. */
-  plano?: boolean
+  /** `id` del título, para llegar con un enlace. */
+  ancla?: string
+  /** El título arriba y no a la izquierda. */
+  apilada?: boolean
+  /** Sin él se ve la hoja. */
+  fondo?: 'gris' | 'banda'
+  /** Sigue a otra del mismo fondo: no repite el aire de arriba. */
+  continua?: boolean
   children: ReactNode
 }
 
-/** Sección del inicio: el título a la izquierda y el contenido a la derecha. */
-export function Seccion({ titulo, plano = false, children }: Props) {
-  const id = useId()
+/** Una franja del inicio, a todo el ancho. */
+export function Seccion({
+  titulo,
+  ancla,
+  apilada = false,
+  fondo,
+  continua = false,
+  children,
+}: Props) {
+  const propio = useId()
+  const id = ancla ?? propio
+  const clases = [estilos.seccion]
+  if (fondo) clases.push(estilos[fondo])
+  if (!apilada) clases.push(estilos.columnas)
+  if (continua) clases.push(estilos.continua)
   return (
-    <section
-      className={plano ? `${estilos.seccion} ${estilos.plano}` : estilos.seccion}
-      aria-labelledby={id}
-    >
-      <h2 id={id} className={estilos.titulo}>
+    <section className={clases.join(' ')} aria-labelledby={id}>
+      <h2 id={id} className={estilos.titulo} tabIndex={ancla ? -1 : undefined}>
         {titulo}
       </h2>
       <div className={estilos.contenido}>{children}</div>

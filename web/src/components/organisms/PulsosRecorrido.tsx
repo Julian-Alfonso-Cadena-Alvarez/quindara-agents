@@ -9,7 +9,6 @@ export interface Pulso {
   de: string
   a: string
   tramo: number
-  tramos: number
   /** Va por el lado hasta una herramienta y vuelve con el resultado. */
   vuelve?: boolean
 }
@@ -67,11 +66,11 @@ export function PulsosRecorrido({ pulsos }: { pulsos: readonly Pulso[] }) {
 
   return (
     <div ref={capa} className={estilos.capa} aria-hidden="true">
-      {pulsos.map(({ id, de, a, tramo, tramos, vuelve }) => (
+      {pulsos.map(({ id, de, a, tramo, vuelve }) => (
         <span
           key={id}
           className={vuelve ? `${estilos.pulso} ${estilos.vuelve}` : estilos.pulso}
-          style={{ '--tramo': tramo, '--tramos-pulso': tramos } as CSSProperties}
+          style={{ '--tramo': tramo } as CSSProperties}
           data-de={de}
           data-a={a}
           data-vuelve={vuelve || undefined}

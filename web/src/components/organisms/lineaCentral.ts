@@ -7,7 +7,7 @@ export const LARGO_LLEGADA = 2
 /** De la columna del agente elegido al centro. */
 export const PARTES_CAMBIO = 4
 
-/** Partes hasta la respuesta: las `previas`, las filas y la flecha final. */
+/** Partes hasta el filtro de salida: las `previas`, las filas y la flecha final. */
 export const partesCentrales = (casillas: number, previas: number) =>
   previas + Math.ceil(casillas / 2) * PARTES_POR_FILA + 1
 

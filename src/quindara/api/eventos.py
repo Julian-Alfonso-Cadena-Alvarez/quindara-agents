@@ -32,17 +32,22 @@ def enrutamiento(opciones: Sequence[str], elegido: str | None, motivo: str) -> b
 
 
 def herramienta(
-    agente: str, nombre: str, argumentos_sin_pii: Mapping[str, object], resultado_resumido: str
+    agente: str,
+    nombre: str,
+    argumentos_sin_pii: Mapping[str, object],
+    resultado_resumido: str,
+    creditos: Sequence[int] = (),
 ) -> bytes:
-    return _evento(
-        "herramienta",
-        {
-            "agente": agente,
-            "nombre": nombre,
-            "argumentos_sin_pii": argumentos_sin_pii,
-            "resultado_resumido": resultado_resumido,
-        },
-    )
+    """`creditos`, los que trae el resultado, solo va si hay alguno."""
+    datos: dict[str, object] = {
+        "agente": agente,
+        "nombre": nombre,
+        "argumentos_sin_pii": argumentos_sin_pii,
+        "resultado_resumido": resultado_resumido,
+    }
+    if creditos:
+        datos["creditos"] = list(creditos)
+    return _evento("herramienta", datos)
 
 
 def consulta_agente(consulta: PasoConsulta) -> bytes:
@@ -57,11 +62,18 @@ def respuesta(
     texto: str,
     fuentes: Sequence[Fuente] = (),
     bloqueo: Literal["entrada", "salida"] | None = None,
+    *,
+    fallo: bool = False,
 ) -> bytes:
-    """`fuentes` solo va si hay alguna. `bloqueo`: el filtro que cambió la respuesta por `texto`."""
+    """`fuentes` solo va si hay alguna. `bloqueo`: el filtro que cambió la respuesta por `texto`.
+
+    `fallo`: `texto` es la disculpa por un error interno.
+    """
     datos: dict[str, object] = {"texto": texto}
     if bloqueo:
         datos["bloqueo"] = bloqueo
+    if fallo:
+        datos["fallo"] = True
     if fuentes:
         datos["fuentes"] = [asdict(fuente) for fuente in fuentes]
     return _evento("respuesta", datos)

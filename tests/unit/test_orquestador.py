@@ -177,7 +177,7 @@ def test_decision_invalida(
     conversacion: Conversacion, caplog: pytest.LogCaptureFixture, texto: str
 ) -> None:
     modelo = ModeloFalso([texto])
-    assert conversacion.enviar("hola", modelo) == [("respuesta", {"texto": FALLO})]
+    assert conversacion.enviar("hola", modelo) == [("respuesta", {"texto": FALLO, "fallo": True})]
     assert len(modelo.peticiones) == 1
     assert conversacion.historial == []
     assert "tipo=DecisionInvalida" in caplog.text
@@ -187,7 +187,7 @@ def test_error_y_falta_de_cupo(
     conversacion: Conversacion, caplog: pytest.LogCaptureFixture
 ) -> None:
     caida = Fallido(ConnectionError("detalle-privado"))
-    assert conversacion.enviar("hola", caida) == [("respuesta", {"texto": FALLO})]
+    assert conversacion.enviar("hola", caida) == [("respuesta", {"texto": FALLO, "fallo": True})]
     assert "tipo=ConnectionError" in caplog.text
     assert "detalle-privado" not in caplog.text
     sin_cupo = conversacion.enviar("hola", Fallido(SinCupo()))

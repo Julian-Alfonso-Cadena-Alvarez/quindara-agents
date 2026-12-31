@@ -44,10 +44,12 @@ export interface DatosPorEvento {
     nombre: string
     argumentos_sin_pii: Record<string, unknown>
     resultado_resumido: string
+    /** Los créditos que leyó la herramienta; falta si no leyó ninguno. */
+    creditos?: number[]
   }
   pendiente_aprobacion: { tipo: string; id: number }
-  /** `bloqueo`: el filtro que cambió la respuesta por un texto fijo. */
-  respuesta: { texto: string; fuentes?: Fuente[]; bloqueo?: Filtro }
+  /** `bloqueo`: el filtro que cambió la respuesta por un texto fijo. `fallo`: es una disculpa. */
+  respuesta: { texto: string; fuentes?: Fuente[]; bloqueo?: Filtro; fallo?: true }
   sin_cupo: { motivo: MotivoSinCupo }
 }
 

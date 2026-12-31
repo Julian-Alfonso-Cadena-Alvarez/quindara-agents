@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { enlaceDemo, enlaceSeccion, enteroDe, paginaDe } from './rutas.ts'
+import { enlaceDemo, enlaceEnVivo, enlaceSeccion, enteroDe, paginaDe, pideEnVivo } from './rutas.ts'
 
 describe('rutas', () => {
   it.each([
@@ -16,6 +16,19 @@ describe('rutas', () => {
   it('arma el enlace a una persona y a una pregunta', () => {
     expect(enlaceDemo(2)).toBe('/demo?persona=2')
     expect(enlaceDemo(2, 4)).toBe('/demo?persona=2&pregunta=4')
+  })
+
+  it('arma el enlace al chat en vivo, con o sin persona', () => {
+    expect(enlaceEnVivo()).toBe('/demo?modo=en-vivo')
+    expect(enlaceEnVivo(2)).toBe('/demo?persona=2&modo=en-vivo')
+  })
+
+  it('solo `en-vivo` pide el chat en vivo', () => {
+    const pide = (busqueda: string) => pideEnVivo(new URLSearchParams(busqueda))
+    expect(pide('modo=en-vivo')).toBe(true)
+    for (const otro of ['', 'modo=', 'modo=otro', 'modo=en_vivo', 'modo=EN-VIVO']) {
+      expect(pide(otro)).toBe(false)
+    }
   })
 
   it('el enlace a una sección lleva documento y ancla', () => {

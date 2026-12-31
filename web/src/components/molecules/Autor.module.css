@@ -1,0 +1,25 @@
+.autor {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-4);
+}
+
+.foto {
+  flex: none;
+  width: var(--foto-autor);
+  height: var(--foto-autor);
+  border-radius: var(--radio-redondo);
+}
+
+.nombre {
+  font-size: var(--texto-l);
+  font-weight: var(--peso-medio);
+}
+
+.perfil {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  color: inherit;
+}

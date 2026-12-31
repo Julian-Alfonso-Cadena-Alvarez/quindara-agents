@@ -1,4 +1,3 @@
-import { Flecha } from '../atoms/Flecha.tsx'
 import estilos from './DiagramaRecorrido.module.css'
 
 export interface PasoDiagrama {
@@ -8,30 +7,15 @@ export interface PasoDiagrama {
   consulta?: string
 }
 
-/** Camino de una pregunta: horizontal si cabe, vertical en pantallas angostas. */
+/** Camino de una pregunta, con los pasos numerados. */
 export function DiagramaRecorrido({ pasos }: { pasos: readonly PasoDiagrama[] }) {
   return (
     <ol className={estilos.diagrama}>
-      {pasos.map(({ titulo, texto, consulta }, i) => (
-        <li key={titulo} className={estilos.paso}>
-          {i > 0 && (
-            <>
-              <span className={estilos.bajando}>
-                <Flecha hacia="abajo" activa />
-              </span>
-              <span className={estilos.avanzando}>
-                <Flecha hacia="derecha" activa />
-              </span>
-            </>
-          )}
-          <h3 className={estilos.caja}>{titulo}</h3>
-          {consulta && (
-            <>
-              <span className={estilos.idaYVuelta} aria-hidden="true" />
-              <p className={`${estilos.caja} ${estilos.consulta}`}>{consulta}</p>
-            </>
-          )}
+      {pasos.map(({ titulo, texto, consulta }) => (
+        <li key={titulo} className={consulta ? `${estilos.paso} ${estilos.consulta}` : estilos.paso}>
+          <h3 className={estilos.titulo}>{titulo}</h3>
           <p className={estilos.texto}>{texto}</p>
+          {consulta && <p className={estilos.usa}>{consulta}</p>}
         </li>
       ))}
     </ol>

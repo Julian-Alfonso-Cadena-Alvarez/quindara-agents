@@ -11,13 +11,18 @@ export const activo = (agente = 'estado_cuenta'): EventoAgente => ({
   datos: { agente },
 })
 
-export const herramienta = (nombre: string, resultado_resumido = 'ok'): EventoAgente => ({
+export const herramienta = (
+  nombre: string,
+  resultado_resumido = 'ok',
+  creditos?: number[],
+): EventoAgente => ({
   evento: 'herramienta',
   datos: {
     agente: 'estado_cuenta',
     nombre,
     argumentos_sin_pii: { credito_id: 1 },
     resultado_resumido,
+    ...(creditos && { creditos }),
   },
 })
 

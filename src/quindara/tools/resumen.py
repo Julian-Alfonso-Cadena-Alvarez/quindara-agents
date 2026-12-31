@@ -8,6 +8,7 @@ Toda herramienta devuelve un modelo que hereda de `ResultadoHerramienta` y se de
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 
 from agent_framework import Content
 from pydantic import BaseModel, Field, ValidationError
@@ -46,6 +47,29 @@ def resumen_de_resultado(contenido: Content) -> str:
     except (ValueError, KeyError, TypeError):
         return SIN_RESULTADO
     return resumen if isinstance(resumen, str) else SIN_RESULTADO
+
+
+def creditos_de_resultado(contenido: Content) -> list[int]:
+    """Los `credito_id` que trae el resultado, sin repetir y en orden de aparición."""
+    if contenido.exception is not None:
+        return []
+    try:
+        datos = json.loads(str(contenido.result))
+    except ValueError:
+        return []
+    return list(dict.fromkeys(_ids_de_credito(datos)))
+
+
+def _ids_de_credito(dato: object) -> Iterator[int]:
+    if isinstance(dato, dict):
+        for clave, valor in dato.items():
+            if clave == "credito_id" and type(valor) is int:  # `bool` también es `int`
+                yield valor
+            else:
+                yield from _ids_de_credito(valor)
+    elif isinstance(dato, list):
+        for elemento in dato:
+            yield from _ids_de_credito(elemento)
 
 
 def pendiente_de_resultado(contenido: Content) -> PendienteDeAprobacion | None:

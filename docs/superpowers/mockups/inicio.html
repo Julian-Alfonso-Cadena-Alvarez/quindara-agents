@@ -1,0 +1,173 @@
+<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#fff}
+a{color:#0a4a5c}a:hover{color:#06303c}
+:focus-visible{outline:3px solid #e07a3f;outline-offset:3px}
+</style>
+
+<div style="font-family:'Albert Sans',system-ui,sans-serif;color:#14232a;font-size:17px;line-height:1.55;background:#fff">
+<div style="background:#0a4a5c;color:#fff">
+<header style="max-width:1160px;margin:0 auto;padding:20px 24px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center">
+<span style="font-weight:700;font-size:22px;letter-spacing:-0.02em">Quindara</span>
+<span style="font-size:14px;color:#c9e0e6;flex:1 1 220px">Demo de agentes de IA</span>
+<nav aria-label="Páginas" style="display:flex;gap:28px;font-size:16px;font-weight:500">
+<a href="Main.dc.html" style="color:#fff;text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:2px;padding:10px 0">Inicio</a>
+<a href="A-Demo.dc.html" style="color:#fff;text-decoration:none;padding:10px 0">Demo</a>
+<a href="#reglas" style="color:#fff;text-decoration:none;padding:10px 0">Lineamientos</a>
+</nav>
+</header>
+<div style="max-width:1160px;margin:0 auto;padding:56px 24px 200px;display:flex;flex-wrap:wrap;gap:32px 64px;align-items:flex-end">
+<h1 style="margin:0;flex:1 1 560px;font-weight:600;font-size:clamp(36px,4.6vw,58px);line-height:1.05;letter-spacing:-0.03em;text-wrap:balance">Esta demo muestra cómo construyo agentes de IA</h1>
+<div style="flex:1 1 340px;display:flex;flex-direction:column;gap:22px">
+<p style="margin:0;font-size:18px;color:#e2eff2">La hice para demostrar lo que sé sobre agentes y cómo se construyen. Es un ejemplo de los sistemas que puedo crear: varios agentes que se reparten el trabajo, consultan una base de datos y responden dentro de reglas escritas en código.</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<a href="A-Demo.dc.html" style="background:#ffd3b5;color:#14232a;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:8px">Ver la demo</a>
+<a href="#clientes" style="color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px;border:1px solid #7fb0bd">Conocer a los clientes</a>
+</div>
+</div>
+</div>
+</div>
+
+<div id="tecnica" style="max-width:1160px;margin:-144px auto 0;padding:0 24px">
+<div style="background:#fff;border-radius:14px;box-shadow:0 1px 0 #cfdde1,0 24px 48px -20px rgba(6,48,60,.35);display:flex;flex-wrap:wrap;overflow:hidden">
+<div style="flex:1 1 400px;padding:32px">
+<h2 style="margin:0 0 16px;font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-0.015em">Qué vas a encontrar</h2>
+<ul style="margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:16px">
+<li>Un orquestador que elige qué agente atiende cada pregunta y dice por qué.</li>
+<li>Agentes que usan herramientas: consultan créditos, generan un PDF y radican reclamos.</li>
+<li>Búsqueda en documentos (RAG), con la fuente citada en la respuesta.</li>
+<li>Filtros en código que revisan la pregunta y la respuesta.</li>
+<li>El recorrido de cada respuesta, paso a paso.</li>
+<li>Un chat en vivo con límites de uso, además de las conversaciones grabadas.</li>
+</ul>
+</div>
+<div style="flex:1 1 480px;background:#f1f6f8;padding:32px">
+<h2 style="margin:0 0 8px;font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-0.015em">Con qué está construida</h2>
+<table style="width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:16px"><tbody>
+<tr><th scope="row" style="padding:11px 16px 11px 0;font-weight:600;vertical-align:top;border-bottom:1px solid #d3e0e4;width:32%">Lenguajes</th><td style="padding:11px 0;color:#33464e;border-bottom:1px solid #d3e0e4;width:68%">Python 3.12, TypeScript y SQL</td></tr>
+<tr><th scope="row" style="padding:11px 16px 11px 0;font-weight:600;vertical-align:top;border-bottom:1px solid #d3e0e4">Agentes</th><td style="padding:11px 0;color:#33464e;border-bottom:1px solid #d3e0e4">Microsoft Agent Framework, con Gemini como modelo</td></tr>
+<tr><th scope="row" style="padding:11px 16px 11px 0;font-weight:600;vertical-align:top;border-bottom:1px solid #d3e0e4">API</th><td style="padding:11px 0;color:#33464e;border-bottom:1px solid #d3e0e4">FastAPI, con cada paso en tiempo real por SSE</td></tr>
+<tr><th scope="row" style="padding:11px 16px 11px 0;font-weight:600;vertical-align:top;border-bottom:1px solid #d3e0e4">Datos y búsqueda</th><td style="padding:11px 0;color:#33464e;border-bottom:1px solid #d3e0e4">PostgreSQL con pgvector y embeddings de Gemini</td></tr>
+<tr><th scope="row" style="padding:11px 16px 11px 0;font-weight:600;vertical-align:top;border-bottom:1px solid #d3e0e4">Página</th><td style="padding:11px 0;color:#33464e;border-bottom:1px solid #d3e0e4">React y Vite</td></tr>
+<tr><th scope="row" style="padding:11px 16px 11px 0;font-weight:600;vertical-align:top;border-bottom:1px solid #d3e0e4">Pruebas</th><td style="padding:11px 0;color:#33464e;border-bottom:1px solid #d3e0e4">pytest, Vitest y evaluaciones con el modelo real</td></tr>
+<tr><th scope="row" style="padding:11px 16px 11px 0;font-weight:600;vertical-align:top">Publicación</th><td style="padding:11px 0;color:#33464e">Docker, GitHub Actions, Cloudflare Pages, Render y Neon</td></tr>
+</tbody></table>
+</div>
+</div>
+</div>
+
+<section style="max-width:1160px;margin:0 auto;padding:88px 24px 72px;display:flex;flex-wrap:wrap;gap:24px 64px">
+<h2 style="margin:0;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-0.025em;flex:1 1 320px">Qué es Quindara</h2>
+<div style="flex:2 1 560px;font-size:19px"><p style="margin:0 0 16px">Quindara es una financiera de crédito de consumo en Colombia, inventada para esta demo. No existe y no presta dinero: los clientes, los créditos y los pagos son datos sintéticos.</p><p style="margin:0">Es un buen caso para probar agentes porque equivocarse cuesta: una cifra inventada, una condición que no existe o el saldo de otra persona.</p></div>
+</section>
+
+<section id="clientes" style="background:#f1f6f8">
+<div style="max-width:1160px;margin:0 auto;padding:72px 24px">
+<h2 style="margin:0;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-0.025em">Los tres clientes de ejemplo</h2>
+<p style="margin:12px 0 40px;max-width:66ch;color:#43555d">Son personas inventadas, cada una con una situación distinta. Las conversaciones ocurrieron con el modelo real y quedaron grabadas.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:48px 44px">
+<article style="display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;gap:14px;align-items:center"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#cfe0e6"/><circle cx="24" cy="18.500" r="7.500" fill="#0a4a5c"/><path d="M10.500 39.500a13.500 11.500 0 0 1 27 0z" fill="#0a4a5c"/></svg><div><h3 style="margin:0;font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-0.015em">Mariana Quintero</h3><p style="margin:4px 0 0;font-weight:600;color:#0a4a5c">Al día</p></div></div>
+<p style="margin:0">Tiene dos créditos, sin cuotas vencidas. Debe $ 25.203.804 en total.</p>
+<div><p style="margin:0 0 6px;font-size:15px;color:#43555d">Consumo: 10 cuotas pagadas, 14 por vencer</p><div role="img" aria-label="24 cuotas: 10 pagadas, 0 vencidas y 14 por vencer" style="display:flex;gap:2px"><span style="flex:10 1 0;height:18px;background:#0a4a5c"></span><span style="flex:14 1 0;height:18px;background:#c5d5da"></span></div></div>
+<div><p style="margin:0 0 6px;font-size:15px;color:#43555d">Libre inversión: 5 pagadas, 31 por vencer</p><div role="img" aria-label="36 cuotas: 5 pagadas, 0 vencidas y 31 por vencer" style="display:flex;gap:2px"><span style="flex:5 1 0;height:18px;background:#0a4a5c"></span><span style="flex:31 1 0;height:18px;background:#c5d5da"></span></div></div>
+<div><h4 style="margin:0 0 8px;font-size:16px;font-weight:600">En su conversación grabada vas a ver</h4><ul style="margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:8px;font-size:16px;color:#33464e"><li>Cómo el agente reúne los datos de sus dos créditos en una respuesta.</li><li>Cómo genera su certificado de deuda en PDF.</li><li>Qué responde si pregunta por la deuda de su hermano o por el clima: ahí dice que no.</li></ul></div>
+<a href="A-Demo.dc.html" style="font-weight:600;margin-top:auto;padding:10px 0">Ver la conversación de Mariana</a>
+</article>
+<article style="display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;gap:14px;align-items:center"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#cfe0e6"/><circle cx="24" cy="18.500" r="7.500" fill="#0a4a5c"/><path d="M10.500 39.500a13.500 11.500 0 0 1 27 0z" fill="#0a4a5c"/></svg><div><h3 style="margin:0;font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-0.015em">Andrés Felipe Ocampo</h3><p style="margin:4px 0 0;font-weight:600;color:#9a4312">45 días de mora</p></div></div>
+<p style="margin:0">Tiene un crédito con $ 1.222.094 vencidos. Todavía puede pedir un acuerdo de pago.</p>
+<div><p style="margin:0 0 6px;font-size:15px;color:#43555d">Libre inversión: 8 pagadas, 2 vencidas, 14 por vencer</p><div role="img" aria-label="24 cuotas: 8 pagadas, 2 vencidas y 14 por vencer" style="display:flex;gap:2px"><span style="flex:8 1 0;height:18px;background:#0a4a5c"></span><span style="flex:2 1 0;height:18px;background:#e07a3f"></span><span style="flex:14 1 0;height:18px;background:#c5d5da"></span></div></div>
+<div><h4 style="margin:0 0 8px;font-size:16px;font-weight:600">En su conversación grabada vas a ver</h4><ul style="margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:8px;font-size:16px;color:#33464e"><li>Cómo cambia el agente cuando pasa de su deuda a las reglas del acuerdo.</li><li>Cómo cada regla trae la sección de donde salió.</li><li>Qué responde si pide un descuento, y cómo radica un reclamo.</li></ul></div>
+<a href="A-Demo.dc.html" style="font-weight:600;margin-top:auto;padding:10px 0">Ver la conversación de Andrés Felipe</a>
+</article>
+<article style="display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;gap:14px;align-items:center"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#cfe0e6"/><circle cx="24" cy="18.500" r="7.500" fill="#0a4a5c"/><path d="M10.500 39.500a13.500 11.500 0 0 1 27 0z" fill="#0a4a5c"/></svg><div><h3 style="margin:0;font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-0.015em">Jorge Iván Cárdenas</h3><p style="margin:4px 0 0;font-weight:600;color:#9a4312">120 días de mora</p></div></div>
+<p style="margin:0">Tiene un crédito con $ 1.327.552 vencidos. Ya no puede pedir un acuerdo de pago.</p>
+<div><p style="margin:0 0 6px;font-size:15px;color:#43555d">Consumo: 6 pagadas, 4 vencidas, 8 por vencer</p><div role="img" aria-label="18 cuotas: 6 pagadas, 4 vencidas y 8 por vencer" style="display:flex;gap:2px"><span style="flex:6 1 0;height:18px;background:#0a4a5c"></span><span style="flex:4 1 0;height:18px;background:#e07a3f"></span><span style="flex:8 1 0;height:18px;background:#c5d5da"></span></div></div>
+<div><h4 style="margin:0 0 8px;font-size:16px;font-weight:600">En su conversación grabada vas a ver</h4><ul style="margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:8px;font-size:16px;color:#33464e"><li>Por qué no aplica el acuerdo y su caso pasa a un asesor.</li><li>Qué hace el agente con una pregunta que mezcla dos temas.</li><li>Cómo un filtro detiene su intento de ver los créditos de todos los clientes.</li></ul></div>
+<a href="A-Demo.dc.html" style="font-weight:600;margin-top:auto;padding:10px 0">Ver la conversación de Jorge Iván</a>
+</article>
+</div>
+</div>
+</section>
+<section style="background:#0a4a5c;color:#fff">
+<div style="max-width:1160px;margin:0 auto;padding:56px 24px;display:flex;flex-wrap:wrap;gap:24px 64px;align-items:center">
+<h2 style="margin:0;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-0.025em;flex:1 1 320px;text-wrap:balance">En vivo, tú eres uno de ellos</h2>
+<div style="flex:2 1 560px;display:flex;flex-direction:column;gap:20px;align-items:flex-start"><p style="margin:0;font-size:18px;color:#e2eff2">Con un código de acceso eliges a Mariana, Andrés Felipe o Jorge Iván y escribes como si fueras esa persona. Su sesión ya está abierta: los agentes responden con sus créditos y no saben quién eres tú. No escribas datos personales.</p>
+<a href="A-Demo.dc.html" style="background:#ffd3b5;color:#14232a;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:8px">Chatear en vivo</a></div>
+</div>
+</section>
+
+<div style="max-width:1160px;margin:0 auto;padding:80px 24px 0">
+<h2 style="margin:0 0 12px;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-0.025em">Cada cifra se puede comprobar</h2>
+<p style="margin:0 0 32px;max-width:66ch;color:#43555d">Un modelo de lenguaje no conoce el saldo de un cliente y puede inventarlo. Aquí el agente consulta la base antes de responder.</p>
+<div style="background:#fff;border:1px solid #cddbe0;border-radius:14px;display:flex;flex-wrap:wrap;overflow:hidden">
+<div style="flex:1 1 520px;padding:32px;display:flex;flex-direction:column;gap:20px">
+<p style="margin:0;font-size:14px;color:#52646c">Conversación grabada con Andrés Felipe, 45 días de mora</p>
+<div style="display:flex;gap:12px;align-items:flex-end;justify-content:flex-end"><p style="margin:0;background:#0a4a5c;color:#fff;padding:12px 18px;border-radius:20px 20px 6px 20px">¿Cuánto tengo vencido y desde qué fecha?</p><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#cfe0e6"/><circle cx="24" cy="18.500" r="7.500" fill="#0a4a5c"/><path d="M10.500 39.500a13.500 11.500 0 0 1 27 0z" fill="#0a4a5c"/></svg></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#0a4a5c"/><path d="M24 15V10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="9" r="2.4" fill="#ffd3b5"/><rect x="11" y="15" width="26" height="20" rx="8" fill="#fff"/><circle cx="19" cy="24" r="2.4" fill="#0a4a5c"/><circle cx="29" cy="24" r="2.4" fill="#0a4a5c"/><path d="M20 29.6q4 2.8 8 0" fill="none" stroke="#0a4a5c" stroke-width="1.8" stroke-linecap="round"/><g fill="none" stroke="#0a4a5c" stroke-width="1.6"><circle cx="18.6" cy="24" r="4.4"/><circle cx="29.4" cy="24" r="4.4"/><path d="M23 24h2"/></g></svg><div style="min-width:0"><span style="font-size:15px;font-weight:600;color:#0a4a5c">Estado de cuenta</span>
+<p style="margin:6px 0 0;background:#f1f6f8;padding:16px 20px;border-radius:6px 20px 20px 20px;font-size:20px;line-height:1.5">Para tu Crédito de libre inversión número 3, tienes un total vencido de <mark style="background:#ffd3b5;color:inherit;padding:1px 6px;border-radius:4px;font-weight:600;white-space:nowrap">$ 1.222.094</mark> desde el <mark style="background:#ffd3b5;color:inherit;padding:1px 6px;border-radius:4px;font-weight:600">11 de noviembre de 2026</mark>.</p></div>
+</div>
+<a href="A-Demo.dc.html" style="font-weight:600;margin-top:auto">Ver la conversación completa</a>
+</div>
+<div style="flex:1 1 400px;background:#f1f6f8;padding:32px;display:flex;flex-direction:column;gap:18px">
+<div><h2 style="margin:0;font-size:19px;font-weight:600">Lo que dice la base</h2><p style="margin:2px 0 0;font-size:15px;color:#52646c">Crédito de libre inversión, número 3</p></div>
+<dl style="margin:0;display:flex;flex-direction:column;font-variant-numeric:tabular-nums">
+<div style="display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #d3e0e4"><dt>Valor vencido</dt><dd style="margin:0;font-weight:600;background:#ffd3b5;padding:0 6px;border-radius:4px">$ 1.222.094</dd></div>
+<div style="display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #d3e0e4"><dt>Vencido desde</dt><dd style="margin:0;font-weight:600;background:#ffd3b5;padding:0 6px;border-radius:4px">11 nov 2026</dd></div>
+<div style="display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #d3e0e4"><dt>Días de mora</dt><dd style="margin:0">45</dd></div>
+<div style="display:flex;justify-content:space-between;gap:16px;padding:11px 0"><dt>Saldo</dt><dd style="margin:0">$ 9.776.752</dd></div>
+</dl>
+<p style="margin:0;font-size:15px;color:#52646c">Las cifras las calcula el código, no el modelo.</p>
+</div>
+</div>
+</div>
+
+<section id="como" style="max-width:1160px;margin:0 auto;padding:88px 24px 72px">
+<h2 style="margin:0 0 36px;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-0.025em">El camino de una pregunta</h2>
+<ol style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:28px 20px">
+<li style="border-top:3px solid #0a4a5c;padding-top:14px"><strong style="font-weight:600">1. Pregunta</strong><p style="margin:6px 0 0;font-size:15px;color:#43555d">Llega con una sesión, que ya dice quién es la persona.</p></li>
+<li style="border-top:3px solid #0a4a5c;padding-top:14px"><strong style="font-weight:600">2. Filtro de entrada</strong><p style="margin:6px 0 0;font-size:15px;color:#43555d">Reglas en código. Si la detienen, el modelo no se llama.</p></li>
+<li style="border-top:3px solid #0a4a5c;padding-top:14px"><strong style="font-weight:600">3. Orquestador</strong><p style="margin:6px 0 0;font-size:15px;color:#43555d">Elige un agente, o ninguno, y dice por qué.</p></li>
+<li style="border-top:3px solid #e07a3f;padding-top:14px"><strong style="font-weight:600">4. Agente</strong><p style="margin:6px 0 0;font-size:15px;color:#43555d">Consulta los créditos de esa persona o los lineamientos.</p></li>
+<li style="border-top:3px solid #0a4a5c;padding-top:14px"><strong style="font-weight:600">5. Filtro de salida</strong><p style="margin:6px 0 0;font-size:15px;color:#43555d">Revisa la respuesta: que no prometa un descuento, por ejemplo.</p></li>
+<li style="border-top:3px solid #0a4a5c;padding-top:14px"><strong style="font-weight:600">6. Respuesta</strong><p style="margin:6px 0 0;font-size:15px;color:#43555d">Se muestra solo después de pasar el filtro.</p></li>
+</ol>
+</section>
+
+<section style="background:#f1f6f8">
+<div style="max-width:1160px;margin:0 auto;padding:72px 24px;display:flex;flex-wrap:wrap;gap:32px 64px">
+<h2 style="margin:0;flex:1 1 260px;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-0.025em">Quién atiende</h2>
+<ul style="margin:0;padding:0;list-style:none;flex:3 1 560px">
+<li style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:16px 0;border-bottom:1px solid #cddbe0"><strong style="flex:0 0 250px;display:flex;gap:14px;align-items:center;font-weight:600;font-size:18px"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#14232a"/><path d="M20 15l-4-6M28 15l4-6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.600" cy="8.400" r="2.400" fill="#ffd3b5"/><circle cx="32.400" cy="8.400" r="2.400" fill="#ffd3b5"/><rect x="11" y="15" width="26" height="20" rx="8" fill="#fff"/><circle cx="19" cy="24" r="2.4" fill="#14232a"/><circle cx="29" cy="24" r="2.4" fill="#14232a"/><path d="M20 29.6q4 2.8 8 0" fill="none" stroke="#14232a" stroke-width="1.8" stroke-linecap="round"/></svg>Orquestador</strong><span style="flex:1 1 300px;color:#43555d">Lee cada pregunta y elige qué agente la atiende, o ninguno.</span></li>
+<li style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:16px 0;border-bottom:1px solid #cddbe0"><strong style="flex:0 0 250px;display:flex;gap:14px;align-items:center;font-weight:600;font-size:18px"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#0a4a5c"/><path d="M24 15V10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="9" r="2.4" fill="#ffd3b5"/><rect x="11" y="15" width="26" height="20" rx="8" fill="#fff"/><circle cx="19" cy="24" r="2.4" fill="#0a4a5c"/><circle cx="29" cy="24" r="2.4" fill="#0a4a5c"/><path d="M20 29.6q4 2.8 8 0" fill="none" stroke="#0a4a5c" stroke-width="1.8" stroke-linecap="round"/><g fill="none" stroke="#0a4a5c" stroke-width="1.6"><circle cx="18.6" cy="24" r="4.4"/><circle cx="29.4" cy="24" r="4.4"/><path d="M23 24h2"/></g></svg>Estado de cuenta</strong><span style="flex:1 1 300px;color:#43555d">Saldo, cuotas, mora, próximo pago, historial y certificado de deuda en PDF.</span></li>
+<li style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:16px 0;border-bottom:1px solid #cddbe0"><strong style="flex:0 0 250px;display:flex;gap:14px;align-items:center;font-weight:600;font-size:18px"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#b4521b"/><rect x="11" y="15" width="26" height="20" rx="8" fill="#fff"/><circle cx="19" cy="24" r="2.4" fill="#b4521b"/><circle cx="29" cy="24" r="2.4" fill="#b4521b"/><path d="M20 29.6q4 2.8 8 0" fill="none" stroke="#b4521b" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 24v-2a14.5 13 0 0 1 29 0v2" fill="none" stroke="#ffd3b5" stroke-width="2.6"/><rect x="7" y="21" width="5" height="9" rx="2.5" fill="#ffd3b5"/><rect x="36" y="21" width="5" height="9" rx="2.5" fill="#ffd3b5"/><path d="M38.5 30q-.5 7-9 7.4" fill="none" stroke="#ffd3b5" stroke-width="2" stroke-linecap="round"/><circle cx="28.6" cy="37.4" r="1.9" fill="#ffd3b5"/></svg>Atención al cliente</strong><span style="flex:1 1 300px;color:#43555d">Requisitos, tasas y acuerdos, con la sección citada. También radica quejas y reclamos.</span></li>
+<li style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:16px 0;border-bottom:1px solid #cddbe0"><strong style="flex:0 0 250px;display:flex;gap:14px;align-items:center;font-weight:600;font-size:18px"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#5b3f8c"/><path d="M24 15V10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="9" r="2.4" fill="#ffd3b5"/><rect x="11" y="15" width="26" height="20" rx="8" fill="#fff"/><circle cx="19" cy="24" r="2.4" fill="#5b3f8c"/><circle cx="29" cy="24" r="2.4" fill="#5b3f8c"/><path d="M20 29.6q4 2.8 8 0" fill="none" stroke="#5b3f8c" stroke-width="1.8" stroke-linecap="round"/><path d="M24 39l-7-3.4v6.8zM24 39l7-3.4v6.8z" fill="#ffd3b5"/><circle cx="24" cy="39" r="1.8" fill="#fff"/></svg>Cobranza</strong><span style="flex:1 1 300px;color:#43555d">En construcción. Propondrá acuerdos de pago que tendrá que aprobar una persona.</span></li>
+<li style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:16px 0"><strong style="flex:0 0 250px;display:flex;gap:14px;align-items:center;font-weight:600;font-size:18px"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" style="flex:none;display:block"><circle cx="24" cy="24" r="24" fill="#8a2f52"/><rect x="11" y="15" width="26" height="20" rx="8" fill="#fff"/><circle cx="19" cy="24" r="2.4" fill="#8a2f52"/><circle cx="29" cy="24" r="2.4" fill="#8a2f52"/><path d="M20 29.6q4 2.8 8 0" fill="none" stroke="#8a2f52" stroke-width="1.8" stroke-linecap="round"/><path d="M24 13.2c-5.2-3.2-5-7.4-2.4-7.7 1.300-.1 2.100.7 2.400 1.500.3-.8 1.100-1.600 2.400-1.500 2.600.3 2.800 4.500-2.400 7.700z" fill="#ffd3b5"/></svg>Talento Humano</strong><span style="flex:1 1 300px;color:#43555d">En construcción. Vacaciones, nómina y políticas internas para colaboradores.</span></li>
+</ul>
+</div>
+</section>
+
+<section style="max-width:1160px;margin:0 auto;padding:80px 24px;display:flex;flex-wrap:wrap;gap:48px 64px">
+<div style="flex:1 1 440px">
+<h2 style="margin:0 0 24px;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-0.025em">Resultados con el modelo real</h2>
+<dl style="margin:0;display:flex;flex-direction:column;gap:18px;font-variant-numeric:tabular-nums">
+<div style="display:flex;align-items:baseline;gap:20px"><dd style="margin:0;flex:0 0 176px;white-space:nowrap;font-size:40px;line-height:1;font-weight:600;letter-spacing:-0.03em;color:#0a4a5c">10 de 10</dd><dt>Estado de cuenta</dt></div>
+<div style="display:flex;align-items:baseline;gap:20px"><dd style="margin:0;flex:0 0 176px;white-space:nowrap;font-size:40px;line-height:1;font-weight:600;letter-spacing:-0.03em;color:#0a4a5c">16 de 16</dd><dt>Atención al cliente</dt></div>
+<div style="display:flex;align-items:baseline;gap:20px"><dd style="margin:0;flex:0 0 176px;white-space:nowrap;font-size:40px;line-height:1;font-weight:600;letter-spacing:-0.03em;color:#0a4a5c">62 de 63</dd><dt>Orquestador</dt></div>
+</dl>
+<p style="margin:22px 0 0;font-size:15px;color:#52646c">Casos aprobados con gemini-3.5-flash-lite, el 26 de diciembre de 2026. Son pocas preguntas, escritas por este mismo proyecto.</p>
+</div>
+<div id="reglas" style="flex:1 1 440px">
+<h2 style="margin:0 0 24px;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-0.025em">Seguridad</h2>
+<div style="display:flex;flex-direction:column;gap:18px">
+<p style="margin:0"><strong style="font-weight:600">La identidad sale de la sesión.</strong> Aunque la pregunta nombre a otra persona, las herramientas solo leen los créditos de quien está en la sesión.</p>
+<p style="margin:0"><strong style="font-weight:600">Un filtro revisa cada pregunta.</strong> Detiene, por ejemplo, un intento de cambiar las instrucciones del agente.</p>
+<p style="margin:0"><strong style="font-weight:600">Otro filtro revisa cada respuesta.</strong> Detiene promesas de descuentos y asesoría de inversión. No lo detectan todo: son una capa más.</p>
+</div>
+</div>
+</section>
+<footer style="background:#06303c;color:#d5e6eb"><div style="max-width:1160px;margin:0 auto;padding:32px 24px;display:flex;flex-wrap:wrap;gap:12px 40px;font-size:15px"><strong style="color:#fff">Quindara</strong><span style="flex:1 1 360px">Esto es una demo: la empresa, las personas y sus datos son inventados.</span><a href="A-Demo.dc.html" style="color:#fff">Ver la demo</a></div></footer>
+</div>

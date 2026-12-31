@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { urlArchivo } from '../api/carga.ts'
 import { creditoDelCertificado } from '../api/certificado.ts'
 import type { Herramienta } from '../api/eventos.ts'
 import type { Fase } from '../api/fuente.ts'
@@ -14,9 +15,7 @@ import { Esperando } from '../components/atoms/Esperando.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
 import { ControlesReproduccion } from '../components/molecules/ControlesReproduccion.tsx'
 import { DatosGrabacion } from '../components/molecules/DatosGrabacion.tsx'
-import { DecisionAsesor } from '../components/molecules/DecisionAsesor.tsx'
 import { Conversacion } from '../components/organisms/Conversacion.tsx'
-import { FichaPersona } from '../components/organisms/FichaPersona.tsx'
 import { HojaMensaje } from '../components/templates/HojaMensaje.tsx'
 import type { Personaje } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
@@ -92,14 +91,14 @@ function Reproduccion({
 
   // La decisión llega cuando ya se leyó la respuesta: la del último turno espera a que se escriba.
   const leyendo = lista !== null && lista.estado.escribiendo !== null
-  const cierre = useCallback(
+  const decisiones = useCallback(
     (turno: Turno) => {
       const decision = grabada?.turnos[turno.numero - 1]?.decision
       if (decision === undefined || !turno.chat.some(({ evento }) => evento === 'respuesta')) {
-        return null
+        return []
       }
-      if (leyendo && turno.numero === turnos.length) return null
-      return <DecisionAsesor acuerdoId={decision.acuerdo_id} decision={decision.estado} />
+      if (leyendo && turno.numero === turnos.length) return []
+      return [{ acuerdoId: decision.acuerdo_id, estado: decision.estado }]
     },
     [grabada, leyendo, turnos.length],
   )
@@ -151,49 +150,47 @@ function Reproduccion({
 
   const { grabacion, estado, controles } = lista
   return (
-    <>
-      {grabacion.contexto && (
-        <FichaPersona
-          nombre={personaje.nombre}
-          contexto={grabacion.contexto}
-          onAbrir={controles.pausar}
-        />
-      )}
-      <Conversacion
-        titulo={grabacion.titulo}
-        usuario={personaje.nombreCorto}
-        turnos={turnos}
-        enCurso={estado.fase === 'en_curso'}
-        escribiendo={estado.escribiendo}
-        corrida={estado.corrida}
-        pausado={estado.fase === 'pausado'}
-        velocidad={estado.velocidad}
-        saltada={estado.saltada}
-        anuncio={ANUNCIOS[estado.fase] ?? ''}
-        datos={
-          <>
-            <DatosGrabacion fecha={grabacion.fecha_grabacion} modelo={grabacion.modelo} />
-            {selector}
-          </>
-        }
-        extra={notaCertificado}
-        cierre={cierre}
-        onVerAnterior={controles.pausar}
-        onAbrirFuente={controles.pausar}
-        pie={
-          <ControlesReproduccion
-            fase={estado.fase}
-            velocidad={estado.velocidad}
-            pasosVistos={estado.pasos.length}
-            totalPasos={estado.totalPasos}
-            onPausar={controles.pausar}
-            onReanudar={controles.reanudar}
-            onReiniciar={controles.reiniciar}
-            onFinal={controles.saltarAlFinal}
-            onVelocidad={controles.cambiarVelocidad}
+    <Conversacion
+      titulo={grabacion.titulo}
+      usuario={personaje.nombreCorto}
+      nombre={personaje.nombre}
+      ficha={grabacion.contexto ?? null}
+      turnos={turnos}
+      enCurso={estado.fase === 'en_curso'}
+      escribiendo={estado.escribiendo}
+      corrida={estado.corrida}
+      pausado={estado.fase === 'pausado'}
+      velocidad={estado.velocidad}
+      saltada={estado.saltada}
+      anuncio={ANUNCIOS[estado.fase] ?? ''}
+      datos={
+        <>
+          <DatosGrabacion
+            fecha={grabacion.fecha_grabacion}
+            modelo={grabacion.modelo}
+            archivo={urlArchivo(`${grabacion.id}.json`)}
           />
-        }
-      />
-    </>
+          {selector}
+        </>
+      }
+      extra={notaCertificado}
+      decisiones={decisiones}
+      onElegirAnterior={controles.pausar}
+      onAbrirDatos={controles.pausar}
+      onAbrirFuente={controles.pausar}
+      pie={
+        <ControlesReproduccion
+          fase={estado.fase}
+          velocidad={estado.velocidad}
+          pasosVistos={estado.pasos.length}
+          totalPasos={estado.totalPasos}
+          onPausar={controles.pausar}
+          onReanudar={controles.reanudar}
+          onReiniciar={controles.reiniciar}
+          onFinal={controles.saltarAlFinal}
+          onVelocidad={controles.cambiarVelocidad}
+        />
+      }
+    />
   )
 }

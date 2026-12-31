@@ -1,17 +1,25 @@
+/* Del mismo color que la barra: se ven como una sola pieza. La hoja que sigue se monta abajo. */
 .portada {
+  --color-foco: var(--color-sobre-banda);
+
   display: grid;
+  gap: var(--espacio-5) var(--espacio-7);
+  padding: var(--espacio-5) var(--margen-inicio) calc(var(--monta-hoja) + var(--espacio-6));
+  background: var(--color-banda);
+  color: var(--color-sobre-banda);
 }
 
-.texto {
+.quien,
+.porque {
   display: grid;
-  align-content: center;
+  align-content: start;
   gap: var(--espacio-5);
-  padding: var(--espacio-6) var(--espacio-4);
 }
 
 .titular {
   font-size: var(--texto-titular);
-  line-height: 1.1;
+  line-height: var(--interlinea-titular);
+  letter-spacing: var(--apretado);
   text-wrap: balance;
 }
 
@@ -26,29 +34,11 @@
   gap: var(--espacio-3);
 }
 
-.aclaracion {
-  max-width: var(--largo-linea);
-  color: var(--color-tinta-suave);
-}
-
-.ejemplo {
-  display: grid;
-  min-width: 0;
-  min-height: var(--alto-ejemplo);
-  padding: var(--espacio-5) var(--espacio-4);
-  background: var(--color-acento-tenue);
-}
-
 @media (min-width: 60rem) {
-  .doble {
-    grid-template-columns: minmax(0, 1fr) var(--ancho-recorrido);
-  }
-
-  .texto {
-    padding: var(--espacio-7) var(--espacio-6);
-  }
-
-  .ejemplo {
-    padding: var(--espacio-5);
+  .portada {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: end;
+    padding-top: var(--espacio-7);
+    padding-bottom: calc(var(--monta-hoja) + var(--espacio-7));
   }
 }

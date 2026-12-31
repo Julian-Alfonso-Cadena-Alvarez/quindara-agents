@@ -6,6 +6,12 @@ export type EstadoAcuerdo = (typeof ESTADOS_ACUERDO)[number]
 export const DECISIONES = ['aprobado', 'rechazado'] as const satisfies readonly EstadoAcuerdo[]
 export type EstadoDecidido = (typeof DECISIONES)[number]
 
+/** Lo que un asesor ya decidió sobre un acuerdo. */
+export interface DecisionAcuerdo {
+  acuerdoId: number
+  estado: EstadoDecidido
+}
+
 /** Lo que ve quien decide. Las cifras llegan ya escritas por la API. */
 export interface Acuerdo {
   id: number

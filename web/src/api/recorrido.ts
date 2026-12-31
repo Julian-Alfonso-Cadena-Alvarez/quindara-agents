@@ -31,10 +31,20 @@ export interface Recorrido {
   acciones: Accion[]
   /** Herramientas de los agentes del turno que no se han usado. */
   libres: { nombre: string; casilla: number }[]
+  /** `omitida`: el turno terminó sin un texto completo del modelo que revisar. */
+  salida: 'hecho' | 'pendiente' | 'omitida'
   /** `null` mientras no termine el turno. */
   final: { evento: EventoDe<'respuesta' | 'sin_cupo'>; indice: number } | null
   /** El filtro que detuvo el turno; `null` si ninguno, o si la grabación no lo dice. */
   bloqueo: Filtro | null
+}
+
+function estadoSalida(final: Recorrido['final'], conAgente: boolean): Recorrido['salida'] {
+  if (final === null) return 'pendiente'
+  if (final.evento.evento === 'sin_cupo') return 'omitida'
+  const { bloqueo, fallo } = final.evento.datos
+  if (bloqueo) return bloqueo === 'salida' ? 'hecho' : 'omitida'
+  return conAgente && !fallo ? 'hecho' : 'omitida'
 }
 
 /**
@@ -122,6 +132,7 @@ export function armarRecorrido(
     },
     acciones,
     libres: [...libres].map(([nombre, casilla]) => ({ nombre, casilla })),
+    salida: estadoSalida(final, codigo !== null),
     final,
     bloqueo,
   }

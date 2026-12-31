@@ -10,5 +10,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/pruebas/preparar.ts'],
+    // Vitest vacía los .css: contraste.test.ts los lee como texto.
+    css: { include: [/\.css\?raw$/] },
   },
 })

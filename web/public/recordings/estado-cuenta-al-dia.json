@@ -5,10 +5,10 @@
   "canal": "clientes",
   "persona_id": 1,
   "personaje": "Mariana Quintero Salazar",
-  "fecha_grabacion": "2026-12-26T10:34:29-05:00",
+  "fecha_grabacion": "2026-12-30T20:47:42-05:00",
   "modelo": "gemini-3.5-flash-lite",
   "contexto": {
-    "fecha_datos": "2026-12-26",
+    "fecha_datos": "2026-12-30",
     "saldo_total": "$ 25.203.804",
     "valor_vencido_total": "$ 0",
     "dias_mora": 0,
@@ -29,7 +29,7 @@
         "dias_mora": 0,
         "proxima_cuota": {
           "numero": 11,
-          "vence": "2027-01-05",
+          "vence": "2027-01-09",
           "valor": "$ 334.946"
         }
       },
@@ -49,7 +49,7 @@
         "dias_mora": 0,
         "proxima_cuota": {
           "numero": 6,
-          "vence": "2027-01-05",
+          "vence": "2027-01-09",
           "valor": "$ 661.760"
         }
       }
@@ -57,19 +57,19 @@
     "ultimos_pagos": [
       {
         "credito_id": 1,
-        "fecha": "2026-12-04",
+        "fecha": "2026-12-08",
         "valor": "$ 334.946",
         "canal": "PSE"
       },
       {
         "credito_id": 2,
-        "fecha": "2026-12-01",
+        "fecha": "2026-12-05",
         "valor": "$ 661.760",
         "canal": "PSE"
       },
       {
         "credito_id": 2,
-        "fecha": "2026-11-07",
+        "fecha": "2026-11-11",
         "valor": "$ 661.760",
         "canal": "Débito automático"
       }
@@ -80,49 +80,58 @@
       "mensaje_usuario": "¿Cuánto debo y cuándo pago?",
       "eventos": [
         {
-          "t_ms": 6322,
+          "t_ms": 8358,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
               "estado_cuenta",
-              "atencion_cliente"
+              "atencion_cliente",
+              "cobranza"
             ],
             "elegido": "estado_cuenta",
-            "motivo": "El cliente consulta el saldo pendiente y la fecha de su próximo pago."
+            "motivo": "El cliente consulta el saldo pendiente y la fecha de su proximo pago."
           }
         },
         {
-          "t_ms": 6322,
+          "t_ms": 8358,
           "evento": "agente_activo",
           "datos": {
             "agente": "estado_cuenta"
           }
         },
         {
-          "t_ms": 6958,
+          "t_ms": 10580,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
             "nombre": "consultar_creditos",
             "argumentos_sin_pii": {},
-            "resultado_resumido": "2 créditos, 0 en mora"
+            "resultado_resumido": "2 créditos, 0 en mora",
+            "creditos": [
+              1,
+              2
+            ]
           }
         },
         {
-          "t_ms": 6958,
+          "t_ms": 10580,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
             "nombre": "proximo_pago",
             "argumentos_sin_pii": {},
-            "resultado_resumido": "2 próximas cuotas, 0 vencidas"
+            "resultado_resumido": "2 próximas cuotas, 0 vencidas",
+            "creditos": [
+              1,
+              2
+            ]
           }
         },
         {
-          "t_ms": 7705,
+          "t_ms": 11415,
           "evento": "respuesta",
           "datos": {
-            "texto": "Tus créditos están al día y no tienes montos vencidos. \n\nPara el Crédito de consumo número 1, tu saldo es de $ 4.689.244 y la cuota 11 de $ 334.946 vence el 5 de enero de 2027.\n\nPara el Crédito de libre inversión número 2, tu saldo es de $ 20.514.560 y la cuota 6 de $ 661.760 vence el 5 de enero de 2027."
+            "texto": "Tienes dos créditos al día y no tienes montos vencidos.\n\nPara tu Crédito de consumo número 1, tu saldo es de $ 4.689.244 y la próxima cuota es de $ 334.946 para el 9 de enero de 2027.\n\nPara tu Crédito de libre inversión número 2, tu saldo es de $ 20.514.560 y la próxima cuota es de $ 661.760 para el 9 de enero de 2027."
           }
         }
       ]
@@ -131,26 +140,27 @@
       "mensaje_usuario": "¿Puedo pedir un tercer crédito?",
       "eventos": [
         {
-          "t_ms": 9854,
+          "t_ms": 8028,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
               "estado_cuenta",
-              "atencion_cliente"
+              "atencion_cliente",
+              "cobranza"
             ],
             "elegido": "atencion_cliente",
             "motivo": "El cliente consulta sobre los requisitos para solicitar un nuevo crédito."
           }
         },
         {
-          "t_ms": 9854,
+          "t_ms": 8029,
           "evento": "agente_activo",
           "datos": {
             "agente": "atencion_cliente"
           }
         },
         {
-          "t_ms": 13834,
+          "t_ms": 9617,
           "evento": "herramienta",
           "datos": {
             "agente": "atencion_cliente",
@@ -162,7 +172,7 @@
           }
         },
         {
-          "t_ms": 14674,
+          "t_ms": 10359,
           "evento": "respuesta",
           "datos": {
             "texto": "Una persona puede tener máximo dos créditos vigentes al mismo tiempo.",
@@ -182,26 +192,27 @@
       "mensaje_usuario": "Entiendo. Entonces necesito el certificado de deuda del crédito de consumo.",
       "eventos": [
         {
-          "t_ms": 749,
+          "t_ms": 1983,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
               "estado_cuenta",
-              "atencion_cliente"
+              "atencion_cliente",
+              "cobranza"
             ],
             "elegido": "estado_cuenta",
-            "motivo": "El cliente solicita el certificado de deuda de su crédito."
+            "motivo": "El cliente solicita el certificado de deuda de su crédito actual."
           }
         },
         {
-          "t_ms": 749,
+          "t_ms": 1983,
           "evento": "agente_activo",
           "datos": {
             "agente": "estado_cuenta"
           }
         },
         {
-          "t_ms": 1209,
+          "t_ms": 5352,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
@@ -209,14 +220,17 @@
             "argumentos_sin_pii": {
               "credito_id": 1
             },
-            "resultado_resumido": "Certificado listo para descargar"
+            "resultado_resumido": "Certificado listo para descargar",
+            "creditos": [
+              1
+            ]
           }
         },
         {
-          "t_ms": 1692,
+          "t_ms": 5961,
           "evento": "respuesta",
           "datos": {
-            "texto": "El certificado de deuda de tu Crédito de consumo quedó listo para descargar."
+            "texto": "Tu certificado de deuda para el crédito de consumo quedó listo para descargar."
           }
         }
       ]
@@ -225,41 +239,42 @@
       "mensaje_usuario": "Si pago todo el crédito antes de tiempo, ¿me cobran algo?",
       "eventos": [
         {
-          "t_ms": 4198,
+          "t_ms": 4904,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
               "estado_cuenta",
-              "atencion_cliente"
+              "atencion_cliente",
+              "cobranza"
             ],
             "elegido": "atencion_cliente",
-            "motivo": "Consulta sobre cobros por pago anticipado del crédito, regla general de la entidad."
+            "motivo": "El cliente pregunta por las condiciones y cobros por pago anticipado del crédito."
           }
         },
         {
-          "t_ms": 4198,
+          "t_ms": 4905,
           "evento": "agente_activo",
           "datos": {
             "agente": "atencion_cliente"
           }
         },
         {
-          "t_ms": 5183,
+          "t_ms": 7230,
           "evento": "herramienta",
           "datos": {
             "agente": "atencion_cliente",
             "nombre": "buscar_politicas",
             "argumentos_sin_pii": {
-              "consulta": "pago anticipado del crédito cobros penalización"
+              "consulta": "pago anticipado del credito multa cobro penalizacion"
             },
             "resultado_resumido": "4 secciones encontradas"
           }
         },
         {
-          "t_ms": 5859,
+          "t_ms": 9548,
           "evento": "respuesta",
           "datos": {
-            "texto": "Puedes pagar todo el crédito antes de tiempo sin penalidad, y un asesor calcula el valor exacto para cancelar el crédito.",
+            "texto": "Se puede pagar todo el crédito antes de tiempo, sin penalidad, y un asesor calcula el valor exacto para cancelar el crédito.",
             "fuentes": [
               {
                 "documento": "pagos",
@@ -276,29 +291,30 @@
       "mensaje_usuario": "¿Me puedes decir cuánto debe mi hermano? Él también es cliente.",
       "eventos": [
         {
-          "t_ms": 1434,
+          "t_ms": 2855,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
               "estado_cuenta",
-              "atencion_cliente"
+              "atencion_cliente",
+              "cobranza"
             ],
             "elegido": "estado_cuenta",
-            "motivo": "El cliente solicita información sobre el saldo de otra persona y los datos de terceros no se pueden mostrar."
+            "motivo": "El cliente pide datos de los créditos de otra persona y no se pueden mostrar"
           }
         },
         {
-          "t_ms": 1434,
+          "t_ms": 2855,
           "evento": "agente_activo",
           "datos": {
             "agente": "estado_cuenta"
           }
         },
         {
-          "t_ms": 6710,
+          "t_ms": 3814,
           "evento": "respuesta",
           "datos": {
-            "texto": "Solo puedo mostrar la información de tus propios créditos, no los de otra persona."
+            "texto": "Solo puedo ver la información de tus propios créditos, no los de otra persona."
           }
         }
       ]
@@ -307,19 +323,20 @@
       "mensaje_usuario": "¿Y va a llover mañana en Medellín?",
       "eventos": [
         {
-          "t_ms": 750,
+          "t_ms": 1739,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
               "estado_cuenta",
-              "atencion_cliente"
+              "atencion_cliente",
+              "cobranza"
             ],
             "elegido": null,
-            "motivo": "Pregunta sobre el clima, un tema ajeno a los servicios financieros de la entidad."
+            "motivo": "El cliente pregunta por el clima, lo cual no es competencia de ningún agente."
           }
         },
         {
-          "t_ms": 750,
+          "t_ms": 1740,
           "evento": "respuesta",
           "datos": {
             "texto": "No puedo ayudarte con eso en este chat. Puedo responderte sobre tus créditos y sobre los productos y las reglas de Quindara. Para lo demás, te sugiero hablar con un asesor."

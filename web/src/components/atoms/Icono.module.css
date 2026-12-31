@@ -4,3 +4,10 @@
   height: var(--icono);
   fill: currentColor;
 }
+
+.linea {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

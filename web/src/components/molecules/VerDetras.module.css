@@ -1,0 +1,31 @@
+.boton,
+.viendo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--alto-control);
+  padding: 0 var(--espacio-1);
+  font-size: var(--texto-nodo);
+}
+
+.boton {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--color-acento);
+  font-weight: var(--peso-medio);
+  text-align: left;
+  cursor: pointer;
+}
+
+.texto {
+  text-decoration: underline;
+}
+
+.boton[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.viendo {
+  color: var(--color-tinta-suave);
+}

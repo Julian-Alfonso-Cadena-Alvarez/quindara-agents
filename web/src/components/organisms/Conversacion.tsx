@@ -1,28 +1,44 @@
 import { useId, useMemo, type ReactNode } from 'react'
 
+import type { DecisionAcuerdo } from '../../api/acuerdo.ts'
 import type { Movimiento } from '../../api/animacion.ts'
 import type { Escribiendo } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
-import type { Turno } from '../../api/turnos.ts'
+import type { Contexto } from '../../api/grabacion.ts'
+import { historialDe } from '../../api/historial.ts'
+import { idPregunta, terminado, type Turno } from '../../api/turnos.ts'
+import { useAcompanar } from '../../api/useAcompanar.ts'
+import { contarPasos, useDetras } from '../../api/useDetras.ts'
 import { useLlegadas } from '../../api/useLlegadas.ts'
 import { usePantallaAncha } from '../../api/usePantallaAncha.ts'
 import { useSeguirFinal } from '../../api/useSeguirFinal.ts'
+import { useSinSalto } from '../../api/useSinSalto.ts'
+import { TEXTOS } from '../../contenido/textos.ts'
 import { SoloLector } from '../atoms/SoloLector.tsx'
-import { ColumnaRecorrido } from './ColumnaRecorrido.tsx'
-import { RecorridoPregunta } from './RecorridoPregunta.tsx'
-import { TurnoConversacion } from './TurnoConversacion.tsx'
+import { DecisionAsesor } from '../molecules/DecisionAsesor.tsx'
+import { ColumnaDetras } from './ColumnaDetras.tsx'
+import { CreditosPersona } from './CreditosPersona.tsx'
+import { DetrasRespuesta } from './DetrasRespuesta.tsx'
+import { TurnoConversacion, type AccesoDetras } from './TurnoConversacion.tsx'
 import estilos from './Conversacion.module.css'
 
 interface Props {
   titulo: string
+  /** Nombre corto: firma sus mensajes. */
   usuario: string
+  /** Nombre completo, como está en la base. */
+  nombre: string
+  /** Lo que hay en la base sobre la persona; `null` si no se sabe. */
+  ficha: Contexto | null
   turnos: readonly Turno[]
   /** Hay más por llegar: el último turno muestra que el agente trabaja. */
   enCurso: boolean
   /** El último mensaje o la última respuesta, mientras se escribe. */
   escribiendo?: Escribiendo | null
-  /** Cambia al empezar de nuevo: el recorrido se limpia. */
+  /** Cambia al empezar de nuevo: el panel se limpia. */
   corrida: string | number
+  /** Mensajes que envió quien conversa: con cada uno, la página vuelve al final. */
+  enviosPropios?: number
   /** Congela la animación del recorrido. */
   pausado?: boolean
   velocidad?: number
@@ -38,23 +54,30 @@ interface Props {
   pie: ReactNode
   /** Lo que ofrece una herramienta usada, por ejemplo la descarga del certificado. */
   extra?: (herramienta: Herramienta) => ReactNode
-  /** Lo que pasó después de la respuesta, por ejemplo la decisión de un asesor. */
-  cierre?: (turno: Turno) => ReactNode
+  /** Lo que un asesor ya decidió sobre los acuerdos pedidos en un turno. */
+  decisiones?: (turno: Turno) => readonly DecisionAcuerdo[]
   /** Lo que espera una decisión de quien conversa: sale junto a la barra del pie. */
   solicitud?: ReactNode
-  /** Se eligió ver el recorrido de una pregunta anterior. */
-  onVerAnterior?: () => void
+  /** Se eligió leer el detrás de una respuesta mientras la conversación sigue. */
+  onElegirAnterior?: () => void
+  /** Se abrieron todos los datos de la persona. */
+  onAbrirDatos?: () => void
   /** Se abrió, en otra pestaña, una sección que citó un agente. */
   onAbrirFuente?: () => void
 }
 
+const NINGUNO: ReadonlySet<number> = new Set()
+
 export function Conversacion({
   titulo,
   usuario,
+  nombre,
+  ficha,
   turnos,
   enCurso,
   escribiendo = null,
   corrida,
+  enviosPropios = 0,
   pausado = false,
   velocidad = 1,
   saltada = false,
@@ -64,23 +87,95 @@ export function Conversacion({
   aviso,
   pie,
   extra,
-  cierre,
+  decisiones,
   solicitud,
-  onVerAnterior,
+  onElegirAnterior,
+  onAbrirDatos,
   onAbrirFuente,
 }: Props) {
   const idTitulo = useId()
-  // El recorrido empieza cuando la pregunta se envía, no mientras se escribe.
+  // El detrás empieza cuando la pregunta se envía, no mientras se escribe.
   const preguntando = escribiendo?.tipo === 'pregunta'
   const enviados = useMemo(() => (preguntando ? turnos.slice(0, -1) : turnos), [turnos, preguntando])
   const porDecidir = Boolean(solicitud)
-  const cambio = useMemo(() => [enviados, cierre, porDecidir], [enviados, cierre, porDecidir])
+  const cambio = useMemo(
+    () => [enviados, decisiones, porDecidir],
+    [enviados, decisiones, porDecidir],
+  )
   const activo = enCurso || escribiendo !== null || porDecidir
-  const final = useSeguirFinal(cambio, activo, corrida)
+  const final = useSeguirFinal(cambio, activo, `${corrida} ${enviosPropios}`)
   const ancha = usePantallaAncha()
   const ultimo = turnos.at(-1)
-  const desde = useLlegadas(ultimo ? ultimo.primerPaso + ultimo.eventos.length : 0, corrida)
-  const movimiento: Movimiento = { animar: !saltada, pausado, velocidad, desde }
+  const enMarcha = enCurso || pausado
+  // Una pregunta detenida o cortada no tiene un detrás que ver.
+  const conDetras = useMemo(
+    () => enviados.filter((t) => terminado(t) || (enMarcha && t === ultimo)),
+    [enviados, enMarcha, ultimo],
+  )
+  const { visible, elegido, elegir, cerrar } = useDetras(conDetras, ancha, corrida)
+  const mostrado = conDetras.find((t) => t.numero === visible) ?? null
+  const desde = useLlegadas(contarPasos(ultimo), corrida, ancha)
+  // Volver a una respuesta no repite su animación.
+  const movimiento: Movimiento = { animar: !saltada && !elegido, pausado, velocidad, desde }
+  const columna = useAcompanar(mostrado, movimiento.animar && mostrado === ultimo)
+  const sinSalto = useSinSalto(visible)
+
+  const detras = mostrado && (
+    <DetrasRespuesta
+      key={corrida}
+      turno={mostrado}
+      historial={historialDe(turnos, mostrado.numero)}
+      usuario={usuario}
+      nombre={nombre}
+      ficha={ficha}
+      decisiones={decisiones?.(mostrado)}
+      ancha={ancha}
+      abierto={enMarcha && mostrado === ultimo}
+      movimiento={movimiento}
+      onAbrirDatos={onAbrirDatos}
+    />
+  )
+  const creditos = ficha && (
+    <CreditosPersona
+      nombre={nombre}
+      ficha={ficha}
+      consultados={NINGUNO}
+      nivel={3}
+      onAbrir={onAbrirDatos}
+    />
+  )
+
+  function accesoA(turno: Turno): AccesoDetras | undefined {
+    if (!terminado(turno)) return undefined
+    const { numero } = turno
+    const abierto = turno === mostrado
+    if (ancha) {
+      return {
+        abierto,
+        onAbrir: () => {
+          elegir(numero)
+          if (turno !== conDetras.at(-1)) onElegirAnterior?.()
+          // El botón desaparece: quien usa el teclado sigue en lo que abrió.
+          columna.current?.focus({ preventScroll: true })
+        },
+      }
+    }
+    // Lo que se cierra más arriba no debe mover el mensaje que se tocó.
+    const cambiar = (accion: () => void) => {
+      sinSalto(document.getElementById(idPregunta(numero)))
+      accion()
+    }
+    return {
+      abierto,
+      onAbrir: () => {
+        cambiar(() => elegir(numero))
+        onElegirAnterior?.()
+      },
+      onCerrar: () => cambiar(cerrar),
+      panel: abierto && detras,
+    }
+  }
+
   return (
     <section className={estilos.hoja} aria-labelledby={idTitulo}>
       <div className={estilos.cuerpo}>
@@ -100,36 +195,30 @@ export function Conversacion({
                 usuario={usuario}
                 enCurso={enCurso && !preguntando && turno === ultimo}
                 escribiendo={turno === ultimo ? escribiendo : null}
-                recorrido={
-                  !ancha &&
-                  enviados.includes(turno) && (
-                    <RecorridoPregunta
-                      turno={turno}
-                      usuario={usuario}
-                      abierto={(enCurso || pausado) && turno === ultimo}
-                      movimiento={movimiento}
-                      compacto
-                    />
-                  )
-                }
+                detras={accesoA(turno)}
                 extra={extra}
-                cierre={cierre?.(turno)}
+                cierre={decisiones?.(turno).map(({ acuerdoId, estado }) => (
+                  <DecisionAsesor key={acuerdoId} acuerdoId={acuerdoId} decision={estado} />
+                ))}
                 onAbrirFuente={onAbrirFuente}
               />
             ))}
           </ol>
+          {!ancha && !enMarcha && conDetras.length === 0 && creditos && (
+            <div className={estilos.creditos}>{creditos}</div>
+          )}
           {aviso && <div className={estilos.aviso}>{aviso}</div>}
         </div>
         {ancha && (
-          <div className={estilos.recorrido}>
-            <ColumnaRecorrido
-              key={corrida}
-              turnos={enviados}
-              usuario={usuario}
-              abierto={(enCurso || pausado) && !preguntando}
-              movimiento={movimiento}
-              onVerAnterior={onVerAnterior}
-            />
+          <div className={estilos.panel}>
+            <ColumnaDetras ref={columna} conSolicitud={porDecidir}>
+              {detras ?? (
+                <div className={estilos.antes}>
+                  <p className={estilos.vacio}>{TEXTOS.detras.vacio}</p>
+                  {creditos}
+                </div>
+              )}
+            </ColumnaDetras>
           </div>
         )}
       </div>

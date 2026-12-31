@@ -1,16 +1,53 @@
-.pagina {
+/* El pie queda abajo aunque la página sea corta. */
+.sitio {
   display: grid;
-  gap: var(--espacio-3);
-  max-width: var(--ancho-pagina);
-  margin: 0 auto;
-  padding: var(--espacio-2) var(--espacio-4) var(--espacio-4);
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.barra,
+.pie {
+  --color-foco: var(--color-sobre-banda);
+
+  color: var(--color-sobre-banda);
 }
 
 .barra {
+  background: var(--color-banda);
+}
+
+.pie {
+  background: var(--color-pie);
+}
+
+/* Mismo ancho y márgenes que la página: todo queda alineado. */
+.contenido,
+.pagina {
+  width: 100%;
+  max-width: var(--ancho-pagina);
+  margin-inline: auto;
+  padding-inline: var(--espacio-4);
+}
+
+.pagina {
+  padding-block: var(--espacio-4);
+}
+
+.contenido {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--espacio-4);
+  column-gap: var(--espacio-5);
+}
+
+.barra .contenido {
+  padding-block: var(--espacio-2);
+}
+
+.pie .contenido {
+  padding-block: var(--espacio-4);
 }
 
 .marca {
@@ -26,13 +63,29 @@
   column-gap: var(--espacio-4);
 }
 
-.aclaracion {
-  color: var(--color-tinta-suave);
+.aclaracion,
+.nota {
   font-size: var(--texto-s);
 }
 
+.nota {
+  flex: 1 1 var(--ancho-campo);
+}
+
+.enlace {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  color: inherit;
+}
+
 @media (min-width: 48rem) {
+  .contenido,
   .pagina {
-    padding: var(--espacio-2) var(--espacio-5) var(--espacio-5);
+    padding-inline: var(--espacio-5);
+  }
+
+  .pagina {
+    padding-block: var(--espacio-4) var(--espacio-6);
   }
 }

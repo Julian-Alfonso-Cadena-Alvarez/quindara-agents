@@ -1,6 +1,6 @@
 import type { Ref } from 'react'
 
-import { Retrato } from '../atoms/Retrato.tsx'
+import { Avatar } from '../atoms/Avatar.tsx'
 import estilos from './AvisoSolicitud.module.css'
 
 interface Props {
@@ -14,7 +14,7 @@ export function AvisoSolicitud({ texto, onAbrir, ref }: Props) {
   return (
     <div className={estilos.entrada}>
       <button ref={ref} type="button" className={estilos.aviso} onClick={onAbrir}>
-        <Retrato rol="asesor" />
+        <Avatar quien="asesor" />
         {texto}
       </button>
     </div>

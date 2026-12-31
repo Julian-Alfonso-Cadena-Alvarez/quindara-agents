@@ -3,7 +3,14 @@ import { lazy, Suspense, useState } from 'react'
 import type { Acceso } from '../api/acceso.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
 import type { ResumenGrabacion } from '../api/grabacion.ts'
-import { enlaceDemo, enteroDe, reemplazar, useRuta } from '../api/rutas.ts'
+import {
+  enlaceDemo,
+  enlaceEnVivo,
+  enteroDe,
+  pideEnVivo,
+  reemplazar,
+  useRuta,
+} from '../api/rutas.ts'
 import { useIndice, type EstadoIndice } from '../api/useIndice.ts'
 import { usePagina } from '../api/usePagina.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
@@ -29,19 +36,20 @@ function grabacionesDe(indice: EstadoIndice, personaje: Personaje): ResumenGraba
   return indice.grabaciones.filter((resumen) => esDe(resumen, personaje))
 }
 
-/** La persona y la pregunta vienen en la dirección: `/demo?persona=2&pregunta=4`. */
+/** La persona, la pregunta y el modo vienen en la dirección: `/demo?persona=2&pregunta=4`. */
 export function Demo() {
   usePagina(TEXTOS.tituloDemo)
   const { parametros } = useRuta()
   const pedida = enteroDe(parametros, 'persona')
   const elegido = PERSONAJES.find((p) => p.personaId === pedida) ?? PERSONAJES[0]
   const { indice, reintentar } = useIndice()
-  const [modo, setModo] = useState<Modo>('grabada')
   const [sinCupo, setSinCupo] = useState<MotivoSinCupo | null>(null)
   // Aquí y no en el chat: sobrevive al cambiar de persona o al volver de una grabación.
   const [acceso, setAcceso] = useState<Acceso | null>(null)
 
-  const enVivo = EnVivo !== null && modo === 'en_vivo'
+  const enVivo = EnVivo !== null && pideEnVivo(parametros)
+  // Al volver en vivo, por donde sea, el aviso sin cupo ya no vale.
+  if (enVivo && sinCupo !== null) setSinCupo(null)
   // En modo grabado solo aparece quien tenga grabación, aunque en vivo se haya elegido a otro.
   const personajes = enVivo
     ? PERSONAJES
@@ -49,6 +57,9 @@ export function Demo() {
   const personaje = personajes.includes(elegido) ? elegido : (personajes[0] ?? null)
   // Si se muestra a otra persona, la pregunta pedida no es de su conversación.
   const pregunta = personaje?.personaId === pedida ? enteroDe(parametros, 'pregunta') : null
+  // El modo se cambia sin agregar historial; la pregunta, de una grabación, no lo acompaña.
+  const ir = (persona: number, vivo: boolean) =>
+    reemplazar(vivo ? enlaceEnVivo(persona) : enlaceDemo(persona))
   const resumen = (p: Personaje) => TEXTOS.personajes.resumen(p.nombreCorto, p.situacion)
 
   return (
@@ -65,7 +76,7 @@ export function Demo() {
                 completo: `(${p.nombre})`,
               }))}
               elegida={personaje.personaId}
-              onElegir={(id) => reemplazar(enlaceDemo(id))}
+              onElegir={(id) => ir(id, enVivo)}
             />
           )}
           {personajes.length === 1 && (
@@ -78,11 +89,8 @@ export function Demo() {
                 { valor: 'grabada', titulo: TEXTOS.modo.grabada },
                 { valor: 'en_vivo', titulo: TEXTOS.modo.enVivo },
               ]}
-              elegida={modo}
-              onElegir={(nuevo) => {
-                setModo(nuevo)
-                setSinCupo(null)
-              }}
+              elegida={enVivo ? 'en_vivo' : 'grabada'}
+              onElegir={(modo) => ir((personaje ?? elegido).personaId, modo === 'en_vivo')}
             />
           )}
         </>
@@ -109,7 +117,7 @@ export function Demo() {
               setSinCupo(motivo)
               // El cupo del modelo vuelve solo: el código sigue sirviendo.
               if (motivo !== 'proveedor') setAcceso(null)
-              setModo('grabada')
+              ir(personaje.personaId, false)
             }}
           />
         </Suspense>

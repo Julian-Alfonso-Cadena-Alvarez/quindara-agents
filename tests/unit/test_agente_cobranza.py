@@ -291,6 +291,7 @@ def test_acuerdo_de_punta_a_punta(
         "respuesta_resumida": "Tiene 2 cuotas vencidas.",
         "salto": 1,
     }
+    assert eventos[2][1]["creditos"] == [CREDITO_45]  # lo que leyó el agente consultado
     assert eventos[5][1]["argumentos_sin_pii"] == {"credito_id": CREDITO_45, "cuotas": 6}
     assert eventos[5][1]["resultado_resumido"] == "Acuerdo 21 pendiente de aprobación"
     assert eventos[6][1] == {"tipo": "acuerdo", "id": 21}

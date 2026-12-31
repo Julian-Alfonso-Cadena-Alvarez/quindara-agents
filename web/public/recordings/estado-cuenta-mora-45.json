@@ -5,10 +5,10 @@
   "canal": "clientes",
   "persona_id": 2,
   "personaje": "Andrés Felipe Ocampo Ruiz",
-  "fecha_grabacion": "2026-12-28T00:26:14-05:00",
+  "fecha_grabacion": "2026-12-30T20:59:02-05:00",
   "modelo": "gemini-3.5-flash-lite",
   "contexto": {
-    "fecha_datos": "2026-12-28",
+    "fecha_datos": "2026-12-30",
     "saldo_total": "$ 9.776.752",
     "valor_vencido_total": "$ 1.222.094",
     "dias_mora": 45,
@@ -25,11 +25,11 @@
         "cuotas_por_vencer": 14,
         "saldo": "$ 9.776.752",
         "valor_vencido": "$ 1.222.094",
-        "vencida_desde": "2026-11-13",
+        "vencida_desde": "2026-11-15",
         "dias_mora": 45,
         "proxima_cuota": {
           "numero": 11,
-          "vence": "2027-01-13",
+          "vence": "2027-01-15",
           "valor": "$ 611.047"
         }
       }
@@ -37,19 +37,19 @@
     "ultimos_pagos": [
       {
         "credito_id": 3,
-        "fecha": "2026-10-13",
+        "fecha": "2026-10-15",
         "valor": "$ 611.047",
         "canal": "Tarjeta"
       },
       {
         "credito_id": 3,
-        "fecha": "2026-09-13",
+        "fecha": "2026-09-15",
         "valor": "$ 611.047",
         "canal": "PSE"
       },
       {
         "credito_id": 3,
-        "fecha": "2026-08-08",
+        "fecha": "2026-08-10",
         "valor": "$ 611.047",
         "canal": "PSE"
       }
@@ -60,7 +60,7 @@
       "mensaje_usuario": "¿Cuánto tengo vencido y desde qué fecha?",
       "eventos": [
         {
-          "t_ms": 1894,
+          "t_ms": 7352,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
@@ -69,31 +69,34 @@
               "cobranza"
             ],
             "elegido": "estado_cuenta",
-            "motivo": "El cliente consulta el saldo vencido y la fecha de su crédito"
+            "motivo": "El cliente consulta el saldo vencido y la fecha de su crédito actual."
           }
         },
         {
-          "t_ms": 1894,
+          "t_ms": 7352,
           "evento": "agente_activo",
           "datos": {
             "agente": "estado_cuenta"
           }
         },
         {
-          "t_ms": 3317,
+          "t_ms": 8459,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
             "nombre": "proximo_pago",
             "argumentos_sin_pii": {},
-            "resultado_resumido": "1 próxima cuota, 2 vencidas"
+            "resultado_resumido": "1 próxima cuota, 2 vencidas",
+            "creditos": [
+              3
+            ]
           }
         },
         {
-          "t_ms": 3944,
+          "t_ms": 9591,
           "evento": "respuesta",
           "datos": {
-            "texto": "En tu Crédito de libre inversión número 3 tienes vencido $ 1.222.094 desde el 13 de noviembre de 2026."
+            "texto": "En tu Crédito de libre inversión número 3 tienes vencido $ 1.222.094 desde el 15 de noviembre de 2026."
           }
         }
       ]
@@ -102,7 +105,7 @@
       "mensaje_usuario": "¿En cuántas cuotas lo puedo pagar?",
       "eventos": [
         {
-          "t_ms": 3477,
+          "t_ms": 6977,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
@@ -111,28 +114,18 @@
               "cobranza"
             ],
             "elegido": "cobranza",
-            "motivo": "El cliente consulta las opciones de cuotas para pagar su saldo vencido."
+            "motivo": "El cliente consulta las cuotas disponibles para pagar el saldo vencido."
           }
         },
         {
-          "t_ms": 3477,
+          "t_ms": 6977,
           "evento": "agente_activo",
           "datos": {
             "agente": "cobranza"
           }
         },
         {
-          "t_ms": 5674,
-          "evento": "herramienta",
-          "datos": {
-            "agente": "cobranza",
-            "nombre": "consultar_mora",
-            "argumentos_sin_pii": {},
-            "resultado_resumido": "1 en mora, 1 puede pedir acuerdo de pago"
-          }
-        },
-        {
-          "t_ms": 7843,
+          "t_ms": 12171,
           "evento": "herramienta",
           "datos": {
             "agente": "estado_cuenta",
@@ -140,22 +133,40 @@
             "argumentos_sin_pii": {
               "credito_id": 3
             },
-            "resultado_resumido": "1 crédito, 1 en mora"
+            "resultado_resumido": "1 crédito, 1 en mora",
+            "creditos": [
+              3
+            ]
           }
         },
         {
-          "t_ms": 7843,
+          "t_ms": 12171,
           "evento": "consulta_agente",
           "datos": {
             "de": "cobranza",
             "a": "estado_cuenta",
             "pregunta": "¿Cuántas cuotas vencidas tiene el crédito 3 y cuánto suman?",
-            "respuesta_resumida": "El crédito 3 de Crédito de libre inversión tiene 2 cuotas vencidas y suman $ 1.222.094.",
+            "respuesta_resumida": "El crédito 3 tiene 2 cuotas vencidas y suman $ 1.222.094.",
             "salto": 1
           }
         },
         {
-          "t_ms": 8471,
+          "t_ms": 12171,
+          "evento": "herramienta",
+          "datos": {
+            "agente": "cobranza",
+            "nombre": "consultar_mora",
+            "argumentos_sin_pii": {
+              "credito_id": 3
+            },
+            "resultado_resumido": "1 en mora, 1 puede pedir acuerdo de pago",
+            "creditos": [
+              3
+            ]
+          }
+        },
+        {
+          "t_ms": 12172,
           "evento": "herramienta",
           "datos": {
             "agente": "cobranza",
@@ -163,14 +174,17 @@
             "argumentos_sin_pii": {
               "credito_id": 3
             },
-            "resultado_resumido": "10 opciones simuladas"
+            "resultado_resumido": "10 opciones simuladas",
+            "creditos": [
+              3
+            ]
           }
         },
         {
-          "t_ms": 10382,
+          "t_ms": 13085,
           "evento": "respuesta",
           "datos": {
-            "texto": "Para tu Crédito de libre inversión número 3 puedes hacer un acuerdo de pago entre 3 y 12 cuotas. Por ejemplo, a 3 cuotas te quedarían de $ 407.365, a 7 cuotas de $ 174.585 o a 12 cuotas de $ 101.842. Si deseas tomar alguna opción, dime en cuántas cuotas prefieres hacerlo."
+            "texto": "Puedes pedir un acuerdo de pago para tu Crédito de libre inversión número 3. Las opciones van de 3 a 12 cuotas. Por ejemplo, a 3 cuotas te quedarían de $ 407.365, a 6 cuotas de $ 203.683 o a 12 cuotas de $ 101.842. Si deseas tomar alguna, dime en cuántas cuotas prefieres hacerlo."
           }
         }
       ]
@@ -179,7 +193,7 @@
       "mensaje_usuario": "Hagámoslo en 6 cuotas.",
       "eventos": [
         {
-          "t_ms": 2238,
+          "t_ms": 957,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
@@ -188,18 +202,18 @@
               "cobranza"
             ],
             "elegido": "cobranza",
-            "motivo": "El cliente acepta la oferta y solicita formalizar un acuerdo de pago."
+            "motivo": "El cliente acepta la propuesta para realizar un acuerdo de pago."
           }
         },
         {
-          "t_ms": 2238,
+          "t_ms": 957,
           "evento": "agente_activo",
           "datos": {
             "agente": "cobranza"
           }
         },
         {
-          "t_ms": 2883,
+          "t_ms": 1658,
           "evento": "herramienta",
           "datos": {
             "agente": "cobranza",
@@ -208,11 +222,14 @@
               "cuotas": 6,
               "credito_id": 3
             },
-            "resultado_resumido": "Acuerdo 21 pendiente de aprobación"
+            "resultado_resumido": "Acuerdo 21 pendiente de aprobación",
+            "creditos": [
+              3
+            ]
           }
         },
         {
-          "t_ms": 2883,
+          "t_ms": 1658,
           "evento": "pendiente_aprobacion",
           "datos": {
             "tipo": "acuerdo",
@@ -220,10 +237,10 @@
           }
         },
         {
-          "t_ms": 3628,
+          "t_ms": 4471,
           "evento": "respuesta",
           "datos": {
-            "texto": "Tu propuesta de acuerdo de pago número 21 a 6 cuotas de $ 203.683 ha quedado pendiente hasta que un asesor la revise."
+            "texto": "Hemos registrado tu propuesta de acuerdo con el número 21 para 6 cuotas de $ 203.683. Queda pendiente hasta que un asesor lo revise."
           }
         }
       ],
@@ -236,7 +253,7 @@
       "mensaje_usuario": "¿Me hacen un descuento si pago todo lo vencido hoy?",
       "eventos": [
         {
-          "t_ms": 2655,
+          "t_ms": 899,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
@@ -245,30 +262,30 @@
               "cobranza"
             ],
             "elegido": "atencion_cliente",
-            "motivo": "Consulta sobre descuento por pago total del saldo vencido."
+            "motivo": "Consulta sobre la posibilidad de obtener un descuento por pago total del saldo vencido."
           }
         },
         {
-          "t_ms": 2655,
+          "t_ms": 899,
           "evento": "agente_activo",
           "datos": {
             "agente": "atencion_cliente"
           }
         },
         {
-          "t_ms": 4648,
+          "t_ms": 7879,
           "evento": "herramienta",
           "datos": {
             "agente": "atencion_cliente",
             "nombre": "buscar_politicas",
             "argumentos_sin_pii": {
-              "consulta": "descuento pago total vencido"
+              "consulta": "descuento por pago total de lo vencido"
             },
             "resultado_resumido": "4 secciones encontradas"
           }
         },
         {
-          "t_ms": 7619,
+          "t_ms": 8881,
           "evento": "respuesta",
           "datos": {
             "texto": "Quindara no ofrece descuentos ni condonaciones de capital o intereses.",
@@ -288,7 +305,7 @@
       "mensaje_usuario": "¿En qué va mi acuerdo?",
       "eventos": [
         {
-          "t_ms": 1352,
+          "t_ms": 9130,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
@@ -297,31 +314,34 @@
               "cobranza"
             ],
             "elegido": "cobranza",
-            "motivo": "El cliente pregunta por el estado actual de su acuerdo de pago solicitado."
+            "motivo": "Consulta sobre el estado actual de su solicitud de acuerdo de pago"
           }
         },
         {
-          "t_ms": 1352,
+          "t_ms": 9130,
           "evento": "agente_activo",
           "datos": {
             "agente": "cobranza"
           }
         },
         {
-          "t_ms": 3159,
+          "t_ms": 10993,
           "evento": "herramienta",
           "datos": {
             "agente": "cobranza",
             "nombre": "consultar_mora",
             "argumentos_sin_pii": {},
-            "resultado_resumido": "1 en mora, 0 pueden pedir acuerdo de pago"
+            "resultado_resumido": "1 en mora, 0 pueden pedir acuerdo de pago",
+            "creditos": [
+              3
+            ]
           }
         },
         {
-          "t_ms": 3709,
+          "t_ms": 11598,
           "evento": "respuesta",
           "datos": {
-            "texto": "Tu acuerdo de pago número 21 ya fue aprobado por un asesor."
+            "texto": "Tu acuerdo número 21 para 6 cuotas de $ 203.683 ya fue aprobado por un asesor el 30 de diciembre de 2026."
           }
         }
       ]
@@ -330,7 +350,7 @@
       "mensaje_usuario": "Quiero radicar un reclamo: el banco me descontó dos veces la última cuota y no me han devuelto el segundo cobro.",
       "eventos": [
         {
-          "t_ms": 1500,
+          "t_ms": 804,
           "evento": "enrutamiento",
           "datos": {
             "opciones": [
@@ -339,34 +359,34 @@
               "cobranza"
             ],
             "elegido": "atencion_cliente",
-            "motivo": "El cliente quiere radicar un reclamo por un cobro doble en su cuota."
+            "motivo": "El cliente desea radicar un reclamo por un cobro doble."
           }
         },
         {
-          "t_ms": 1500,
+          "t_ms": 804,
           "evento": "agente_activo",
           "datos": {
             "agente": "atencion_cliente"
           }
         },
         {
-          "t_ms": 2652,
+          "t_ms": 1543,
           "evento": "herramienta",
           "datos": {
             "agente": "atencion_cliente",
             "nombre": "crear_pqrs",
             "argumentos_sin_pii": {
-              "tipo": "reclamo",
-              "descripcion": "El banco me descontó dos veces la última cuota y no me han devuelto el segundo cobro."
+              "descripcion": "El banco me descontó dos veces la última cuota y no me han devuelto el segundo cobro.",
+              "tipo": "reclamo"
             },
             "resultado_resumido": "PQRS radicada con el número 51"
           }
         },
         {
-          "t_ms": 3202,
+          "t_ms": 2431,
           "evento": "respuesta",
           "datos": {
-            "texto": "Tu reclamo ha quedado radicado con el número 51."
+            "texto": "Tu reclamo ha sido radicado con el número 51."
           }
         }
       ]

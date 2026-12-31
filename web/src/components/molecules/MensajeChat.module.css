@@ -1,60 +1,108 @@
-.agente {
+.mensaje {
+  --avatar-lado: var(--avatar-chat);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-3);
+}
+
+.contenido {
+  display: grid;
+  gap: var(--espacio-1);
+  justify-items: start;
+  min-width: 0;
   max-width: var(--largo-linea);
 }
 
-.propio {
-  display: grid;
-  justify-items: end;
-  justify-self: end;
-  max-width: var(--ancho-mensaje);
-}
-
 .autor {
-  margin-bottom: var(--espacio-1);
   color: var(--color-tinta-suave);
-  font-size: var(--texto-s);
-}
-
-.agente .autor {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--espacio-1) var(--espacio-2);
-  color: var(--color-acento);
-  font-family: var(--fuente-rotulo);
-  font-size: var(--texto-m);
+  font-size: var(--texto-nodo);
   font-weight: var(--peso-medio);
 }
 
-.cambio {
-  padding: 0 var(--espacio-2);
-  border: var(--trazo) solid var(--color-acento);
-  border-radius: var(--radio-s);
-  font-family: var(--fuente-texto);
-  font-size: var(--texto-xs);
-  font-weight: var(--peso-normal);
+/* El de un agente desconocido llega en minúscula. */
+.autor::first-letter {
+  text-transform: uppercase;
+}
+
+.orquestador {
+  color: var(--color-tinta);
+}
+
+.estadoCuenta {
+  color: var(--color-bot-estado-cuenta);
+}
+
+.atencionCliente {
+  color: var(--color-bot-atencion-cliente);
+}
+
+.cobranza {
+  color: var(--color-bot-cobranza);
+}
+
+.talentoHumano {
+  color: var(--color-bot-talento-humano);
+}
+
+/* La punta del globo queda del lado de quien habla. */
+.globo {
+  max-width: 100%;
+  padding: var(--espacio-3) var(--espacio-4);
+  border-radius: var(--radio-s) var(--radio-l) var(--radio-l);
+  /* Quien lo contiene puede fijar otro fondo con --globo-fondo. */
+  background: var(--globo-fondo, var(--color-fondo));
+  font-size: var(--texto-mensaje);
 }
 
 .texto {
   white-space: pre-wrap;
 }
 
-.propio .texto {
-  padding: var(--espacio-2) var(--espacio-4);
-  border-radius: var(--radio-m) var(--radio-m) 0 var(--radio-m);
+.propio {
+  flex-direction: row-reverse;
+  align-items: flex-end;
+}
+
+.propio .contenido {
+  justify-items: end;
+  max-width: var(--ancho-mensaje);
+}
+
+.propio .autor {
+  font-size: var(--texto-s);
+  font-weight: var(--peso-normal);
+}
+
+.propio .globo {
+  border-radius: var(--radio-l) var(--radio-l) var(--radio-s);
   background: var(--color-acento);
   box-shadow: inset 0 0 0 var(--trazo) var(--color-acento);
   color: var(--color-sobre-acento);
+  font-size: var(--texto-m);
 }
 
 /* Todavía no se ha enviado: al enviarse toma el color de los mensajes. */
-.borrador .texto {
+.borrador .globo {
   background: var(--color-hoja);
   color: var(--color-tinta);
 }
 
+.tocable .globo {
+  cursor: pointer;
+}
+
+.tocable .globo:hover {
+  box-shadow: inset 0 0 0 var(--trazo) var(--color-borde-control);
+}
+
+.activo .globo,
+.activo .globo:hover {
+  box-shadow: inset 0 0 0 var(--trazo-fuerte) var(--color-acento);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .propio .texto {
+  .propio .globo {
     transition-duration: var(--duracion-encendido);
     transition-property: background-color, color;
   }

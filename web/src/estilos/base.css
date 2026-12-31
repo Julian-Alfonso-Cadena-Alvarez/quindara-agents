@@ -69,6 +69,6 @@ textarea {
 }
 
 :focus-visible {
-  outline: var(--trazo-foco) solid var(--color-acento);
+  outline: var(--trazo-foco) solid var(--color-foco);
   outline-offset: var(--trazo-fuerte);
 }

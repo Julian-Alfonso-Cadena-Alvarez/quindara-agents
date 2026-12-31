@@ -1,39 +1,32 @@
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { programar, type Movimiento } from '../../api/animacion.ts'
+import type { Historial } from '../../api/historial.ts'
 import { armarRecorrido } from '../../api/recorrido.ts'
 import type { Turno } from '../../api/turnos.ts'
 import { herramientasDe } from '../../contenido/herramientas.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
 import type { Entrada } from '../atoms/entrada.ts'
-import { Flecha } from '../atoms/Flecha.tsx'
+import { SoloLector } from '../atoms/SoloLector.tsx'
+import { CajaContexto } from '../molecules/CajaContexto.tsx'
 import { DetallePaso } from '../molecules/DetallePaso.tsx'
 import { NodoRecorrido } from '../molecules/NodoRecorrido.tsx'
 import { AgentesRecorrido } from './AgentesRecorrido.tsx'
 import { HerramientasRecorrido } from './HerramientasRecorrido.tsx'
 import { partesCentrales, partesHasta, PARTES_CAMBIO } from './lineaCentral.ts'
-import { pasosVisibles, type PasoVisible } from './pasosVisibles.ts'
-import { PulsosRecorrido, type Pulso } from './PulsosRecorrido.tsx'
+import { PasoCentral } from './PasoCentral.tsx'
+import { leerDetalle, pasosVisibles, type PasoVisible } from './pasosVisibles.ts'
+import { pulsosDe } from './pulsosDe.ts'
+import { PulsosRecorrido } from './PulsosRecorrido.tsx'
 import estilos from './RecorridoPregunta.module.css'
 
 interface Props {
   turno: Turno
+  historial: Historial
   usuario: string
   /** Pueden llegar más eventos de este turno, aunque esté en pausa. */
   abierto: boolean
   movimiento: Movimiento
-  /** Dentro del turno, justo debajo de la pregunta: no la repite. */
-  compacto?: boolean
-  /** Para elegir otra pregunta. */
-  selector?: ReactNode
 }
 
 const textos = TEXTOS.recorrido
@@ -43,15 +36,17 @@ const ocurrio = ({ estado }: PasoVisible) => estado === 'hecho' || estado === 'e
 /** Diagrama de lo que pasó con una pregunta. Se monta de nuevo por cada pregunta. */
 export function RecorridoPregunta({
   turno,
+  historial,
   usuario,
   abierto,
   movimiento,
-  compacto = false,
-  selector,
 }: Props) {
-  const id = useId()
-  const idDetalle = `${id}detalle`
+  const idDetalle = useId()
   const [elegido, setElegido] = useState<string | null>(null)
+  /** El detalle tal como estaba al abrirlo: la reproducción no lo cambia. */
+  const [anuncio, setAnuncio] = useState('')
+  /** Cuántas veces se tocó un paso. */
+  const [toques, setToques] = useState(0)
   const diagrama = useRef<HTMLDivElement>(null)
   const detalle = useRef<HTMLDivElement>(null)
 
@@ -61,8 +56,9 @@ export function RecorridoPregunta({
   )
   const { animar, pausado, velocidad, desde } = movimiento
   const programa = programar(recorrido, animar ? desde - turno.primerPaso : Infinity)
-  const { pregunta, filtro, orquestador, opciones, agente, usadas, libres, respuesta } =
-    pasosVisibles(recorrido, usuario, turno.mensaje)
+  const pasos = pasosVisibles(recorrido, usuario, turno, historial, abierto)
+  const { pregunta, filtro, contexto, orquestador, opciones, agente } = pasos
+  const { usadas, libres, salida, respuesta, siguiente } = pasos
   const eligio = opciones.length > 0
   const detenida = recorrido.bloqueo === 'entrada'
 
@@ -71,16 +67,9 @@ export function RecorridoPregunta({
     ({ evento }) => evento.evento === 'herramienta' && evento.datos.nombre === elegido,
   )
   const claveActual = recienUsada < 0 ? elegido : usadas[recienUsada].clave
-  const paso = [
-    pregunta,
-    filtro,
-    orquestador,
-    agente,
-    ...opciones,
-    ...usadas,
-    ...libres,
-    respuesta,
-  ].find((visible) => visible?.clave === claveActual)
+  const paso = Object.values(pasos)
+    .flat()
+    .find((visible) => visible?.clave === claveActual)
   useEffect(() => {
     if (recienUsada < 0 || document.activeElement !== document.body) return
     diagrama.current
@@ -88,10 +77,10 @@ export function RecorridoPregunta({
       ?.focus({ preventScroll: true })
   }, [recienUsada])
 
-  // Solo cambia cuando la persona abre un paso, así que no mueve la página sola.
+  // Solo al tocar un paso: al recorrerlos con el teclado, el enfocado debe seguir a la vista.
   useEffect(() => {
-    if (elegido !== null) detalle.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [elegido])
+    if (toques > 0) detalle.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [toques])
 
   const nodo = (visible: PasoVisible, tramo: number | null, numero?: number) => (
     <NodoRecorrido
@@ -100,61 +89,59 @@ export function RecorridoPregunta({
       nota={visible.nota}
       motivo={visible.motivo}
       estado={visible.estado}
-      destacado={visible.destacado || (eligio && visible === agente)}
+      realce={visible.realce}
+      avatar={visible.avatar}
+      apilado={opciones.includes(visible)}
       numero={numero}
       enciende={tramo === null ? undefined : tramo + 1}
       espera={abierto && visible === (agente ?? filtro) && visible.estado === 'en_curso'}
       abierto={visible.clave === claveActual}
       idDetalle={idDetalle}
-      onAbrir={() => setElegido(visible.clave)}
-      onCerrar={() => setElegido(null)}
-    />
+      onAbrir={() => {
+        setElegido(visible.clave)
+        setAnuncio(leerDetalle(visible))
+      }}
+      onTocar={() => setToques((n) => n + 1)}
+      onCerrar={() => {
+        setElegido(null)
+        setAnuncio('')
+      }}
+    >
+      {visible.contexto && (
+        <CajaContexto historial={historial} cual={visible.contexto} abierto={abierto} />
+      )}
+    </NodoRecorrido>
   )
-
-  const pulsos: Pulso[] = []
-  if (programa.orquestador !== null) {
-    const tramo = programa.orquestador
-    pulsos.push({ id: 'orquestador', de: 'pregunta', a: 'orquestador', tramo, tramos: 2 })
-  }
-  if (programa.agente !== null) {
-    const [de, tramos] = eligio ? ['orquestador', 1] : ['pregunta', 2]
-    pulsos.push({ id: 'agente', de, a: 'agente', tramo: programa.agente, tramos })
-  }
-  programa.acciones.forEach((tramo, i) => {
-    const { clave } = usadas[i]
-    if (tramo !== null) {
-      pulsos.push({ id: clave, de: 'agente', a: clave, tramo, tramos: 1, vuelve: true })
-    }
-  })
-  if (programa.final !== null) {
-    const [de, tramos] = detenida ? ['pregunta', 2] : [agente ? 'agente' : 'orquestador', 1]
-    pulsos.push({ id: 'final', de, a: 'respuesta', tramo: programa.final, tramos })
-  }
 
   const casillas = usadas.length + libres.length
   const respondida = ocurrio(respuesta) && (agente !== null || eligio || detenida)
   // Desde la columna del agente elegido, la línea vuelve al centro antes de bajar.
   const previas = eligio ? PARTES_CAMBIO : 0
-  // La flecha final es la última parte de la línea que baja entre las herramientas.
   const partes = partesCentrales(casillas, previas)
-  const entradaFinal: Entrada | undefined =
-    programa.final === null
-      ? undefined
-      : { tramo: programa.final + (detenida ? 1 : 0), parte: partes - 1, partes }
   // Lo primero que salió del agente es lo que dibujó su línea.
   const [primera] = recorrido.acciones
   const tramoSalida = primera ? programa.acciones[0] : programa.final
-  const salida: Entrada | undefined =
+  const salidaAgente: Entrada | undefined =
     tramoSalida === null
       ? undefined
       : { tramo: tramoSalida, partes: primera ? partesHasta(primera.casilla, previas) : partes }
 
-  const tramoFiltro =
-    programa.orquestador ?? (detenida ? programa.final : eligio ? null : programa.agente)
-  const tras = tramoFiltro === null ? null : tramoFiltro + 1
-  const fijos = [{ visible: filtro, tramo: tramoFiltro }]
-  if (orquestador) fijos.push({ visible: orquestador, tramo: tras })
-  else if (agente) fijos.push({ visible: agente, tramo: tras })
+  /** Cajas del centro, una tras otra, desde el tramo en que se llega a la primera. */
+  const enSerie = (desde: number | null, ...visibles: (PasoVisible | null)[]) =>
+    visibles
+      .filter((visible) => visible !== null)
+      .map((visible, i) => ({ visible, tramo: desde === null ? null : desde + i }))
+  const primeras = detenida
+    ? enSerie(programa.final, filtro)
+    : enSerie(
+        programa.orquestador ?? (eligio ? null : programa.agente),
+        filtro,
+        contexto,
+        orquestador ?? agente,
+      )
+  const ultimas = detenida
+    ? enSerie(programa.final === null ? null : programa.final + 1, respuesta, siguiente)
+    : enSerie(programa.final, salida, respuesta, siguiente)
 
   const herramientas = casillas > 0 && (
     <HerramientasRecorrido
@@ -177,7 +164,6 @@ export function RecorridoPregunta({
 
   const clases = [estilos.recorrido]
   if (turno.conOrquestador || eligio) clases.push(estilos.denso)
-  if (compacto) clases.push(estilos.compacto)
   if (pausado) clases.push(estilos.pausado)
 
   return (
@@ -186,29 +172,20 @@ export function RecorridoPregunta({
       style={
         { '--velocidad': velocidad, '--tramos': Math.max(programa.tramos, 1) } as CSSProperties
       }
-      aria-labelledby={`${id}titulo`}
+      aria-label={textos.titulo(turno.numero)}
     >
-      <div className={estilos.encabezado}>
-        <h3 id={`${id}titulo`} className={estilos.titulo}>
-          {textos.titulo(turno.numero)}
-        </h3>
-        {selector}
-      </div>
       <div ref={diagrama} className={estilos.diagrama}>
         <ol>
-          <li className={estilos.paso}>
-            {nodo(compacto ? pregunta : { ...pregunta, nota: turno.mensaje }, null)}
-          </li>
-          {fijos.map(({ visible, tramo }) => (
+          <li className={estilos.inicio}>{nodo(pregunta, null)}</li>
+          {primeras.map(({ visible, tramo }) => (
             <li key={visible.clave}>
-              <div className={estilos.flecha}>
-                <Flecha
-                  hacia="abajo"
-                  activa={ocurrio(visible)}
-                  entrada={tramo === null ? undefined : { tramo }}
-                />
-              </div>
-              <div className={visible.motivo ? undefined : estilos.paso}>{nodo(visible, tramo)}</div>
+              <PasoCentral
+                activa={ocurrio(visible)}
+                entrada={tramo === null ? undefined : { tramo }}
+                amplio={visible.contexto !== undefined || visible.motivo !== undefined}
+              >
+                {nodo(visible, tramo)}
+              </PasoCentral>
               {visible === agente && herramientas}
             </li>
           ))}
@@ -222,30 +199,37 @@ export function RecorridoPregunta({
                 }))}
                 tramo={programa.agente}
                 sigue={usadas.length > 0 || respondida}
-                salida={salida}
+                salida={salidaAgente}
               />
               {herramientas}
             </li>
           )}
-          <li>
-            <div className={estilos.flecha}>
-              <Flecha
-                hacia="abajo"
-                activa={respondida}
-                continua={casillas > 0 || eligio}
-                entrada={entradaFinal}
-              />
-            </div>
-            <div className={estilos.paso}>{nodo(respuesta, detenida && programa.final !== null ? programa.final + 1 : programa.final)}</div>
-          </li>
+          {ultimas.map(({ visible, tramo }, i) => (
+            <li key={visible.clave}>
+              <PasoCentral
+                activa={visible === siguiente ? ocurrio(respuesta) : respondida}
+                // La primera flecha termina la línea que baja entre las herramientas.
+                continua={i === 0 && (casillas > 0 || eligio)}
+                entrada={
+                  tramo === null
+                    ? undefined
+                    : { tramo, ...(i === 0 && { parte: partes - 1, partes }) }
+                }
+                amplio={visible === siguiente}
+              >
+                {nodo(visible, tramo)}
+              </PasoCentral>
+            </li>
+          ))}
         </ol>
-        <PulsosRecorrido pulsos={pulsos} />
+        <PulsosRecorrido pulsos={pulsosDe(programa, pasos, detenida)} />
       </div>
       {!paso && <p className={estilos.ayuda}>{textos.ayuda}</p>}
-      {/* Se lee al abrir un paso: nunca cambia por la reproducción. */}
-      <div ref={detalle} id={idDetalle} className={estilos.detalle} aria-live="polite">
+      <div ref={detalle} id={idDetalle} className={estilos.detalle}>
         {paso && <DetallePaso titulo={paso.titulo} {...paso.detalle} />}
       </div>
+      {/* Siempre está: así se lee lo que cambia dentro. */}
+      <SoloLector anuncia>{anuncio}</SoloLector>
     </section>
   )
 }

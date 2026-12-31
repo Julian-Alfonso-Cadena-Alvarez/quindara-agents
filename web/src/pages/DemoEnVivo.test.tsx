@@ -1,9 +1,11 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
+import { contexto } from '../pruebas/contexto.ts'
+import { desplazar } from '../pruebas/desplazar.ts'
 import { flujoAbierto, sse } from '../pruebas/flujo.ts'
 import { DemoEnVivo } from './DemoEnVivo.tsx'
 
@@ -36,7 +38,10 @@ const cuerpos = (ruta: string) =>
 const boton = (name: string) => screen.getByRole('button', { name })
 const buscarAviso = () => screen.queryByRole('button', { name: textos.aviso })
 
+let ancha = false
+
 beforeEach(() => {
+  ancha = false
   rutas = {
     '/chat': () => new Response(PEDIDO),
     '/acuerdos/12': () => Response.json(ACUERDO),
@@ -48,7 +53,7 @@ beforeEach(() => {
   falso.mockClear()
   vi.stubGlobal('fetch', falso)
   vi.stubGlobal('matchMedia', (consulta: string) => ({
-    matches: consulta.includes('motion'),
+    matches: consulta.includes('motion') || ancha,
     addEventListener: () => {},
     removeEventListener: () => {},
   }))
@@ -178,5 +183,209 @@ describe('Rol de asesor', () => {
     await screen.findByRole('button', { name: textos.aviso })
     await userEvent.click(boton(TEXTOS.enVivo.nueva))
     expect(buscarAviso()).toBeNull()
+  })
+})
+
+describe('El detrás de la respuesta', () => {
+  const verDetras = (pregunta: number) => boton(`${TEXTOS.detras.ver} ${pregunta}`)
+  const buscarDetras = () => screen.queryByRole('region', { name: TEXTOS.detras.titulo })
+  const caja = (clave: string) => document.querySelector(`[data-paso="${clave}"]`)
+  const activo = sse('agente_activo', { agente: 'cobranza' })
+
+  it('si la ficha falla, el chat y el detrás siguen', async () => {
+    rutas['/ficha'] = () => new Response('', { status: 500 })
+    const herramienta = {
+      agente: 'cobranza',
+      nombre: 'consultar_mora',
+      argumentos_sin_pii: {},
+      resultado_resumido: '1 en mora',
+      creditos: [7],
+    }
+    rutas['/chat'] = () =>
+      new Response(activo + sse('herramienta', herramienta) + sse('respuesta', { texto: 'Listo.' }))
+    abrir()
+    await escribir()
+    await screen.findByText('Listo.')
+    await userEvent.click(verDetras(1))
+    const base = within(screen.getByRole('region', { name: TEXTOS.detras.base }))
+    expect(base.getByText('1 en mora')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /^Sus? / })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each([
+    ['angosto', false],
+    ['ancho', true],
+  ])('antes de preguntar ya se ven los créditos, en %s', async (_, esAncha) => {
+    ancha = esAncha
+    rutas['/ficha'] = () => Response.json(contexto)
+    abrir()
+    // Sigue al h2 de la conversación, sin saltarse un nivel.
+    const nombre = 'Sus 2 créditos'
+    expect(await screen.findByRole('heading', { name: nombre, level: 3 })).toBeInTheDocument()
+    expect(screen.getByText(andres.nombre)).toBeInTheDocument()
+    expect(screen.getByText(TEXTOS.ficha.abrir)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['angosto', false],
+    ['ancho', true],
+  ])('una respuesta detenida no ofrece su detrás, en %s', async (_, esAncha) => {
+    ancha = esAncha
+    rutas['/ficha'] = () => Response.json(contexto)
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    abrir()
+    await escribir('La detenida')
+    await act(async () => flujo.enviar(activo))
+    await userEvent.click(boton(TEXTOS.enVivo.detener))
+    expect(screen.queryByRole('button', { name: new RegExp(TEXTOS.detras.ver) })).toBeNull()
+    expect(screen.queryByText(TEXTOS.detras.viendo)).toBeNull()
+    // El panel vuelve a como estaba: aquí, a los créditos.
+    expect(buscarDetras()).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Sus 2 créditos' })).toBeInTheDocument()
+
+    rutas['/chat'] = () => new Response(activo + sse('respuesta', { texto: 'Listo.' }))
+    await escribir('La que sigue')
+    await screen.findByText('Listo.')
+    if (!esAncha) {
+      await userEvent.click(verDetras(2))
+      await userEvent.click(boton(TEXTOS.detras.diagrama))
+    }
+    expect(caja('contexto')).toHaveTextContent('0 de 6 preguntas')
+    expect(screen.queryByRole('button', { name: `${TEXTOS.detras.ver} 1` })).toBeNull()
+  })
+
+  async function conversar(...textos: string[]) {
+    for (const texto of textos) {
+      rutas['/chat'] = () => new Response(activo + sse('respuesta', { texto }))
+      await escribir(`Pregunta ${texto}`)
+      await screen.findByText(texto)
+    }
+  }
+
+  it.each([
+    ['angosto', false],
+    ['ancho', true],
+  ])('otra conversación olvida la respuesta elegida, en %s', async (_, esAncha) => {
+    ancha = esAncha
+    abrir()
+    await conversar('Uno.', 'Dos.')
+    await userEvent.click(verDetras(1))
+    await userEvent.click(boton(TEXTOS.enVivo.nueva))
+    expect(buscarDetras()).toBeNull()
+    await conversar('Tres.', 'Cuatro.')
+    expect(buscarDetras()?.querySelector('h3 + p')?.textContent).toBe(
+      esAncha ? 'Pregunta Cuatro.' : undefined,
+    )
+  })
+
+  describe('el panel no se mueve si no le llegan pasos', () => {
+    /** Todo queda 120 px por debajo del panel, menos lo que ya se desplazó. */
+    async function panelLargo() {
+      ancha = true
+      abrir()
+      const panel = screen.getByRole('complementary')
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return new DOMRect(0, 0, 0, this === panel ? 500 : 620 - panel.scrollTop)
+      })
+      return panel
+    }
+
+    it('al detener una pregunta vuelve al comienzo de la anterior', async () => {
+      const panel = await panelLargo()
+      await conversar('Uno.')
+      expect(panel.scrollTop).toBe(120)
+      const flujo = flujoAbierto()
+      rutas['/chat'] = () => flujo.respuesta
+      await escribir('La detenida')
+      expect(panel.scrollTop).toBe(0)
+      await act(async () => flujo.enviar(activo))
+      expect(panel.scrollTop).toBe(120)
+      await userEvent.click(boton(TEXTOS.enVivo.detener))
+      expect(buscarDetras()?.querySelector('h3 + p')?.textContent).toBe('Pregunta Uno.')
+      expect(panel.scrollTop).toBe(0)
+    })
+
+    it('al aparecer y al cerrarse la solicitud queda donde estaba', async () => {
+      const panel = await panelLargo()
+      rutas['/chat'] = () => flujo.respuesta
+      const flujo = flujoAbierto()
+      await escribir()
+      await act(async () => flujo.enviar(PEDIDO))
+      panel.scrollTop = 40
+      await act(async () => flujo.cerrar())
+      await userEvent.click(await screen.findByRole('button', { name: textos.aviso }))
+      expect(panel.scrollTop).toBe(40)
+      await userEvent.click(await screen.findByRole('button', { name: textos.aprobar }))
+      await userEvent.click(await screen.findByRole('button', { name: textos.cerrar }))
+      expect(buscarAviso()).toBeNull()
+      expect(panel.scrollTop).toBe(40)
+    })
+  })
+
+  it.each([
+    ['angosto', false],
+    ['ancho', true],
+  ])('enviar vuelve al final, y subir después no arrastra, en %s', async (_, esAncha) => {
+    ancha = esAncha
+    const bajar = vi.fn()
+    HTMLElement.prototype.scrollIntoView = bajar
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    })
+    abrir()
+    await conversar('Uno.')
+    if (!esAncha) await userEvent.click(verDetras(1))
+    desplazar(900, 0)
+    desplazar(700, 200)
+    bajar.mockClear()
+
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    await escribir('La que sigue')
+    expect(bajar).toHaveBeenCalledWith({ block: 'nearest' })
+
+    desplazar(1200, 0)
+    desplazar(1000, 200)
+    bajar.mockClear()
+    await act(async () => {
+      flujo.enviar(activo + sse('respuesta', { texto: 'Dos.' }))
+      flujo.cerrar()
+    })
+    expect(await screen.findByText('Dos.')).toBeInTheDocument()
+    expect(bajar).not.toHaveBeenCalled()
+  })
+
+  it('detener una pregunta conserva el detrás que se había elegido', async () => {
+    ancha = true
+    abrir()
+    await conversar('Uno.', 'Dos.')
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    await escribir('La detenida')
+    await act(async () => flujo.enviar(activo))
+    await userEvent.click(verDetras(1))
+    await userEvent.click(boton(TEXTOS.enVivo.detener))
+    expect(within(buscarDetras()!).getByText('Pregunta Uno.')).toBeInTheDocument()
+  })
+
+  it('la decisión del asesor llega también al detrás', async () => {
+    ancha = true
+    const pedir = {
+      agente: 'cobranza',
+      nombre: 'proponer_acuerdo',
+      argumentos_sin_pii: {},
+      resultado_resumido: 'Acuerdo 12 pendiente de aprobación',
+    }
+    rutas['/chat'] = () => new Response(activo + sse('herramienta', pedir) + PEDIDO)
+    await abrirTarjeta()
+    const base = () => screen.getByRole('region', { name: TEXTOS.detras.base })
+    expect(base()).not.toHaveTextContent(TEXTOS.detras.decision.aprobado)
+    await userEvent.click(await screen.findByRole('button', { name: textos.aprobar }))
+    expect(await screen.findByText(TEXTOS.detras.decision.aprobado)).toBeInTheDocument()
+    expect(base()).toHaveTextContent(TEXTOS.detras.decision.aprobado)
   })
 })

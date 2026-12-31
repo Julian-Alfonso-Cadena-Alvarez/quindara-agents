@@ -162,6 +162,26 @@ describe('validarEvento', () => {
     expect(() => validar({})).toThrow('fuentes')
   })
 
+  it('los créditos consultados son opcionales y son enteros', () => {
+    const datos = { agente: 'a', nombre: 'n', argumentos_sin_pii: {}, resultado_resumido: 'r' }
+    const validar = (creditos?: unknown) => validarEvento('herramienta', { ...datos, creditos })
+    expect(validar()).toEqual({ evento: 'herramienta', datos })
+    expect(validar([1, 2])).toEqual({
+      evento: 'herramienta',
+      datos: { ...datos, creditos: [1, 2] },
+    })
+    expect(() => validar(['1'])).toThrow('creditos[0]')
+    expect(() => validar(1)).toThrow('creditos')
+  })
+
+  it('fallo solo puede faltar o ser verdadero', () => {
+    const validar = (fallo?: unknown) => validarEvento('respuesta', { texto: 'x', fallo })
+    expect(validar()).toEqual({ evento: 'respuesta', datos: { texto: 'x' } })
+    expect(validar(true)).toEqual({ evento: 'respuesta', datos: { texto: 'x', fallo: true } })
+    expect(() => validar('sí')).toThrow('fallo')
+    expect(() => validar(false)).toThrow('fallo')
+  })
+
   it('rechaza un tercer salto y un motivo desconocido', () => {
     const consulta = { de: 'a', a: 'b', pregunta: 'p', respuesta_resumida: '', salto: 3 }
     expect(() => validarEvento('consulta_agente', consulta)).toThrow('salto')
@@ -182,5 +202,35 @@ describe('validarIndice', () => {
     expect(validarIndice([resumen])).toEqual([resumen])
     expect(() => validarIndice([resumen, resumen])).toThrow('repetido')
     expect(() => validarIndice({})).toThrow(ErrorGrabacion)
+  })
+})
+
+/** Las que leen los créditos de una persona: la página marca los que consultaron. */
+const LEEN_CREDITOS = new Set([
+  'consultar_creditos',
+  'proximo_pago',
+  'consultar_mora',
+  'simular_acuerdo',
+  'proponer_acuerdo',
+  'generar_certificado_pdf',
+])
+
+describe('las grabaciones publicadas dicen qué créditos se consultaron', () => {
+  it.each([
+    ['al día', alDia],
+    ['45 días de mora', mora45],
+    ['120 días de mora', mora120],
+  ])('%s', (_caso, publicada) => {
+    const { contexto: ficha, turnos } = validarGrabacion(publicada)
+    const suyos = (ficha?.creditos ?? []).map((credito) => credito.credito_id)
+    const consultas = turnos
+      .flatMap((turno) => turno.eventos)
+      .flatMap((evento) => (evento.evento === 'herramienta' ? [evento.datos] : []))
+      .filter((datos) => LEEN_CREDITOS.has(datos.nombre))
+    expect(consultas).not.toHaveLength(0)
+    for (const { nombre, creditos } of consultas) {
+      expect(creditos, nombre).toBeDefined()
+      expect(suyos, nombre).toEqual(expect.arrayContaining(creditos!))
+    }
   })
 })

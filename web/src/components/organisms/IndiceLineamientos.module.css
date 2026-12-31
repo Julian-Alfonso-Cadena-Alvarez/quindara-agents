@@ -52,7 +52,7 @@
 
   .seccion[aria-current] {
     background: var(--color-consulta);
-    color: var(--color-consulta-tinta);
+    color: var(--color-tinta);
     font-weight: var(--peso-medio);
   }
 }

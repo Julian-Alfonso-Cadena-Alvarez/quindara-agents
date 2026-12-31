@@ -2,13 +2,30 @@ import type { ReactNode } from 'react'
 
 import type { Escribiendo, Escritura } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
-import { idPregunta, type EventoChat, type Turno } from '../../api/turnos.ts'
-import { nombreAgente, TEXTOS } from '../../contenido/textos.ts'
+import {
+  idDetras,
+  idPregunta,
+  quienResponde,
+  type EventoChat,
+  type Turno,
+} from '../../api/turnos.ts'
+import { nombreAgente, TEXTOS, textoSinCupo } from '../../contenido/textos.ts'
 import { Esperando } from '../atoms/Esperando.tsx'
-import { Aviso } from '../molecules/Aviso.tsx'
-import { FuentesRespuesta } from '../molecules/FuentesRespuesta.tsx'
 import { MensajeChat } from '../molecules/MensajeChat.tsx'
+import { UsadoEnRespuesta } from '../molecules/UsadoEnRespuesta.tsx'
+import { VerDetras } from '../molecules/VerDetras.tsx'
 import estilos from './TurnoConversacion.module.css'
+
+/** Cómo se llega al detrás de una respuesta desde su mensaje. */
+export interface AccesoDetras {
+  /** Es el que está a la vista. */
+  abierto: boolean
+  onAbrir: () => void
+  /** Sin esto se ve a un lado y no se cierra. */
+  onCerrar?: () => void
+  /** El panel, si va debajo del mensaje. */
+  panel?: ReactNode
+}
 
 interface Props {
   turno: Turno
@@ -17,8 +34,8 @@ interface Props {
   enCurso: boolean
   /** Lo que se está escribiendo en este turno. */
   escribiendo?: Escribiendo | null
-  /** Va entre la pregunta y la respuesta; en pantallas anchas está en su propia columna. */
-  recorrido?: ReactNode
+  /** Falta si el turno no terminó: no hay un detrás que ver. */
+  detras?: AccesoDetras
   extra?: (herramienta: Herramienta) => ReactNode
   /** Va al final, después de la respuesta. */
   cierre?: ReactNode
@@ -31,32 +48,53 @@ function contenidoChat(
   evento: EventoChat,
   turno: Turno,
   escritura?: Escritura,
+  detras?: AccesoDetras,
   onAbrirFuente?: () => void,
 ) {
-  switch (evento.evento) {
-    case 'respuesta':
-      return (
-        <>
-          <MensajeChat
-            autor={turno.agente === null ? textos.automatico : nombreAgente(turno.agente)}
-            cambia={turno.cambiaAgente}
-            texto={evento.datos.texto}
-            escritura={escritura}
-          />
-          <FuentesRespuesta
-            fuentes={evento.datos.fuentes ?? []}
-            oculta={escritura !== undefined}
-            onAbrir={onAbrirFuente}
-          />
-        </>
-      )
-    case 'pendiente_aprobacion':
-      return <p>{textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}</p>
-    case 'sin_cupo':
-      return (
-        <Aviso titulo={TEXTOS.sinCupo.titulo}>{TEXTOS.sinCupo.motivos[evento.datos.motivo]}</Aviso>
-      )
+  if (evento.evento === 'pendiente_aprobacion') {
+    return (
+      <p className={estilos.junto}>
+        {textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}
+      </p>
+    )
   }
+  const quien = quienResponde(turno)
+  const { texto, fuentes = [] } =
+    evento.evento === 'respuesta' ? evento.datos : { texto: textoSinCupo(evento.datos.motivo) }
+  const escribiendo = escritura !== undefined
+  return (
+    <>
+      <MensajeChat
+        quien={quien}
+        autor={nombreAgente(quien)}
+        texto={texto}
+        escritura={escritura}
+        activo={detras?.abierto}
+        onTocar={escribiendo || detras?.abierto ? undefined : detras?.onAbrir}
+        pie={
+          <UsadoEnRespuesta
+            fuentes={fuentes}
+            herramientas={turno.eventos.flatMap((e) =>
+              e.evento === 'herramienta' ? [e.datos] : [],
+            )}
+            agente={turno.agente}
+            oculta={escribiendo}
+            onAbrirFuente={onAbrirFuente}
+          />
+        }
+      />
+      {detras && (
+        <div className={escribiendo ? `${estilos.junto} ${estilos.oculto}` : estilos.junto}>
+          <VerDetras numero={turno.numero} {...detras} />
+        </div>
+      )}
+      {detras?.panel && (
+        <div id={idDetras(turno.numero)} className={estilos.detras}>
+          {detras.panel}
+        </div>
+      )}
+    </>
+  )
 }
 
 /** Una pregunta con su respuesta, en el orden en que ocurrió. */
@@ -65,7 +103,7 @@ export function TurnoConversacion({
   usuario,
   enCurso,
   escribiendo = null,
-  recorrido,
+  detras,
   extra,
   cierre,
   onAbrirFuente,
@@ -79,29 +117,43 @@ export function TurnoConversacion({
       <div className={estilos.pregunta}>
         <MensajeChat
           propio
+          quien="cliente"
           autor={usuario}
           texto={turno.mensaje}
           escritura={escrituraDe('pregunta')}
         />
       </div>
-      {recorrido}
       <div className={estilos.respuesta}>
+        {turno.conOrquestador && turno.cambiaAgente && turno.agente !== null && (
+          <p className={estilos.cambio}>{textos.cambio(nombreAgente(turno.agente))}</p>
+        )}
         {turno.chat.map((evento, i) => (
           <div key={i}>
             {contenidoChat(
               evento,
               turno,
               evento === ultimaRespuesta ? escrituraDe('respuesta') : undefined,
+              detras,
               onAbrirFuente,
             )}
           </div>
         ))}
         {turno.eventos.map((evento, i) => {
           const oferta = evento.evento === 'herramienta' && extra?.(evento.datos)
-          return oferta && <div key={i}>{oferta}</div>
+          return (
+            oferta && (
+              <div key={i} className={estilos.junto}>
+                {oferta}
+              </div>
+            )
+          )
         })}
-        {cierre}
-        {enCurso && !respondido && <Esperando texto={textos.trabajando} />}
+        <div className={estilos.junto}>{cierre}</div>
+        {enCurso && !respondido && (
+          <div className={estilos.junto}>
+            <Esperando texto={textos.trabajando} />
+          </div>
+        )}
       </div>
     </li>
   )
