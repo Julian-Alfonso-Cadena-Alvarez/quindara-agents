@@ -38,7 +38,7 @@ def herramienta(
     resultado_resumido: str,
     creditos: Sequence[int] = (),
 ) -> bytes:
-    """`creditos`, los que leyó la herramienta, solo va si hay alguno."""
+    """`creditos`, los que trae el resultado, solo va si hay alguno."""
     datos: dict[str, object] = {
         "agente": agente,
         "nombre": nombre,

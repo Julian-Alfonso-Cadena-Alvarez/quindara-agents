@@ -19,21 +19,16 @@ const { ficha, detras, recorrido, conversacion } = TEXTOS
 const nombreCredito = (c: CreditoContexto) => ficha.credito(c.producto, c.credito_id)
 
 function proximoPago(c: CreditoContexto): Dato[] {
-  if (c.vencida_desde !== null) {
-    return [
-      [ficha.valorVencido, c.valor_vencido],
-      [ficha.desde, formatearDia(c.vencida_desde)],
-      [ficha.diasMora, String(c.dias_mora)],
-    ]
-  }
-  const proxima = c.proxima_cuota
+  const { proxima_cuota: cuota, vencida_desde: desde } = c
+  const proxima: Dato[] = cuota
+    ? [[ficha.proxima, ficha.cuota(cuota.numero, cuota.valor, formatearDia(cuota.vence))]]
+    : []
+  if (desde === null) return cuota ? proxima : [[ficha.proxima, ficha.sinProxima]]
   return [
-    [
-      ficha.proxima,
-      proxima
-        ? ficha.cuota(proxima.numero, proxima.valor, formatearDia(proxima.vence))
-        : ficha.sinProxima,
-    ],
+    [ficha.valorVencido, c.valor_vencido],
+    [ficha.desde, formatearDia(desde)],
+    [ficha.diasMora, String(c.dias_mora)],
+    ...proxima,
   ]
 }
 

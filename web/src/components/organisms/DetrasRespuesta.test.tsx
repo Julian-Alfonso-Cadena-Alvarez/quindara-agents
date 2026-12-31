@@ -2,12 +2,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
+import mora120 from '../../../public/recordings/estado-cuenta-mora-120.json'
 import type { EstadoDecidido } from '../../api/acuerdo.ts'
 import type { EventoAgente } from '../../api/eventos.ts'
 import type { Contexto } from '../../api/grabacion.ts'
 import { historialDe } from '../../api/historial.ts'
+import { validarGrabacion } from '../../api/validacion.ts'
 import { agruparPorTurno } from '../../api/turnos.ts'
-import { TEXTOS } from '../../contenido/textos.ts'
+import { formatearDia, TEXTOS } from '../../contenido/textos.ts'
 import { contexto } from '../../pruebas/contexto.ts'
 import { activo, herramienta, respuesta, ruta } from '../../pruebas/eventos.ts'
 import { DetrasRespuesta } from './DetrasRespuesta.tsx'
@@ -65,6 +67,10 @@ describe('lo que dice la base', () => {
     ...contexto,
     creditos: [{ ...contexto.creditos[0], valor_vencido: '$ 0', vencida_desde: null, dias_mora: 0 }],
   }
+  const sinProxima: Contexto = {
+    ...contexto,
+    creditos: [{ ...contexto.creditos[0], proxima_cuota: null }],
+  }
   const pagos = ['2025-10-01', '2025-09-01', '2025-08-01', '2025-07-01'].map((fecha) => ({
     ...contexto.ultimos_pagos[0],
     fecha,
@@ -91,7 +97,13 @@ describe('lo que dice la base', () => {
       'Próximo pago, vencido',
       [herramienta('proximo_pago', 'ok', [7]), respuesta],
       contexto,
-      'Próximo pago Crédito de consumo, número 7 Valor vencido $ 200.000 Vencido desde 1 de diciembre de 2025 Días de mora 31',
+      'Próximo pago Crédito de consumo, número 7 Valor vencido $ 200.000 Vencido desde 1 de diciembre de 2025 Días de mora 31 Próxima cuota Número 8, $ 100.000, vence el 31 de enero de 2026',
+    ],
+    [
+      'Próximo pago, vencido y sin más cuotas',
+      [herramienta('proximo_pago', 'ok', [7]), respuesta],
+      sinProxima,
+      'Días de mora 31',
     ],
     [
       'Próximo pago, al día',
@@ -177,6 +189,17 @@ describe('lo que dice la base', () => {
     expect(leido()).toMatch(
       /Cobranza le preguntó a Estado de cuenta Pregunta ¿Cuánto tiene vencido\? Respuesta Tiene \$ 200\.000$/,
     )
+  })
+
+  it('en la grabación de Jorge sale la próxima cuota que dice la respuesta', () => {
+    const { turnos, contexto: ficha } = validarGrabacion(mora120)
+    const { eventos } = turnos[4]
+    const { valor, vence, numero } = ficha!.creditos[0].proxima_cuota!
+    const dicho = eventos.find((e) => e.evento === 'respuesta')!.datos.texto
+    expect(dicho).toContain(valor)
+    expect(dicho).toContain(formatearDia(vence))
+    pintar(eventos, { ficha })
+    expect(base()).toHaveTextContent(TEXTOS.ficha.cuota(numero, valor, formatearDia(vence)))
   })
 
   it('sin herramientas lo dice', () => {

@@ -50,7 +50,7 @@ def resumen_de_resultado(contenido: Content) -> str:
 
 
 def creditos_de_resultado(contenido: Content) -> list[int]:
-    """Los `credito_id` que leyó la herramienta, sin repetir y en orden de aparición."""
+    """Los `credito_id` que trae el resultado, sin repetir y en orden de aparición."""
     if contenido.exception is not None:
         return []
     try:

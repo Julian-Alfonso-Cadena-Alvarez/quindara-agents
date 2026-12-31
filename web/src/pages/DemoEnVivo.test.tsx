@@ -1,10 +1,11 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
 import { contexto } from '../pruebas/contexto.ts'
+import { desplazar } from '../pruebas/desplazar.ts'
 import { flujoAbierto, sse } from '../pruebas/flujo.ts'
 import { DemoEnVivo } from './DemoEnVivo.tsx'
 
@@ -323,6 +324,39 @@ describe('El detrás de la respuesta', () => {
       expect(buscarAviso()).toBeNull()
       expect(panel.scrollTop).toBe(40)
     })
+  })
+
+  it.each([
+    ['angosto', false],
+    ['ancho', true],
+  ])('enviar vuelve al final, y subir después no arrastra, en %s', async (_, esAncha) => {
+    ancha = esAncha
+    const bajar = vi.fn()
+    HTMLElement.prototype.scrollIntoView = bajar
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    })
+    abrir()
+    await conversar('Uno.')
+    if (!esAncha) await userEvent.click(verDetras(1))
+    desplazar(900, 0)
+    desplazar(700, 200)
+    bajar.mockClear()
+
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    await escribir('La que sigue')
+    expect(bajar).toHaveBeenCalledWith({ block: 'nearest' })
+
+    desplazar(1200, 0)
+    desplazar(1000, 200)
+    bajar.mockClear()
+    await act(async () => {
+      flujo.enviar(activo + sse('respuesta', { texto: 'Dos.' }))
+      flujo.cerrar()
+    })
+    expect(await screen.findByText('Dos.')).toBeInTheDocument()
+    expect(bajar).not.toHaveBeenCalled()
   })
 
   it('detener una pregunta conserva el detrás que se había elegido', async () => {

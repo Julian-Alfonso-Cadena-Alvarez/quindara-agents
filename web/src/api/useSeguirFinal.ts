@@ -8,12 +8,12 @@ const faltaHasta = (elemento: HTMLElement) =>
 
 /**
  * Baja la página cuando llega algo nuevo. Si la persona subió a leer, no la mueve hasta que vuelva
- * al final o la conversación empiece de nuevo (`corrida`).
+ * al final o cambie `retomar`: la conversación empieza de nuevo o ella misma envía un mensaje.
  */
 export function useSeguirFinal(
   cambio: unknown,
   activo: boolean,
-  corrida: string | number,
+  retomar: string | number,
 ): RefObject<HTMLDivElement | null> {
   const final = useRef<HTMLDivElement>(null)
   const siguiendo = useRef(true)
@@ -30,10 +30,10 @@ export function useSeguirFinal(
     return () => window.removeEventListener('scroll', alMover)
   }, [])
 
-  // Va antes que el siguiente: al empezar de nuevo se vuelve a seguir desde el primer mensaje.
+  // Va antes que el siguiente: así el mismo cambio que retoma ya baja la página.
   useEffect(() => {
     siguiendo.current = true
-  }, [corrida])
+  }, [retomar])
 
   useEffect(() => {
     if (!activo || !siguiendo.current || final.current === null) return

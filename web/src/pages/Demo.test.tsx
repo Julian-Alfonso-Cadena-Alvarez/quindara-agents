@@ -1,12 +1,13 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import fixture from '../api/__fixtures__/prueba-dos-turnos.json'
 import conOrquestador from '../api/__fixtures__/prueba-orquestador.json'
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
 import { contexto } from '../pruebas/contexto.ts'
+import { desplazar } from '../pruebas/desplazar.ts'
 import { flujoAbierto, sse } from '../pruebas/flujo.ts'
 
 const API = 'http://localhost:8000'
@@ -587,6 +588,23 @@ describe('Demo grabada', () => {
         expect(panel.scrollTop).toBe(0)
         expect(deLaPagina).not.toHaveBeenCalled()
       })
+    })
+
+    it('una pregunta grabada no arrastra a quien subió a leer', async () => {
+      const bajar = vi.fn()
+      HTMLElement.prototype.scrollIntoView = bajar
+      onTestFinished(() => {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+      })
+      await empezar(false)
+      await pasa(3)
+      expect(bajar).toHaveBeenCalled()
+      desplazar(900, 0)
+      desplazar(700, 200)
+      bajar.mockClear()
+      await pasa(7)
+      expect(screen.getByText('Pregunta dos')).toBeInTheDocument()
+      expect(bajar).not.toHaveBeenCalled()
     })
 
     it.each([

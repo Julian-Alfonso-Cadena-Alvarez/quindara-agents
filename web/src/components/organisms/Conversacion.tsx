@@ -37,6 +37,8 @@ interface Props {
   escribiendo?: Escribiendo | null
   /** Cambia al empezar de nuevo: el panel se limpia. */
   corrida: string | number
+  /** Mensajes que envió quien conversa: con cada uno, la página vuelve al final. */
+  enviosPropios?: number
   /** Congela la animación del recorrido. */
   pausado?: boolean
   velocidad?: number
@@ -75,6 +77,7 @@ export function Conversacion({
   enCurso,
   escribiendo = null,
   corrida,
+  enviosPropios = 0,
   pausado = false,
   velocidad = 1,
   saltada = false,
@@ -100,7 +103,7 @@ export function Conversacion({
     [enviados, decisiones, porDecidir],
   )
   const activo = enCurso || escribiendo !== null || porDecidir
-  const final = useSeguirFinal(cambio, activo, corrida)
+  const final = useSeguirFinal(cambio, activo, `${corrida} ${enviosPropios}`)
   const ancha = usePantallaAncha()
   const ultimo = turnos.at(-1)
   const enMarcha = enCurso || pausado

@@ -85,6 +85,7 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
         enCurso={fase === 'en_curso'}
         escribiendo={estado.escribiendo}
         corrida={sessionId}
+        enviosPropios={turnos.length}
         anuncio={anuncio(fase, ultimo)}
         datos={
           <>
