@@ -16,8 +16,9 @@ interface Props {
  * pero cubre toda la opción y sigue ahí para el teclado y el lector de pantalla.
  */
 export function OpcionRadio({ grupo, titulo, completo, elegida, onElegir, variante }: Props) {
+  const clase = estilos[variante === 'fichas' ? 'ficha' : 'segmento']
   return (
-    <label className={estilos[variante === 'fichas' ? 'ficha' : 'segmento']}>
+    <label className={elegida ? `${clase} ${estilos.elegida}` : clase}>
       <input
         className={estilos.radio}
         type="radio"

@@ -47,6 +47,7 @@
 /* Con pocos mensajes, quedan abajo. */
 .contenido {
   flex: none;
+  container-type: inline-size; /* `Cifra` mide si cabe en una línea */
   margin-top: auto;
   padding-block: var(--espacio-3);
 }

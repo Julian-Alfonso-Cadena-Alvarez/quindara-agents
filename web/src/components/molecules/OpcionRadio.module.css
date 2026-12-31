@@ -21,7 +21,7 @@
   border-color: var(--color-acento);
 }
 
-.ficha:has(:checked) {
+.ficha.elegida {
   border-color: var(--color-acento);
   background: var(--color-acento);
   color: var(--color-sobre-acento);
@@ -30,7 +30,7 @@
 
 /* Con colores forzados se pierde el fondo: la elegida engorda el borde y cede relleno, sin moverse. */
 @media (forced-colors: active) {
-  .ficha:has(:checked) {
+  .ficha.elegida {
     padding: calc(var(--espacio-1) - var(--trazo-foco) + var(--trazo))
       calc(var(--espacio-4) - var(--trazo-foco) + var(--trazo));
     border-width: var(--trazo-foco);
@@ -43,14 +43,22 @@
   border-radius: var(--radio-s);
 }
 
-.segmento:has(:checked) {
+.segmento.elegida {
   font-weight: var(--peso-medio);
 }
 
-.ficha:has(:focus-visible),
-.segmento:has(:focus-visible) {
+.ficha:focus-within,
+.segmento:focus-within {
   outline: var(--trazo-foco) solid var(--color-acento);
   outline-offset: var(--trazo-fuerte);
+}
+
+/* Con el ratón no se marca el foco. Sin `:has()` no se distingue, y es mejor verlo siempre que nunca. */
+@supports selector(:has(*)) {
+  .ficha:not(:has(:focus-visible)),
+  .segmento:not(:has(:focus-visible)) {
+    outline: none;
+  }
 }
 
 .radio {

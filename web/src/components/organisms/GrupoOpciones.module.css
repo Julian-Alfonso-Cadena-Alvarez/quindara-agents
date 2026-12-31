@@ -41,7 +41,7 @@
   background: var(--color-hoja);
 }
 
-.segmentos:has(label:nth-child(2) :checked)::before {
+.enSegunda::before {
   transform: translateX(100%);
 }
 

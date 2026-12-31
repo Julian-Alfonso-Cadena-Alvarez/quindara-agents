@@ -7,6 +7,7 @@ import {
   enlaceDemo,
   enlaceEnVivo,
   enteroDe,
+  paginaDe,
   pideEnVivo,
   reemplazar,
 } from '../api/rutas.ts'
@@ -139,6 +140,8 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
               onSinCupo={(motivo) => {
                 // La conversación que ya está saliendo no deshace lo que la persona acaba de elegir.
                 if (vigente.current !== clave) return
+                // Tampoco si se fue a otra página: esta sigue montada mientras sale.
+                if (paginaDe(window.location.pathname) !== 'demo') return
                 setSinCupo(motivo)
                 setCierres((veces) => veces + 1)
                 // El cupo del modelo vuelve solo: el código sigue sirviendo.

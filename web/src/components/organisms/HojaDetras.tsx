@@ -4,22 +4,27 @@ import { SALIDA_MS } from '../../api/ritmo.ts'
 import { useSalida } from '../../api/useSalida.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
 import { BotonTexto } from '../atoms/BotonTexto.tsx'
+import { SoloLector } from '../atoms/SoloLector.tsx'
 import estilos from './HojaDetras.module.css'
 
 interface Props {
   abierta: boolean
   onCerrar: () => void
+  /** Lo que se lee solo en la página: lo de atrás queda inerte y, si cambia, se lee desde aquí. */
+  anuncios?: readonly string[]
   children: ReactNode
 }
 
+const NINGUNO: readonly string[] = []
+
 /** El detrás en pantallas angostas. Mientras baja sigue mostrando lo último que tuvo abierta. */
-export function HojaDetras({ abierta, onCerrar, children }: Props) {
+export function HojaDetras({ abierta, onCerrar, anuncios, children }: Props) {
   const montada = useSalida(abierta, SALIDA_MS.hoja)
   const [vistos, setVistos] = useState(children)
   if (abierta && vistos !== children) setVistos(children)
   return (
     montada && (
-      <Dialogo abierta={abierta} onCerrar={onCerrar}>
+      <Dialogo abierta={abierta} onCerrar={onCerrar} anuncios={anuncios}>
         {abierta ? children : vistos}
       </Dialogo>
     )
@@ -27,7 +32,9 @@ export function HojaDetras({ abierta, onCerrar, children }: Props) {
 }
 
 /** Modal del navegador: él retiene el foco, bloquea lo de atrás y devuelve el foco al cerrarse. */
-function Dialogo({ abierta, onCerrar, children }: Props) {
+function Dialogo({ abierta, onCerrar, anuncios = NINGUNO, children }: Props) {
+  // Lo que ya estaba al abrirla se leyó en la página.
+  const [leidos] = useState(anuncios)
   const dialogo = useRef<HTMLDialogElement>(null)
   const desdeVelo = useRef(false)
 
@@ -69,6 +76,11 @@ function Dialogo({ abierta, onCerrar, children }: Props) {
         <BotonTexto onClick={onCerrar}>{TEXTOS.detras.cerrar}</BotonTexto>
       </div>
       <div className={estilos.contenido}>{children}</div>
+      {anuncios.map((anuncio, i) => (
+        <SoloLector key={i} anuncia>
+          {anuncio === leidos[i] ? '' : anuncio}
+        </SoloLector>
+      ))}
     </dialog>
   )
 }

@@ -515,6 +515,39 @@ describe('El detrás de la respuesta', () => {
     expect(screen.getByRole('dialog', { name: textos.titulo })).toBeInTheDocument()
   })
 
+  it('con la hoja abierta, lo que llega se anuncia dentro de ella y una sola vez', async () => {
+    abrir()
+    await conversar('Uno.')
+    /** Lo de atrás queda inerte: solo se oye lo que cambia dentro de la hoja. */
+    const anunciado = () =>
+      within(screen.getByRole('dialog', { name: TEXTOS.detras.panel }))
+        .getAllByRole('status')
+        .map((zona) => zona.textContent)
+        .filter(Boolean)
+    await userEvent.click(verDetras(1))
+    // La respuesta ya se había anunciado en el chat.
+    expect(anunciado()).toEqual([])
+    await userEvent.click(boton(TEXTOS.detras.cerrar))
+
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    await escribir('La que sigue')
+    await userEvent.click(verDetras(1))
+    expect(anunciado()).toEqual([])
+    await act(async () => {
+      flujo.enviar(activo + PEDIDO)
+      flujo.cerrar()
+    })
+    await waitFor(() =>
+      expect(anunciado()).toEqual([TEXTOS.anuncios.respondio('Lo pedí.'), textos.anuncio]),
+    )
+
+    // Al volver a abrirla no se repite.
+    await userEvent.click(boton(TEXTOS.detras.cerrar))
+    await userEvent.click(verDetras(1))
+    expect(anunciado()).toEqual([])
+  })
+
   it('detener una pregunta conserva el detrás que se había elegido', async () => {
     ancha = true
     abrir()

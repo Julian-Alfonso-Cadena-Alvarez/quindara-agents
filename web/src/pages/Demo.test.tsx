@@ -44,8 +44,8 @@ function girar(ancha: boolean) {
   act(() => alGirar.forEach((avisar) => avisar()))
 }
 
-/** `Demo` decide el modo en vivo al importarse, como en la compilación. */
-async function abrir({ apiUrl = '', menosMovimiento = false, ancha = false } = {}) {
+/** `Demo` decide el modo en vivo al importarse, como en la compilación. Con `sitio`, dentro de `App`. */
+async function abrir({ apiUrl = '', menosMovimiento = false, ancha = false, sitio = false } = {}) {
   vi.stubEnv('VITE_API_URL', apiUrl)
   esAncha = ancha
   alGirar.clear()
@@ -55,6 +55,10 @@ async function abrir({ apiUrl = '', menosMovimiento = false, ancha = false } = {
     removeEventListener: (_: string, avisar: () => void) => alGirar.delete(avisar),
   }))
   vi.resetModules()
+  if (sitio) {
+    const { App } = await import('./App.tsx')
+    return render(<App />)
+  }
   const { Demo } = await import('./Demo.tsx')
   const { useRuta } = await import('../api/rutas.ts')
   // Como `App`: la demo recibe los parámetros y quien sigue a la dirección es quien la monta.
@@ -1394,6 +1398,32 @@ describe('Demo en vivo', () => {
     expect(document.querySelector('[inert]')).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
     await salida()
     expect(window.location.search).toBe('?persona=2&modo=en-vivo')
+    expect(screen.queryByText(TEXTOS.sinCupo.tituloCupo)).toBeNull()
+  })
+
+  it('un sin cupo que llega mientras la página sale no devuelve a la demo', async () => {
+    vi.stubGlobal('scrollTo', vi.fn())
+    window.history.replaceState(null, '', '/demo?persona=1&modo=en-vivo')
+    const flujo = flujoAbierto()
+    rutas[`${API}/health`] = () => Response.json({ estado: 'ok', modo_en_vivo: 'local' })
+    rutas[`${API}/chat`] = () => flujo.respuesta
+    await abrir({ apiUrl: API, sitio: true })
+    await userEvent.type(
+      await screen.findByLabelText(TEXTOS.enVivo.etiqueta, {}, { timeout: 5000 }),
+      'Hola{Enter}',
+    )
+    act(() => screen.getByRole('link', { name: TEXTOS.menu.inicio }).click())
+    expect(window.location.pathname).toBe('/')
+    await act(async () => {
+      flujo.enviar(sse('sin_cupo', { motivo: 'proveedor' }))
+      flujo.cerrar()
+      await new Promise((listo) => setTimeout(listo, SALIDA_MS.pantalla / 3))
+    })
+    // Llegó a la página que sale, todavía montada.
+    expect(document.querySelector('[inert]')).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
+    expect(window.location.pathname + window.location.search).toBe('/')
+    await salida()
+    expect(window.location.pathname + window.location.search).toBe('/')
     expect(screen.queryByText(TEXTOS.sinCupo.tituloCupo)).toBeNull()
   })
 

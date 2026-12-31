@@ -48,10 +48,11 @@ export function GrupoOpciones<T extends string | number>({
     for (const elemento of [caja, ...caja.children]) observador.observe(elemento)
     return () => observador.disconnect()
   }, [elegida, opciones.length])
+  const enSegunda = variante === 'segmentos' && elegida === opciones[1]?.valor
   return (
     <fieldset>
       <legend className={variante === 'fichas' ? estilos.titulo : estilos.oculto}>{titulo}</legend>
-      <div ref={fila} className={estilos[variante]}>
+      <div ref={fila} className={enSegunda ? `${estilos.segmentos} ${estilos.enSegunda}` : estilos[variante]}>
         {opciones.map(({ valor, ...textos }) => (
           <OpcionRadio
             key={valor}

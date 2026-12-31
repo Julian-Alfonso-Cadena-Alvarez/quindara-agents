@@ -62,6 +62,9 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
     (id) => !cerrados.includes(id),
   )
 
+  const respuesta = anuncio(fase, ultimo)
+  const solicitud = porDecidir === undefined ? '' : TEXTOS.asesor.anuncio
+
   const decisiones = useCallback(
     (turno: Turno) =>
       acuerdosPedidos([turno]).flatMap((acuerdoId) => {
@@ -101,7 +104,8 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
         escribiendo={estado.escribiendo}
         corrida={sessionId}
         enviosPropios={turnos.length}
-        anuncio={anuncio(fase, ultimo)}
+        anuncio={respuesta}
+        anunciosEnHoja={[respuesta, solicitud]}
         datos={
           <Aviso titulo={textos.demoTitulo(personaje.nombreCorto)}>
             {textos.demo(personaje.nombreCorto)}
@@ -161,7 +165,7 @@ export function DemoEnVivo({ apiUrl, personaje, acceso, onRestantes, onSinCupo }
           </>
         }
       />
-      <SoloLector anuncia>{porDecidir === undefined ? '' : TEXTOS.asesor.anuncio}</SoloLector>
+      <SoloLector anuncia>{solicitud}</SoloLector>
     </>
   )
 }

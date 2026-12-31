@@ -80,3 +80,24 @@ it.each(['fichas', 'segmentos'] as const)('el título da nombre al grupo, con %s
   )
   expect(screen.getByRole('group', { name: 'Quién' })).toBeInTheDocument()
 })
+
+it.each(['fichas', 'segmentos'] as const)('la elegida se marca sin depender de :has(), con %s', (variante) => {
+  const dos = (elegida: number) => (
+    <GrupoOpciones
+      titulo="Quién"
+      variante={variante}
+      opciones={opciones.slice(0, 2)}
+      elegida={elegida}
+      onElegir={() => {}}
+    />
+  )
+  const marcadas = () =>
+    [...document.querySelectorAll('label[class*="elegida"]')].map((e) => e.textContent?.trim())
+  const { rerender } = render(dos(0))
+  expect(marcadas()).toEqual(['Uno'])
+  expect(filaDe('Uno').className).not.toMatch(/enSegunda/)
+  rerender(dos(1))
+  expect(marcadas()).toEqual(['Dos'])
+  // El fondo que se desliza solo existe con segmentos.
+  expect(/enSegunda/.test(filaDe('Dos').className)).toBe(variante === 'segmentos')
+})

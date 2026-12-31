@@ -56,6 +56,8 @@ interface Props {
   abrirEn?: number
   /** Lo único que se lee solo en un lector de pantalla; el resto se recorre a mano. */
   anuncio: string
+  /** Lo que además se lee si cambia mientras la hoja del detrás tapa la página. */
+  anunciosEnHoja?: readonly string[]
   /** Sobre la conversación: lo primero del hilo. */
   datos?: ReactNode
   /** Se muestra si todavía no hay turnos. */
@@ -104,6 +106,7 @@ export function Conversacion({
   saltada = false,
   abrirEn,
   anuncio,
+  anunciosEnHoja,
   datos,
   inicio,
   aviso,
@@ -285,7 +288,7 @@ export function Conversacion({
           )}
         </ColumnaDetras>
       ) : (
-        <HojaDetras abierta={mostrado !== null} onCerrar={cerrar}>
+        <HojaDetras abierta={mostrado !== null} onCerrar={cerrar} anuncios={anunciosEnHoja}>
           {detras}
         </HojaDetras>
       )}
