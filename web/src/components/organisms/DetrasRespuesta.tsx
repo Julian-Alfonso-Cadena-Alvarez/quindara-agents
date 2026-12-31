@@ -11,9 +11,16 @@ import { TEXTOS } from '../../contenido/textos.ts'
 import { Avatar } from '../atoms/Avatar.tsx'
 import { Icono } from '../atoms/Icono.tsx'
 import { LoQueDiceLaBase } from '../molecules/LoQueDiceLaBase.tsx'
+import { Pliegue } from '../molecules/Pliegue.tsx'
 import { CreditosPersona } from './CreditosPersona.tsx'
 import { RecorridoPregunta } from './RecorridoPregunta.tsx'
 import estilos from './DetrasRespuesta.module.css'
+
+export interface Diagrama {
+  abierto: boolean
+  /** Lo que ya había al abrirlo o cerrarlo no vuelve a animarse. */
+  desde: number
+}
 
 interface Props {
   turno: Turno
@@ -30,6 +37,9 @@ interface Props {
   abierto: boolean
   movimiento: Movimiento
   onAbrirDatos?: () => void
+  /** Cómo quedó el diagrama la última vez: cada pregunta monta un panel nuevo. */
+  diagramaInicial?: Diagrama
+  onDiagrama?: (diagrama: Diagrama) => void
 }
 
 const textos = TEXTOS.detras
@@ -45,10 +55,11 @@ export function DetrasRespuesta({
   abierto,
   movimiento,
   onAbrirDatos,
+  diagramaInicial,
+  onDiagrama,
 }: Props) {
   const id = useId()
-  /** `desde`: lo que ya había al abrirlo o cerrarlo no vuelve a animarse. */
-  const [diagrama, setDiagrama] = useState({ abierto: true, desde: 0 })
+  const [diagrama, setDiagrama] = useState(diagramaInicial ?? { abierto: true, desde: 0 })
   const { eventos } = turno
   const hallazgos = hallazgosDe(eventos, ficha, decisiones)
   const consultados = useMemo(() => creditosConsultados(eventos), [eventos])
@@ -87,24 +98,26 @@ export function DetrasRespuesta({
             className={estilos.abrir}
             aria-expanded={diagrama.abierto}
             aria-controls={diagrama.abierto ? `${id}diagrama` : undefined}
-            onClick={() => setDiagrama({ abierto: !diagrama.abierto, desde: contarPasos(turno) })}
+            onClick={() => {
+              const nuevo = { abierto: !diagrama.abierto, desde: contarPasos(turno) }
+              setDiagrama(nuevo)
+              onDiagrama?.(nuevo)
+            }}
           >
             {textos.diagrama}
             <Icono nombre="abrir" />
           </button>
         </h4>
-        {diagrama.abierto && (
-          <div id={`${id}diagrama`}>
-            <RecorridoPregunta
-              key={turno.numero}
-              turno={turno}
-              historial={historial}
-              usuario={usuario}
-              abierto={abierto}
-              movimiento={{ ...movimiento, desde: Math.max(movimiento.desde, diagrama.desde) }}
-            />
-          </div>
-        )}
+        <Pliegue id={`${id}diagrama`} abierto={diagrama.abierto}>
+          <RecorridoPregunta
+            key={turno.numero}
+            turno={turno}
+            historial={historial}
+            usuario={usuario}
+            abierto={abierto}
+            movimiento={{ ...movimiento, desde: Math.max(movimiento.desde, diagrama.desde) }}
+          />
+        </Pliegue>
       </div>
 
       {ficha && (

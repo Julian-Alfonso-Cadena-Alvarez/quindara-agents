@@ -170,6 +170,10 @@
   --duracion-raya: 280ms;
   --duracion-pliegue: 300ms;
   --duracion-segmento: 240ms;
+  --duracion-giro: 240ms; /* la flecha de lo que se pliega */
+  /* El detrás de otra pregunta: sus bloques entran uno tras otro. */
+  --duracion-bloque: 280ms;
+  --demora-bloque: 55ms;
   --duracion-hoja: 340ms;
   --curva-suave: cubic-bezier(0.2, 0.75, 0.3, 1);
   --subida: 0.625rem;

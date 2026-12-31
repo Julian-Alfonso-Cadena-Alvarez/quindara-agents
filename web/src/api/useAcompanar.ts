@@ -19,11 +19,14 @@ export function useAcompanar(turno: Turno | null, sigue: boolean): RefObject<HTM
       return
     }
     if (!turno || !sigue || turno.eventos.length <= antes.pasos) return
-    const llegados = panel.current.querySelectorAll(
-      terminado(turno)
-        ? '[data-paso="contexto-siguiente"]'
-        : '[data-paso="agente"], ol [data-paso^="accion-"]',
-    )
+    // Lo inerte está saliendo, por ejemplo la pregunta anterior: no se sigue.
+    const llegados = [
+      ...panel.current.querySelectorAll(
+        terminado(turno)
+          ? '[data-paso="contexto-siguiente"]'
+          : '[data-paso="agente"], ol [data-paso^="accion-"]',
+      ),
+    ].filter((paso) => !paso.closest('[inert]'))
     const llegado = llegados[llegados.length - 1]
     if (!llegado) return
     const falta =

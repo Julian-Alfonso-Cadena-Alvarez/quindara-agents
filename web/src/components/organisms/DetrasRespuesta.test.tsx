@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import mora120 from '../../../public/recordings/estado-cuenta-mora-120.json'
 import type { EstadoDecidido } from '../../api/acuerdo.ts'
@@ -244,7 +244,32 @@ describe('diagrama', () => {
     )
     await userEvent.click(diagrama())
     expect(diagrama()).toHaveAttribute('aria-expanded', 'false')
+    expect(diagrama()).not.toHaveAttribute('aria-controls')
+    // Mientras se pliega sigue a la vista, pero ya no se puede alcanzar.
+    expect(recorrido()!.closest('[inert]')).not.toBeNull()
+    await waitFor(() => expect(recorrido()).toBeNull())
+  })
+
+  it('recuerda cómo lo dejaron y lo avisa', async () => {
+    const onDiagrama = vi.fn()
+    const turnos = agruparPorTurno([{ tipo: 'mensaje_usuario', turno: 0, texto: PREGUNTA }])
+    render(
+      <DetrasRespuesta
+        turno={turnos[0]}
+        historial={historialDe(turnos, 1)}
+        usuario="Ana"
+        nombre="Ana Ruiz"
+        ficha={null}
+        abierto={false}
+        movimiento={{ animar: false, pausado: false, velocidad: 1, desde: 0 }}
+        diagramaInicial={{ abierto: false, desde: 0 }}
+        onDiagrama={onDiagrama}
+      />,
+    )
+    expect(diagrama()).toHaveAttribute('aria-expanded', 'false')
     expect(recorrido()).toBeNull()
+    await userEvent.click(diagrama())
+    expect(onDiagrama).toHaveBeenLastCalledWith(expect.objectContaining({ abierto: true }))
   })
 
   it('cerrarlo y abrirlo no repite la animación', async () => {

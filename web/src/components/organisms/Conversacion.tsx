@@ -1,4 +1,4 @@
-import { useId, useMemo, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 
 import type { DecisionAcuerdo } from '../../api/acuerdo.ts'
 import type { Movimiento } from '../../api/animacion.ts'
@@ -20,7 +20,7 @@ import { SoloLector } from '../atoms/SoloLector.tsx'
 import { EncabezadoChat } from '../molecules/EncabezadoChat.tsx'
 import { ColumnaDetras } from './ColumnaDetras.tsx'
 import { CreditosPersona } from './CreditosPersona.tsx'
-import { DetrasRespuesta } from './DetrasRespuesta.tsx'
+import { DetrasRespuesta, type Diagrama } from './DetrasRespuesta.tsx'
 import { HojaDetras } from './HojaDetras.tsx'
 import type { AccesoDetras } from './RespuestaChat.tsx'
 import { TurnoConversacion } from './TurnoConversacion.tsx'
@@ -139,6 +139,8 @@ export function Conversacion({
   const desde = useLlegadas(contarPasos(ultimo), corrida, ancha)
   // Volver a una respuesta no repite su animación.
   const movimiento: Movimiento = { animar: !saltada && !elegido, pausado, velocidad, desde }
+  // El diagrama plegado sigue plegado al cambiar de pregunta; empezar de nuevo lo abre.
+  const [plegado, setPlegado] = useState<{ corrida: string | number; diagrama: Diagrama }>()
   const columna = useAcompanar(mostrado, movimiento.animar && mostrado === ultimo)
 
   const detras = mostrado && (
@@ -153,6 +155,8 @@ export function Conversacion({
       abierto={enMarcha && mostrado === ultimo}
       movimiento={movimiento}
       onAbrirDatos={onAbrirDatos}
+      diagramaInicial={plegado?.corrida === corrida ? plegado.diagrama : undefined}
+      onDiagrama={(diagrama) => setPlegado({ corrida, diagrama })}
     />
   )
   const creditos = ficha && (
@@ -243,7 +247,11 @@ export function Conversacion({
         <SoloLector anuncia>{anuncio}</SoloLector>
       </section>
       {ancha ? (
-        <ColumnaDetras ref={columna} conSolicitud={porDecidir}>
+        <ColumnaDetras
+          ref={columna}
+          clave={mostrado?.numero ?? 'vacio'}
+          conSolicitud={porDecidir}
+        >
           {detras ?? (
             <div className={estilos.antes}>
               <p className={estilos.vacio}>{TEXTOS.detras.vacio}</p>

@@ -20,3 +20,37 @@
 .conSolicitud {
   margin-top: var(--alto-aviso);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .columna {
+    scroll-behavior: smooth;
+  }
+
+  /* Los bloques de lo que entra, uno tras otro. El conjunto no se mueve además por su cuenta. */
+  .columna > .escala {
+    animation: none;
+  }
+
+  .escala > * > * {
+    animation: bloque var(--duracion-bloque) var(--curva-suave) backwards;
+  }
+
+  .escala > * > :nth-child(2) {
+    animation-delay: var(--demora-bloque);
+  }
+
+  .escala > * > :nth-child(3) {
+    animation-delay: calc(2 * var(--demora-bloque));
+  }
+
+  .escala > * > :nth-child(4) {
+    animation-delay: calc(3 * var(--demora-bloque));
+  }
+
+  @keyframes bloque {
+    from {
+      opacity: 0;
+      transform: translateY(var(--subida));
+    }
+  }
+}

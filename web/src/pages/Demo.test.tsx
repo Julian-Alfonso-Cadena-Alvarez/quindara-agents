@@ -99,6 +99,8 @@ const creciendo = () => document.querySelectorAll('[class*="_crece"]')
 const fundido = () => act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.agente))
 /** Lo que tarda en irse la conversación anterior: al desmontarse cancela lo que tenía pendiente. */
 const salida = () => act(() => new Promise<void>((listo) => setTimeout(listo, SALIDA_MS.pantalla)))
+/** Con reloj falso: el detrás de otra pregunta entra cuando el anterior termina de salir. */
+const relevo = () => act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.pantalla))
 /** Las pruebas no cargan los estilos: lo que se mueve se reconoce por sus clases y sus pulsos. */
 const enMovimiento = () =>
   document.querySelectorAll('[data-de], [class*="dibujar"], [class*="encender"]').length
@@ -129,6 +131,7 @@ describe('Demo grabada', () => {
     expect(boton('Pausar')).toBeInTheDocument()
     await userEvent.click(boton('Ir al final'))
     await userEvent.click(verDetras(1))
+    await salida()
 
     const usadas = recorrido(1).getByRole('list', { name: TEXTOS.recorrido.usadas })
     expect(within(usadas).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
@@ -496,6 +499,7 @@ describe('Demo grabada', () => {
       expect(screen.queryByRole('region', { name: /Recorrido/ })).toBeNull()
       expect(screen.queryAllByText(TEXTOS.conversacion.trabajando)).toHaveLength(0)
       await pasa(2)
+      await relevo()
       expect(recorrido(1).getByRole('button', { name: /^Pregunta de/ })).toBeInTheDocument()
       // En el hilo y en el encabezado del chat.
       expect(screen.getAllByText(TEXTOS.conversacion.trabajando)).toHaveLength(2)
@@ -718,11 +722,13 @@ describe('Demo grabada', () => {
         await empezar(true)
         expect(buscarDetras()).toBeNull()
         await pasa(2)
+        await relevo()
         expect(recorrido(1).getByRole('button', { name: /^Pregunta de/ })).toBeInTheDocument()
         // Mientras se escribe la segunda pregunta sigue a la vista el detrás de la primera.
         await pasa(6)
         expect(detrasDe()).toBe('Pregunta uno')
         await pasa(7)
+        await relevo()
         expect(detrasDe()).toBe('Pregunta dos')
         expect(screen.getAllByRole('region', { name: /Recorrido/ })).toHaveLength(1)
       })
@@ -731,6 +737,7 @@ describe('Demo grabada', () => {
         await empezar(true)
         await pasa(7)
         clic(verDetras(1))
+        await relevo()
         expect(recorrido(1).getByRole('button', { name: /Herramienta x/ })).toBeInTheDocument()
         expect(enMovimiento()).toBe(0)
         await act(() => vi.advanceTimersByTimeAsync(60_000))
@@ -739,8 +746,25 @@ describe('Demo grabada', () => {
 
         clic(boton('Reproducir'))
         await pasa(8)
+        await relevo()
         expect(screen.getAllByRole('region', { name: /Recorrido/ })).toHaveLength(1)
         expect(detrasDe()).toBe('Pregunta dos')
+      })
+
+      it('el diagrama plegado sigue plegado al ver otra respuesta, y al reiniciar se abre', async () => {
+        await empezar(true)
+        await pasa(7)
+        await relevo()
+        const plegar = () => boton(TEXTOS.detras.diagrama)
+        clic(plegar())
+        clic(verDetras(1))
+        await relevo()
+        expect(detrasDe()).toBe('Pregunta uno')
+        expect(plegar()).toHaveAttribute('aria-expanded', 'false')
+        clic(boton('Reiniciar'))
+        await pasa(2)
+        await relevo()
+        expect(plegar()).toHaveAttribute('aria-expanded', 'true')
       })
 
       it('tocar la que ya está a la vista no pausa', async () => {
@@ -839,8 +863,8 @@ describe('Demo grabada', () => {
       await pasa(7)
       clic(verDetras(1))
       clic(boton('Reiniciar'))
-      // En angosto, la hoja termina de bajar.
-      if (!ancha) await act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.hoja))
+      // En angosto, la hoja termina de bajar; en ancho, el panel anterior termina de salir.
+      await act(() => vi.advanceTimersByTimeAsync(ancha ? SALIDA_MS.pantalla : SALIDA_MS.hoja))
       expect(buscarDetras()).toBeNull()
       expect(document.querySelector('dialog')).toBeNull()
       await pasa(5)
@@ -975,6 +999,7 @@ describe('Demo grabada', () => {
       await hastaLaHerramienta()
       const pulso = document.querySelector('[data-de]')
       act(() => boton('Reiniciar').click())
+      await relevo()
       expect(pulso).not.toBeInTheDocument()
       expect(document.querySelector('[data-paso^="accion-"]')).toBeNull()
       expect(document.querySelector('[data-de]')).toBeNull()
@@ -984,6 +1009,7 @@ describe('Demo grabada', () => {
       await hastaLaHerramienta()
       act(() => boton('Ir al final').click())
       expect(screen.getByText(progreso(8))).toBeInTheDocument()
+      await relevo()
       expect(enMovimiento()).toBe(0)
       expect(document.querySelector('[class*="espera"][aria-hidden]')).toBeNull()
     })

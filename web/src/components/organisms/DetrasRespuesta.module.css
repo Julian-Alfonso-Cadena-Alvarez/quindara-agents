@@ -82,3 +82,9 @@
 .abrir[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .abrir svg {
+    transition: transform var(--duracion-giro) var(--curva-suave);
+  }
+}
