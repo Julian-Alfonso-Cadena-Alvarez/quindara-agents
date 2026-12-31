@@ -9,7 +9,6 @@ import {
   enteroDe,
   pideEnVivo,
   reemplazar,
-  useRuta,
 } from '../api/rutas.ts'
 import { useIndice, type EstadoIndice } from '../api/useIndice.ts'
 import { usePagina } from '../api/usePagina.ts'
@@ -36,10 +35,12 @@ function grabacionesDe(indice: EstadoIndice, personaje: Personaje): ResumenGraba
   return indice.grabaciones.filter((resumen) => esDe(resumen, personaje))
 }
 
-/** La persona, la pregunta y el modo vienen en la dirección: `/demo?persona=2&pregunta=4`. */
-export function Demo() {
+/**
+ * La persona, la pregunta y el modo vienen en la dirección: `/demo?persona=2&pregunta=4`. Los recibe
+ * en vez de leerlos: al salir de la página no debe enterarse de la dirección nueva.
+ */
+export function Demo({ parametros }: { parametros: URLSearchParams }) {
   usePagina(TEXTOS.tituloDemo)
-  const { parametros } = useRuta()
   const pedida = enteroDe(parametros, 'persona')
   const elegido = PERSONAJES.find((p) => p.personaId === pedida) ?? PERSONAJES[0]
   const { indice, reintentar } = useIndice()

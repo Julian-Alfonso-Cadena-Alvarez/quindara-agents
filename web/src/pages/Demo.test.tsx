@@ -49,7 +49,10 @@ async function abrir({ apiUrl = '', menosMovimiento = false, ancha = false } = {
   }))
   vi.resetModules()
   const { Demo } = await import('./Demo.tsx')
-  return render(<Demo />)
+  const { useRuta } = await import('../api/rutas.ts')
+  // Como `App`: la demo recibe los parámetros y quien sigue a la dirección es quien la monta.
+  const Montada = () => <Demo parametros={useRuta().parametros} />
+  return render(<Montada />)
 }
 
 const boton = (name: string | RegExp) => screen.getByRole('button', { name })

@@ -5,7 +5,7 @@ import { TEXTOS } from '../../contenido/textos.ts'
 import { Menu } from '../molecules/Menu.tsx'
 import estilos from './PlantillaSitio.module.css'
 
-/** Lo común a todas las páginas: barra con el menú, ancho, márgenes y pie. */
+/** Lo común a todas las páginas: barra con el menú y pie. */
 export function PlantillaSitio({
   activa,
   children,
@@ -24,8 +24,7 @@ export function PlantillaSitio({
           <Menu activa={activa} />
         </div>
       </header>
-      {/* El inicio tiene franjas a todo el ancho y pone sus propios márgenes. */}
-      <div className={activa === 'inicio' ? undefined : estilos.pagina}>{children}</div>
+      {children}
       <footer className={estilos.pie}>
         <div className={estilos.contenido}>
           <p className={estilos.marca}>{TEXTOS.marca}</p>

@@ -7,6 +7,7 @@ import alDia from '../../public/recordings/estado-cuenta-al-dia.json'
 import mora120 from '../../public/recordings/estado-cuenta-mora-120.json'
 import mora45 from '../../public/recordings/estado-cuenta-mora-45.json'
 import indice from '../../public/recordings/index.json'
+import { navegar } from '../api/rutas.ts'
 import { AUTOR } from '../contenido/autor.ts'
 import { INICIO } from '../contenido/inicio.ts'
 import { formatearDia, TEXTOS } from '../contenido/textos.ts'
@@ -82,6 +83,46 @@ describe('navegación', () => {
     act(() => window.history.back())
     expect(await titular(INICIO.portada.titular)).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe(INICIO.pagina))
+  })
+
+  it('al cambiar de página, la que sale no cambia de contenido', async () => {
+    abrir('/demo?persona=2')
+    const andres = await screen.findByRole('radio', { name: /Andrés/ })
+    expect(andres).toBeChecked()
+
+    // Sin esperas: se mira dentro de los 130 ms de la salida.
+    fireEvent.click(menu().getByRole('link', { name: 'Inicio' }))
+    expect(window.location.pathname).toBe('/')
+    expect(menu().getByRole('link', { current: 'page' })).toHaveTextContent('Inicio')
+    expect(andres).toBeInTheDocument()
+    expect(andres).toBeChecked()
+    expect(andres.closest('[inert]')).not.toBeNull()
+
+    await titular(INICIO.portada.titular)
+    expect(andres).not.toBeInTheDocument()
+  })
+
+  it('volver atrás a mitad de la salida deja la página que estaba, sin volver a montarla', async () => {
+    abrir('/')
+    const principal = await titular(INICIO.portada.titular)
+    fireEvent.click(menu().getByRole('link', { name: 'Demo' }))
+    act(() => navegar('/'))
+    await new Promise((listo) => setTimeout(listo, 200))
+    expect(principal).toBeInTheDocument()
+    expect(principal.closest('[inert]')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toEqual([principal])
+  })
+
+  it('la raya del menú está bajo la página activa, y sin ella no hay raya', async () => {
+    abrir('/')
+    await titular(INICIO.portada.titular)
+    const raya = () =>
+      screen.getByRole('navigation', { name: TEXTOS.menu.titulo }).querySelector('span')
+    expect(raya()).toHaveStyle({ transform: 'translateX(0%)' })
+    await userEvent.click(menu().getByRole('link', { name: 'Lineamientos' }))
+    expect(raya()).toHaveStyle({ transform: 'translateX(200%)' })
+    act(() => navegar('/nada'))
+    expect(raya()).toBeNull()
   })
 
   it('/demo/ es la demo y una ruta desconocida lleva al inicio', async () => {

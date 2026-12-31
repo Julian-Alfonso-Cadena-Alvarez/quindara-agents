@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 
 import { huboNavegacion, interceptarEnlaces, useRuta } from '../api/rutas.ts'
+import { Relevo } from '../components/atoms/Relevo.tsx'
+import { MarcoPagina } from '../components/templates/MarcoPagina.tsx'
 import { PlantillaSitio } from '../components/templates/PlantillaSitio.tsx'
 import { NoExiste } from './NoExiste.tsx'
 
 /** Cada página se descarga solo al abrirla. */
-function pagina(importar: () => Promise<ComponentType>) {
+function pagina<P extends object>(importar: () => Promise<ComponentType<P>>) {
   return lazy(async () => {
     try {
       return { default: await importar() }
@@ -36,11 +38,17 @@ export function App() {
   useEffect(despertarChat, [])
   return (
     <PlantillaSitio activa={ruta.pagina}>
-      <Suspense fallback={null}>
-        {ruta.pagina === 'inicio' && <Inicio />}
-        {ruta.pagina === 'demo' && <Demo />}
-        {ruta.pagina === 'lineamientos' && <Lineamientos />}
-        {ruta.pagina === null && <NoExiste />}
+      {/* Por fuera del relevo: la entrada empieza cuando la página ya se descargó. El hueco deja el
+          pie abajo mientras tanto. */}
+      <Suspense fallback={<div />}>
+        <Relevo clave={ruta.pagina ?? 'no-existe'}>
+          <MarcoPagina pagina={ruta.pagina}>
+            {ruta.pagina === 'inicio' && <Inicio />}
+            {ruta.pagina === 'demo' && <Demo parametros={ruta.parametros} />}
+            {ruta.pagina === 'lineamientos' && <Lineamientos />}
+            {ruta.pagina === null && <NoExiste />}
+          </MarcoPagina>
+        </Relevo>
       </Suspense>
     </PlantillaSitio>
   )

@@ -1,0 +1,13 @@
+/* Mismo ancho y márgenes que la barra y el pie: todo queda alineado. */
+.pagina {
+  width: 100%;
+  max-width: var(--ancho-pagina);
+  margin-inline: auto;
+  padding: var(--espacio-4);
+}
+
+@media (min-width: 48rem) {
+  .pagina {
+    padding: var(--espacio-4) var(--espacio-5) var(--espacio-6);
+  }
+}

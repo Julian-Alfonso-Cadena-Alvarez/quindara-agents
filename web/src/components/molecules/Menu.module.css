@@ -1,13 +1,19 @@
 /* El margen compensa el relleno de los enlaces: el texto se alinea con la página. */
-.lista {
-  display: flex;
-  gap: var(--espacio-2);
+.menu {
+  position: relative;
   margin-inline: calc(-1 * var(--espacio-2));
+}
+
+/* Columnas iguales: la raya mide una y se mueve de a una. */
+.lista {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .enlace {
   display: flex;
   align-items: center;
+  justify-content: center;
   min-width: var(--alto-control);
   min-height: var(--alto-control);
   padding-inline: var(--espacio-2);
@@ -22,6 +28,20 @@
 }
 
 .enlace[aria-current] {
-  border-bottom-color: currentcolor;
   font-weight: var(--peso-medio);
+}
+
+/* Es un borde y no un fondo: se ve también con colores forzados. */
+.raya {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / 3);
+  border-bottom: var(--trazo-foco) solid;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .raya {
+    transition: transform var(--duracion-raya) var(--curva-suave);
+  }
 }

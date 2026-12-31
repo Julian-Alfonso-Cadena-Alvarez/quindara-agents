@@ -1,0 +1,17 @@
+@media (prefers-reduced-motion: no-preference) {
+  .entra {
+    animation: entra var(--duracion-llegada) var(--curva-suave) backwards;
+  }
+
+  .sale {
+    opacity: 0;
+    transition: opacity var(--duracion-salida) ease-in;
+  }
+
+  @keyframes entra {
+    from {
+      opacity: 0;
+      transform: translateY(var(--subida));
+    }
+  }
+}

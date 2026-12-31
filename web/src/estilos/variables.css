@@ -148,6 +148,15 @@
   --curva-rebote: cubic-bezier(0.2, 1.25, 0.35, 1);
   --duracion-llamado: 6000ms;
   --duracion-tarjeta: 350ms;
+  /* Cambios de pantalla: lo anterior sale y lo nuevo aparece subiendo. Las salidas se repiten en
+     `SALIDA_MS`, de `api/ritmo.ts`: quien sale se desmonta al cumplirlas. */
+  --duracion-salida: 130ms;
+  --duracion-llegada: 260ms;
+  --duracion-raya: 280ms;
+  --duracion-pliegue: 300ms;
+  --duracion-hoja: 340ms;
+  --curva-suave: cubic-bezier(0.2, 0.75, 0.3, 1);
+  --subida: 0.625rem;
 }
 
 @media (prefers-color-scheme: dark) {

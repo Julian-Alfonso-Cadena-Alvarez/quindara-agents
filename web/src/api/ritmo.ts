@@ -34,5 +34,8 @@ export const INTERCAMBIO_MAXIMO_MS =
   RITMO.esperasPorTurnoMaximaMs +
   RITMO.respuestaMaximaMs
 
+/** Cuánto sigue montado lo que se va. Iguales a sus `--duracion-*` de `estilos/variables.css`. */
+export const SALIDA_MS = { pantalla: 130, pliegue: 300, hoja: 340 } as const
+
 /** Entre dos cambios del texto: más seguido no se alcanza a ver y solo gasta. */
 export const CUADRO_MS = 16
