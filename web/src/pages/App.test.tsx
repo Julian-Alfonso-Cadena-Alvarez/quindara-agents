@@ -113,6 +113,38 @@ describe('navegación', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toEqual([principal])
   })
 
+  it('al salir de `/#clientes`, el inicio no sube ni mueve el foco', async () => {
+    abrir('/#clientes')
+    const principal = await titular(INICIO.portada.titular)
+    const clientes = screen.getByRole('heading', { level: 2, name: 'Los tres clientes' })
+    await waitFor(() => expect(clientes).toHaveFocus())
+    vi.mocked(window.scrollTo).mockClear()
+
+    // Sin esperas: se mira dentro de los 130 ms de la salida.
+    fireEvent.click(enlace('Ver la conversación de Mariana'))
+    expect(window.location.search).toBe('?persona=1')
+    expect(principal).toBeInTheDocument()
+    expect(window.scrollTo).not.toHaveBeenCalled()
+    expect(principal).not.toHaveFocus()
+
+    await titular(TEXTOS.titular)
+  })
+
+  it('al salir de los lineamientos, la sección y el índice conservan su marca', async () => {
+    abrir('/lineamientos#pqrs/tiempo-de-respuesta')
+    await titular(TEXTOS.lineamientos.titulo)
+    const seccion = document.getElementById('pqrs/tiempo-de-respuesta')!
+    const marcada = screen.getByRole('link', { current: 'location' })
+    expect(seccion.className).toMatch(/actual/)
+
+    fireEvent.click(menu().getByRole('link', { name: 'Demo' }))
+    expect(seccion).toBeInTheDocument()
+    expect(seccion.className).toMatch(/actual/)
+    expect(marcada).toHaveAttribute('aria-current', 'location')
+
+    await titular(TEXTOS.titular)
+  })
+
   it('la raya del menú está bajo la página activa, y sin ella no hay raya', async () => {
     abrir('/')
     await titular(INICIO.portada.titular)

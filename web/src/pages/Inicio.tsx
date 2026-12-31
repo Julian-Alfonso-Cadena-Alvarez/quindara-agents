@@ -177,7 +177,7 @@ export function Inicio() {
  * El navegador solo no basta: no restaura la posición y, recién cargada, la sección aún no existe.
  */
 function useAnclaDelInicio(): void {
-  const ancla = useAncla()
+  const ancla = useAncla('inicio')
   const anterior = useRef(ancla)
   useEffect(() => {
     const destino = ancla === '' ? null : document.getElementById(ancla)

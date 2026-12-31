@@ -13,7 +13,7 @@ const { pagina, titulo, aviso, origen } = TEXTOS.lineamientos
 /** Las reglas que lee el agente. `/lineamientos#requisitos/tiempo-de-respuesta` abre en esa sección. */
 export function Lineamientos() {
   usePagina(pagina)
-  const ancla = useAncla()
+  const ancla = useAncla('lineamientos')
 
   // El navegador busca el ancla antes de que la página se pinte: aquí se repite cuando ya existe.
   useEffect(() => {
