@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import type { Acceso } from '../api/acceso.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
@@ -14,6 +14,7 @@ import { useIndice, type EstadoIndice } from '../api/useIndice.ts'
 import { usePagina } from '../api/usePagina.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
 import { Esperando } from '../components/atoms/Esperando.tsx'
+import { Relevo } from '../components/atoms/Relevo.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
 import { EstadoVacio } from '../components/molecules/EstadoVacio.tsx'
 import { QuienPregunta } from '../components/molecules/QuienPregunta.tsx'
@@ -61,6 +62,14 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
   // El modo se cambia sin agregar historial; la pregunta, de una grabación, no lo acompaña.
   const ir = (persona: number, vivo: boolean) =>
     reemplazar(vivo ? enlaceEnVivo(persona) : enlaceDemo(persona))
+  // Cada conversación sale antes de que entre la otra. La clave usa a la persona pedida mientras
+  // carga el índice: que llegue no es un cambio de conversación.
+  const quien = (personaje ?? elegido).personaId
+  const clave = `${enVivo ? 'en_vivo' : 'grabada'} ${quien} ${quien === pedida ? enteroDe(parametros, 'pregunta') : null}`
+  const vigente = useRef(clave)
+  useEffect(() => {
+    vigente.current = clave
+  }, [clave])
   const resumen = (p: Personaje) => TEXTOS.personajes.resumen(p.nombreCorto, p.situacion)
 
   return (
@@ -85,6 +94,7 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
           )}
           {EnVivo && (
             <GrupoOpciones<Modo>
+              variante="segmentos"
               titulo={TEXTOS.modo.titulo}
               opciones={[
                 { valor: 'grabada', titulo: TEXTOS.modo.grabada },
@@ -107,30 +117,33 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
         )
       }
     >
-      {EnVivo && enVivo && personaje ? (
-        <Suspense fallback={<Cargando />}>
-          <EnVivo
-            apiUrl={import.meta.env.VITE_API_URL}
+      <Relevo clave={clave}>
+        {EnVivo && enVivo && personaje ? (
+          <Suspense fallback={<Cargando />}>
+            <EnVivo
+              apiUrl={import.meta.env.VITE_API_URL}
+              personaje={personaje}
+              acceso={acceso}
+              onAcceso={setAcceso}
+              onSinCupo={(motivo) => {
+                // La conversación que ya está saliendo no deshace lo que la persona acaba de elegir.
+                if (vigente.current !== clave) return
+                setSinCupo(motivo)
+                // El cupo del modelo vuelve solo: el código sigue sirviendo.
+                if (motivo !== 'proveedor') setAcceso(null)
+                ir(personaje.personaId, false)
+              }}
+            />
+          </Suspense>
+        ) : (
+          <ContenidoGrabado
+            indice={indice}
             personaje={personaje}
-            acceso={acceso}
-            onAcceso={setAcceso}
-            onSinCupo={(motivo) => {
-              setSinCupo(motivo)
-              // El cupo del modelo vuelve solo: el código sigue sirviendo.
-              if (motivo !== 'proveedor') setAcceso(null)
-              ir(personaje.personaId, false)
-            }}
+            pregunta={pregunta ?? undefined}
+            onReintentar={reintentar}
           />
-        </Suspense>
-      ) : (
-        <ContenidoGrabado
-          key={`${personaje?.personaId} ${pregunta}`}
-          indice={indice}
-          personaje={personaje}
-          pregunta={pregunta ?? undefined}
-          onReintentar={reintentar}
-        />
-      )}
+        )}
+      </Relevo>
     </PlantillaDemo>
   )
 }

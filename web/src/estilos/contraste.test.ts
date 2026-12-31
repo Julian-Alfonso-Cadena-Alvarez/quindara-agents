@@ -57,6 +57,8 @@ const TEXTOS: [frente: string, fondo: string][] = [
     ['fondo', 'hoja', 'consulta', 'acento-tenue'].map((fondo): [string, string] => [frente, fondo]),
   ),
   ['tinta', 'cifra'],
+  // Segmento sin elegir, sobre la pista de "Grabada / En vivo".
+  ['tinta', 'linea'],
   ...['acento', ...BOTS].flatMap((frente): [string, string][] => [
     [frente, 'hoja'],
     [frente, 'fondo'],
@@ -87,6 +89,8 @@ const LINEAS: [frente: string, fondo: string][] = [
   ['acento', 'acento-tenue'],
   // Casillas del contexto y borde del contexto siguiente, en cajas blancas o sin recorrer.
   ['acento', 'hoja'],
+  // Foco de un segmento, que cae sobre la pista.
+  ['acento', 'linea'],
   // Bots del diagrama: sobre el agente elegido, la caja hecha y la que nadie eligió.
   ...['tinta', 'tinta-suave', ...BOTS].flatMap((circulo): [string, string][] =>
     ['consulta', 'hoja', 'acento-tenue'].map((fondo) => [circulo, fondo]),

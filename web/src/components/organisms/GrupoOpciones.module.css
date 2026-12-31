@@ -3,10 +3,46 @@
   font-size: var(--texto-m);
 }
 
-.opciones {
+/* El relleno deja sitio al foco, que el desplazamiento recortaría; el margen lo descuenta. */
+.fichas {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--espacio-2);
+  margin: calc(-1 * var(--espacio-2));
+  padding: var(--espacio-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.segmentos {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, var(--ancho-segmento)));
+  padding: var(--espacio-1);
+  border-radius: var(--radio-m);
+  background: var(--color-linea);
+}
+
+/* El fondo que se desliza. El borde transparente solo se ve con colores forzados. */
+.segmentos::before {
+  content: '';
+  position: absolute;
+  top: var(--espacio-1);
+  bottom: var(--espacio-1);
+  left: var(--espacio-1);
+  width: calc(50% - var(--espacio-1));
+  border: var(--trazo) solid transparent;
+  border-radius: var(--radio-s);
+  background: var(--color-hoja);
+}
+
+.segmentos:has(label:nth-child(2) :checked)::before {
+  transform: translateX(100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .segmentos::before {
+    transition: transform var(--duracion-segmento) var(--curva-suave);
+  }
 }
 
 @media (min-width: 48rem) {

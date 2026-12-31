@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 
 import { OpcionRadio } from '../molecules/OpcionRadio.tsx'
 import estilos from './GrupoOpciones.module.css'
@@ -15,6 +15,8 @@ interface Props<T extends string | number> {
   opciones: readonly Opcion<T>[]
   elegida: T
   onElegir: (valor: T) => void
+  /** `segmentos`: dos opciones excluyentes sobre un mismo control. */
+  variante?: 'fichas' | 'segmentos'
 }
 
 /** Selector de personaje y de tipo de conversación. */
@@ -23,16 +25,38 @@ export function GrupoOpciones<T extends string | number>({
   opciones,
   elegida,
   onElegir,
+  variante = 'fichas',
 }: Props<T>) {
   const grupo = useId()
+  const fila = useRef<HTMLDivElement>(null)
+  // En angosto las fichas no caben: se corre solo su fila, porque `scrollIntoView` movería la página.
+  useLayoutEffect(() => {
+    const caja = fila.current!
+    const traer = () => {
+      const marcada = caja.querySelector('input:checked')?.parentElement
+      if (!marcada) return
+      const borde = parseFloat(getComputedStyle(caja).paddingLeft) || 0
+      const { left, right } = caja.getBoundingClientRect()
+      const ficha = marcada.getBoundingClientRect()
+      if (ficha.left < left + borde) caja.scrollLeft -= left + borde - ficha.left
+      else if (ficha.right > right - borde) caja.scrollLeft += ficha.right - right + borde
+    }
+    traer()
+    // Las medidas cambian al llegar la fuente o al girar el teléfono.
+    if (!window.ResizeObserver) return
+    const observador = new ResizeObserver(traer)
+    for (const elemento of [caja, ...caja.children]) observador.observe(elemento)
+    return () => observador.disconnect()
+  }, [elegida, opciones.length])
   return (
     <fieldset>
       <legend className={estilos.titulo}>{titulo}</legend>
-      <div className={estilos.opciones}>
+      <div ref={fila} className={estilos[variante]}>
         {opciones.map(({ valor, ...textos }) => (
           <OpcionRadio
             key={valor}
             grupo={grupo}
+            variante={variante}
             {...textos}
             elegida={valor === elegida}
             onElegir={() => onElegir(valor)}

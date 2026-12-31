@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import fixture from '../api/__fixtures__/prueba-dos-turnos.json'
 import conOrquestador from '../api/__fixtures__/prueba-orquestador.json'
+import { SALIDA_MS } from '../api/ritmo.ts'
 import { AUTOR } from '../contenido/autor.ts'
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
@@ -79,6 +80,8 @@ const textoVisible = () => {
   const oculto = document.querySelector('[data-escribiendo] [class*="falta"]')
   return oculto?.parentElement?.textContent?.slice(0, -(oculto.textContent?.length ?? 0) || undefined)
 }
+/** Lo que tarda en irse la conversación anterior: al desmontarse cancela lo que tenía pendiente. */
+const salida = () => act(() => new Promise<void>((listo) => setTimeout(listo, SALIDA_MS.pantalla)))
 /** Las pruebas no cargan los estilos: lo que se mueve se reconoce por sus clases y sus pulsos. */
 const enMovimiento = () =>
   document.querySelectorAll('[data-de], [class*="dibujar"], [class*="encender"]').length
@@ -249,6 +252,36 @@ describe('Demo grabada', () => {
       act(() => boton('Reiniciar').click())
       // Recién aparecida, la página puede tardar un instante en suscribirse al reproductor.
       expect(await screen.findByText(progreso(1))).toBeInTheDocument()
+    })
+
+    it('al cambiar de persona, el selector responde ya y la conversación anterior sale primero', async () => {
+      const [uno] = grabacion.turnos
+      rutas['/recordings/otra.json'] = () =>
+        Response.json({
+          ...grabacion,
+          id: 'otra',
+          personaje: andres.nombre,
+          turnos: [{ ...uno, mensaje_usuario: 'Soy Andrés' }],
+        })
+      vi.useFakeTimers()
+      await abrir()
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      const anterior = screen.getByText(progreso(1))
+      const elegir = screen.getByRole('radio', { name: new RegExp(andres.nombre) })
+
+      act(() => elegir.click())
+      expect(elegir).toBeChecked()
+      expect(anterior.closest('[inert]')).not.toBeNull()
+      await act(() => vi.advanceTimersByTimeAsync(129))
+      expect(anterior).toBeInTheDocument()
+      expect(screen.queryByText('Soy Andrés')).toBeNull()
+
+      await act(() => vi.advanceTimersByTimeAsync(1))
+      expect(anterior).not.toBeInTheDocument()
+      expect(document.querySelector('[inert]')).toBeNull()
+      act(() => boton('Ir al final').click())
+      expect(screen.getByText('Soy Andrés')).toBeInTheDocument()
+      expect(screen.queryByText('Pregunta uno')).toBeNull()
     })
 
     it('una pregunta que no existe empieza por la primera', async () => {
@@ -807,6 +840,7 @@ describe('el modo en la dirección', () => {
     await userEvent.click(modo(TEXTOS.modo.grabada))
     expect(window.location.search).toBe('?persona=2')
     expect(window.history.length).toBe(pasos)
+    await salida()
     expect(persona(andres.nombre)).toBeChecked()
     expect(screen.queryByLabelText(TEXTOS.enVivo.etiqueta)).toBeNull()
   })
@@ -902,8 +936,11 @@ describe('el modo en la dirección', () => {
     await userEvent.click(boton(TEXTOS.entrada.entrar))
     await chat()
     await userEvent.click(persona(andres.nombre))
+    await salida()
     await userEvent.click(modo(TEXTOS.modo.grabada))
+    await salida()
     await userEvent.click(modo(TEXTOS.modo.enVivo))
+    await salida()
     await userEvent.type(await chat(), 'Hola{Enter}')
     await screen.findByRole('alert')
     const usadas = direcciones.flatMap((espia) => espia.mock.calls.map((llamada) => String(llamada[2])))
@@ -959,11 +996,30 @@ describe('Demo en vivo', () => {
     }
     await userEvent.type(await abrirEnVivo(), 'Hola{Enter}')
     await userEvent.click(screen.getByRole('radio', { name: new RegExp(andres.nombre) }))
+    await salida()
     expect(pedidos[0].signal?.aborted).toBe(true)
     await userEvent.type(screen.getByLabelText(TEXTOS.enVivo.etiqueta), 'Buenas{Enter}')
     const [uno, dos] = pedidos.map(({ body }) => JSON.parse(String(body)))
     expect([uno.persona_id, dos.persona_id]).toEqual([1, 2])
     expect(dos.session_id).not.toBe(uno.session_id)
+  })
+
+  it('un sin cupo que llega mientras la conversación sale no deshace lo elegido', async () => {
+    const flujo = flujoAbierto()
+    rutas[`${API}/chat`] = () => flujo.respuesta
+    await userEvent.type(await abrirEnVivo(), 'Hola{Enter}')
+    act(() => screen.getByRole('radio', { name: new RegExp(andres.nombre) }).click())
+    await act(async () => {
+      flujo.enviar(sse('sin_cupo', { motivo: 'proveedor' }))
+      flujo.cerrar()
+      // Lo que tarda en leerse el flujo, bien antes de que la conversación termine de salir.
+      await new Promise((listo) => setTimeout(listo, SALIDA_MS.pantalla / 3))
+    })
+    // Llegó a la conversación que sale, todavía montada.
+    expect(document.querySelector('[inert]')).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
+    await salida()
+    expect(window.location.search).toBe('?persona=2&modo=en-vivo')
+    expect(screen.queryByText(TEXTOS.sinCupo.tituloCupo)).toBeNull()
   })
 
   it('sin cupo vuelve a la grabación con un aviso', async () => {
@@ -1049,6 +1105,7 @@ describe('Demo en vivo', () => {
       await userEvent.click(boton(TEXTOS.enVivo.nueva))
       expect(await queda(39, 10)).toBeInTheDocument()
       await userEvent.click(screen.getByRole('radio', { name: new RegExp(andres.nombre) }))
+      await salida()
       expect(await queda(39, 10)).toBeInTheDocument()
     })
 
@@ -1095,6 +1152,7 @@ describe('Demo en vivo', () => {
       await userEvent.type(await screen.findByLabelText(TEXTOS.enVivo.etiqueta), 'Hola{Enter}')
       const aviso = await screen.findByText(TEXTOS.sinCupo.tituloCupo)
       expect(aviso.parentElement).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
+      await salida()
       await userEvent.click(screen.getByRole('radio', { name: TEXTOS.modo.enVivo }))
       expect(await screen.findByLabelText(TEXTOS.enVivo.etiqueta)).toBeInTheDocument()
     })

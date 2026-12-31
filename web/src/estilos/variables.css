@@ -76,6 +76,7 @@
   --ancho-recorrido: 27rem;
   --ancho-nodo: 17rem;
   --ancho-mensaje: 85%;
+  --ancho-segmento: 6.25rem; /* cada mitad de "Grabada / En vivo" */
   --ancho-paso: 6.25rem; /* "Paso 44 de 44", el más ancho de dos cifras */
   --ancho-indice: 18rem;
   --ancho-tarjeta: 27rem;
@@ -154,6 +155,7 @@
   --duracion-llegada: 260ms;
   --duracion-raya: 280ms;
   --duracion-pliegue: 300ms;
+  --duracion-segmento: 240ms;
   --duracion-hoja: 340ms;
   --curva-suave: cubic-bezier(0.2, 0.75, 0.3, 1);
   --subida: 0.625rem;

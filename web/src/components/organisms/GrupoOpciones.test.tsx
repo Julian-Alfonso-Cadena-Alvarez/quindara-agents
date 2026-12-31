@@ -1,0 +1,69 @@
+import { render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+
+import { GrupoOpciones } from './GrupoOpciones.tsx'
+
+const opciones = ['Uno', 'Dos', 'Tres'].map((titulo, valor) => ({ valor, titulo }))
+
+const grupo = (elegida: number) => (
+  <GrupoOpciones titulo="Quién" opciones={opciones} elegida={elegida} onElegir={() => {}} />
+)
+
+afterEach(() => {
+  ancho = 200
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+/** Una fila de `ancho` px con fichas de 100: jsdom no mide nada. */
+let ancho = 200
+function medidas() {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.tagName !== 'LABEL') return new DOMRect(0, 0, ancho, 0)
+    const fila = this.parentElement!
+    return new DOMRect([...fila.children].indexOf(this) * 100 - fila.scrollLeft, 0, 100, 0)
+  })
+}
+
+const filaDe = (nombre: string) =>
+  screen.getByRole('radio', { name: nombre }).closest('label')!.parentElement!
+
+it('trae la elegida a la vista moviendo solo su fila', () => {
+  medidas()
+  const dePagina = vi.fn()
+  vi.stubGlobal('scrollTo', dePagina)
+  vi.stubGlobal('scrollBy', dePagina)
+  const { rerender } = render(grupo(2))
+  const fila = filaDe('Tres')
+  expect(fila.scrollLeft).toBe(100)
+  rerender(grupo(0))
+  expect(fila.scrollLeft).toBe(0)
+  rerender(grupo(1))
+  expect(fila.scrollLeft).toBe(0)
+  expect(dePagina).not.toHaveBeenCalled()
+})
+
+it('la vuelve a traer si cambian las medidas, y deja de mirarlas al desmontar', () => {
+  let cambiar = () => {}
+  const soltar = vi.fn()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(avisar: () => void) {
+        cambiar = avisar
+      }
+      observe() {}
+      disconnect = soltar
+    },
+  )
+  medidas()
+  const { unmount } = render(grupo(2))
+  const fila = filaDe('Tres')
+  ancho = 150
+  cambiar()
+  expect(fila.scrollLeft).toBe(150)
+  unmount()
+  expect(soltar).toHaveBeenCalled()
+})
