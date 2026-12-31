@@ -1,9 +1,14 @@
 import { useState, type ReactNode } from 'react'
 
+import type { DecisionAcuerdo } from '../../api/acuerdo.ts'
 import type { Escribiendo } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
-import { idPregunta, quienEspera, type Turno } from '../../api/turnos.ts'
+import { SALIDA_MS } from '../../api/ritmo.ts'
+import { idPregunta, quienEspera, terminado, type Turno } from '../../api/turnos.ts'
+import { useSalida } from '../../api/useSalida.ts'
 import { nombreAgente, TEXTOS } from '../../contenido/textos.ts'
+import { Apertura } from '../atoms/Apertura.tsx'
+import { DecisionAsesor } from '../molecules/DecisionAsesor.tsx'
 import { EsperaRespuesta } from '../molecules/EsperaRespuesta.tsx'
 import { MensajeChat } from '../molecules/MensajeChat.tsx'
 import { RespuestaChat, type AccesoDetras } from './RespuestaChat.tsx'
@@ -21,32 +26,12 @@ interface Props {
   /** Falta si el turno no terminó: no hay un detrás que ver. */
   detras?: AccesoDetras
   extra?: (herramienta: Herramienta) => ReactNode
-  /** Va al final, después de la respuesta. */
-  cierre?: ReactNode
+  /** Lo que un asesor ya decidió: va al final, después de la respuesta. */
+  decisiones?: readonly DecisionAcuerdo[]
   onAbrirFuente?: () => void
 }
 
 const textos = TEXTOS.conversacion
-
-/** `llega`: solo cuenta al montarse; un cambio que ya estaba no se vuelve a abrir. */
-function CambioDeAgente({
-  agente,
-  llega,
-  saltada,
-}: {
-  agente: string
-  llega: boolean
-  saltada: boolean
-}) {
-  const [abre] = useState(llega)
-  return (
-    <div className={abre && !saltada ? `${estilos.cambio} ${estilos.abre}` : estilos.cambio}>
-      <div className={estilos.recorte}>
-        <p className={estilos.aviso}>{textos.cambio(nombreAgente(agente))}</p>
-      </div>
-    </div>
-  )
-}
 
 /** Una pregunta con su respuesta, en el orden en que ocurrió. */
 export function TurnoConversacion({
@@ -57,34 +42,42 @@ export function TurnoConversacion({
   saltada = false,
   detras,
   extra,
-  cierre,
+  decisiones = [],
   onAbrirFuente,
 }: Props) {
-  const llega = enCurso || escribiendo !== null
-  const [preguntaNueva] = useState(llega)
+  // Lo que llegue a un turno que se montó completo ya estaba: solo se mueve lo de uno que empieza.
+  const [nuevo] = useState(() => !terminado(turno))
+  const anima = nuevo && !saltada
   const preguntando = escribiendo?.tipo === 'pregunta'
   const respondido = turno.chat.some(({ evento }) => evento !== 'pendiente_aprobacion')
+  const esperando = enCurso && !respondido
+  // Si se detiene o falla, los puntos se cierran a la vez que se abre el aviso.
+  const conEspera = useSalida(esperando, SALIDA_MS.agente) && !respondido
   const ultimaRespuesta = turno.chat.findLast(({ evento }) => evento === 'respuesta')
   return (
     <li id={idPregunta(turno.numero)} className={estilos.turno}>
-      <div className={preguntaNueva ? `${estilos.pregunta} ${estilos.nueva}` : estilos.pregunta}>
+      <div className={nuevo ? `${estilos.pregunta} ${estilos.nueva}` : estilos.pregunta}>
         <MensajeChat propio quien="cliente" autor={usuario} texto={turno.mensaje} />
       </div>
       <div className={estilos.respuesta}>
         {turno.conOrquestador && turno.cambiaAgente && turno.agente !== null && (
-          <CambioDeAgente agente={turno.agente} llega={llega} saltada={saltada} />
+          <Apertura anima={anima}>
+            <p className={estilos.cambio}>{textos.cambio(nombreAgente(turno.agente))}</p>
+          </Apertura>
         )}
         {turno.chat.map((evento, i) =>
           evento.evento === 'pendiente_aprobacion' ? (
-            <p key={i} className={estilos.junto}>
-              {textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}
-            </p>
+            <Apertura key={i} anima={anima}>
+              <p className={estilos.junto}>
+                {textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}
+              </p>
+            </Apertura>
           ) : (
             <RespuestaChat
               key={i}
               turno={turno}
               evento={evento}
-              llega={llega}
+              llega={anima}
               saltada={saltada}
               escritura={
                 evento === ultimaRespuesta && escribiendo?.tipo === 'respuesta'
@@ -98,8 +91,11 @@ export function TurnoConversacion({
         )}
         {/* En el lugar de la respuesta, que lo reemplaza: por eso va antes de lo demás. */}
         {preguntando && <div className={estilos.reserva} />}
-        {enCurso && !respondido && (
-          <div className={estilos.espera}>
+        {conEspera && (
+          <div
+            className={esperando ? estilos.espera : `${estilos.espera} ${estilos.cierra}`}
+            inert={!esperando}
+          >
             <EsperaRespuesta quien={quienEspera(turno)} />
           </div>
         )}
@@ -107,13 +103,19 @@ export function TurnoConversacion({
           const oferta = evento.evento === 'herramienta' && extra?.(evento.datos)
           return (
             oferta && (
-              <div key={i} className={estilos.junto}>
-                {oferta}
-              </div>
+              <Apertura key={i} anima={anima}>
+                <div className={estilos.junto}>{oferta}</div>
+              </Apertura>
             )
           )
         })}
-        <div className={estilos.junto}>{cierre}</div>
+        {decisiones.map(({ acuerdoId, estado }) => (
+          <Apertura key={acuerdoId} anima={anima}>
+            <div className={estilos.junto}>
+              <DecisionAsesor acuerdoId={acuerdoId} decision={estado} />
+            </div>
+          </Apertura>
+        ))}
       </div>
     </li>
   )

@@ -62,10 +62,12 @@ export function useHilo({
     const elemento = hilo.current
     if (elemento === null) return
     const alMover = () => {
-      const subio = elemento.scrollTop < altura.current
+      const falta = finalDe(elemento) - elemento.scrollTop
+      // Si algo se encoge, el navegador lo sube hasta el final nuevo: no fue la persona.
+      const subio = elemento.scrollTop < altura.current && falta > 1
       altura.current = elemento.scrollTop
       if (subio) cancelAnimationFrame(cuadro.current)
-      if (finalDe(elemento) - elemento.scrollTop <= TOLERANCIA_PX) siguiendo.current = true
+      if (falta <= TOLERANCIA_PX) siguiendo.current = true
       else if (subio) siguiendo.current = false
     }
     elemento.addEventListener('scroll', alMover, { passive: true })

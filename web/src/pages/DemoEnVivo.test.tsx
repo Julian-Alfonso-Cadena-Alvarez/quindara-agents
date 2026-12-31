@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -222,14 +222,42 @@ describe('La espera', () => {
     await esperar()
     await userEvent.click(boton(TEXTOS.enVivo.detener))
     terminada()
-    expect(screen.getByText(TEXTOS.enVivo.cancelado)).toBeInTheDocument()
+    const nota = screen.getByText(TEXTOS.enVivo.cancelado)
+    expect(nota).toHaveAttribute('role', 'status')
+    expect(nota.closest('[class*="_abre"]')).not.toBeNull()
   })
 
   it('si falla la red, los puntos se van y el encabezado deja de esperar', async () => {
     const flujo = await esperar()
     await act(async () => flujo.cortar())
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.closest('[class*="_abre"]')).not.toBeNull()
     terminada()
+  })
+
+  it('al detener, la espera se cierra mientras se abre el aviso', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    await esperar()
+    await userEvent.click(boton(TEXTOS.enVivo.detener))
+    // Sale sola: ya no se lee ni cuenta como mensaje pendiente.
+    expect(puntos()[0].closest('[inert]')).not.toBeNull()
+    await waitFor(() => expect(puntos()).toHaveLength(0))
+  })
+
+  it('lo que decide el asesor se abre, y sin decisión no ocupa lugar', async () => {
+    abrir()
+    await escribir()
+    const turno = (await screen.findByText('Lo pedí.')).closest('li')!
+    const vacios = [...turno.querySelectorAll('div')].filter((e) => e.childNodes.length === 0)
+    expect(vacios).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: textos.aviso }))
+    await userEvent.click(await screen.findByRole('button', { name: textos.aprobar }))
+    const decision = await screen.findByText(textos.enElChat.aprobado(12))
+    expect(decision.closest('[class*="_abre"]')).not.toBeNull()
   })
 })
 

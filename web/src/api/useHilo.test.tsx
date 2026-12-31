@@ -171,3 +171,16 @@ it('suave: subir a mitad de camino lo detiene; su propio movimiento no', () => {
   vi.advanceTimersByTime(1000)
   expect(hilo.scrollTop).toBe(120)
 })
+
+it('suave: si algo se encoge, el tope que pone el navegador no cuenta como subir', () => {
+  vi.useFakeTimers()
+  const { hilo, cambiar } = abrir({ suave: true })
+  expect(hilo.scrollTop).toBe(HILO_AL_FINAL)
+  cambiar({ suave: true, cambio: 2 })
+  const alto = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+  alto.mockReturnValue(980)
+  desplazar(hilo, HILO_AL_FINAL - 20)
+  alto.mockReturnValue(1010)
+  vi.advanceTimersByTime(1000)
+  expect(hilo.scrollTop).toBe(HILO_AL_FINAL + 10)
+})

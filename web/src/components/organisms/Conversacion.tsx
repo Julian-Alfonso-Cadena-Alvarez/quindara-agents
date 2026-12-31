@@ -15,8 +15,8 @@ import { useHilo } from '../../api/useHilo.ts'
 import { useLlegadas } from '../../api/useLlegadas.ts'
 import { usePantallaAncha } from '../../api/usePantallaAncha.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
+import { Apertura } from '../atoms/Apertura.tsx'
 import { SoloLector } from '../atoms/SoloLector.tsx'
-import { DecisionAsesor } from '../molecules/DecisionAsesor.tsx'
 import { EncabezadoChat } from '../molecules/EncabezadoChat.tsx'
 import { ColumnaDetras } from './ColumnaDetras.tsx'
 import { CreditosPersona } from './CreditosPersona.tsx'
@@ -213,9 +213,7 @@ export function Conversacion({
                   escribiendo={turno === ultimo ? escribiendo : null}
                   detras={accesoA(turno)}
                   extra={extra}
-                  cierre={decisiones?.(turno).map(({ acuerdoId, estado }) => (
-                    <DecisionAsesor key={acuerdoId} acuerdoId={acuerdoId} decision={estado} />
-                  ))}
+                  decisiones={decisiones?.(turno)}
                   onAbrirFuente={onAbrirFuente}
                 />
               ))}
@@ -225,8 +223,12 @@ export function Conversacion({
             )}
             {/* Es lo último que hay que leer: el hilo lo trae a la vista como a un mensaje. */}
             {aviso && (
-              <div className={estilos.aviso} data-mensaje>
-                {aviso}
+              <div className={estilos.alFinal}>
+                <Apertura anima={!saltada}>
+                  <div className={estilos.aviso} data-mensaje>
+                    {aviso}
+                  </div>
+                </Apertura>
               </div>
             )}
           </div>

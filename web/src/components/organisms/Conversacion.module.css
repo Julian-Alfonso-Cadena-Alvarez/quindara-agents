@@ -60,6 +60,11 @@
   gap: var(--espacio-1) var(--espacio-5);
 }
 
+/* Un aviso puede ser alto y abrirse junto con la última respuesta: sigue su misma curva. */
+.alFinal {
+  --curva-apertura: var(--curva-globo);
+}
+
 .inicio,
 .vacio {
   color: var(--color-tinta-suave);

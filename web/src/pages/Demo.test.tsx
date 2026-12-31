@@ -172,6 +172,8 @@ describe('Demo grabada', () => {
   })
 
   it('muestra la decisión del asesor cuando termina la respuesta de ese turno', async () => {
+    const abriendo = (e: Element | null) => e?.closest('[class*="_abre"]') ?? null
+    const pendiente = () => screen.queryByText(TEXTOS.conversacion.pendiente('acuerdo', 21))
     const [uno, dos] = grabacion.turnos
     const pedido = { t_ms: 1, evento: 'pendiente_aprobacion', datos: { tipo: 'acuerdo', id: 21 } }
     const respuesta = { t_ms: 2, evento: 'respuesta', datos: { texto: 'Quedó pendiente.' } }
@@ -196,9 +198,14 @@ describe('Demo grabada', () => {
     }
     expect(decision()).toBeInTheDocument()
     expect(screen.queryByText(dos.mensaje_usuario)).toBeNull()
+    // Los dos avisos llegaron durante la conversación.
+    expect(abriendo(pendiente())).not.toBeNull()
+    expect(abriendo(decision())).not.toBeNull()
 
     act(() => boton('Ir al final').click())
     expect(screen.getAllByText(TEXTOS.asesor.enElChat.aprobado(21))).toHaveLength(1)
+    expect(abriendo(pendiente())).toBeNull()
+    expect(abriendo(decision())).toBeNull()
   })
 
   it('con movimiento reducido se muestra completa', async () => {
@@ -363,7 +370,8 @@ describe('Demo grabada', () => {
     rutas[`/recordings/${fixture.id}.json`] = () =>
       Response.json({ ...grabacion, turnos: [{ mensaje_usuario: 'x', eventos: [herramienta] }] })
     await abrir()
-    expect(await screen.findByText(TEXTOS.grabacion.certificado)).toBeInTheDocument()
+    const nota = await screen.findByText(TEXTOS.grabacion.certificado)
+    expect(nota.closest('[class*="_abre"]')).not.toBeNull()
     expect(screen.queryByRole('button', { name: TEXTOS.enVivo.descargar })).toBeNull()
   })
 

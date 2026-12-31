@@ -9,6 +9,7 @@ import { useFicha } from '../api/useFicha.ts'
 import type { Fase } from '../api/fuente.ts'
 import { agruparPorTurno, type Turno } from '../api/turnos.ts'
 import { useConversacionEnVivo } from '../api/useConversacionEnVivo.ts'
+import { Apertura } from '../components/atoms/Apertura.tsx'
 import { Boton } from '../components/atoms/Boton.tsx'
 import { EtiquetaAdaptable } from '../components/atoms/EtiquetaAdaptable.tsx'
 import { Icono } from '../components/atoms/Icono.tsx'
@@ -191,7 +192,11 @@ function DescargaCertificado({ apiUrl, creditoId, sessionId }: PropsDescarga) {
       <Boton onClick={() => void descargar()} inactivo={activa}>
         {activa ? textos.descargando : textos.descargar}
       </Boton>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <Apertura anima>
+          <p role="alert">{error}</p>
+        </Apertura>
+      )}
     </>
   )
 }

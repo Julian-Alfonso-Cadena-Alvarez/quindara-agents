@@ -1,5 +1,5 @@
 .turno {
-  --entre-mensajes: var(--espacio-4);
+  --separacion: var(--espacio-4);
 
   padding-block: var(--espacio-2);
 }
@@ -9,24 +9,14 @@
 .respuesta {
   display: flex;
   flex-direction: column;
-  gap: var(--entre-mensajes);
+  gap: var(--separacion);
   padding: var(--espacio-3) var(--espacio-4);
 }
 
 .cambio {
-  display: grid;
-  grid-template-rows: 1fr;
-}
-
-.recorte {
-  display: grid;
-  justify-items: center;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.aviso {
+  width: fit-content;
   max-width: var(--ancho-nodo); /* en celular ocupa dos líneas parejas */
+  margin-inline: auto;
   padding: var(--espacio-1) var(--espacio-4);
   border-radius: var(--radio-l);
   background: var(--color-acento-tenue);
@@ -41,17 +31,15 @@
   margin-left: calc(var(--avatar-chat) + var(--espacio-3));
 }
 
-.junto:empty {
-  display: none;
-}
-
 /* El lugar de los puntos, desde que llega la pregunta: al enviarse, nada se corre. */
-.reserva {
+.reserva,
+.espera {
+  flex: none;
   height: var(--alto-espera);
 }
 
 @media (min-width: 48rem) {
-  .aviso {
+  .cambio {
     max-width: none;
   }
 }
@@ -68,32 +56,31 @@
     animation: llega var(--duracion-pregunta) var(--curva-suave) backwards;
   }
 
+  /* Con transiciones: si se detiene mientras aparece, se va desde donde iba. */
   .espera {
-    animation: aparece var(--duracion-agente) var(--curva-agente) backwards;
+    transition:
+      opacity var(--duracion-agente) var(--curva-agente),
+      height var(--duracion-agente) var(--curva-agente),
+      margin-bottom var(--duracion-agente) var(--curva-agente);
   }
 
-  .abre {
-    animation: abre var(--duracion-agente) var(--curva-agente) backwards;
+  .cierra {
+    height: 0;
+    margin-bottom: calc(-1 * var(--separacion));
+    overflow: clip;
+    opacity: 0;
+  }
+
+  @starting-style {
+    .espera:not(.cierra) {
+      opacity: 0;
+    }
   }
 
   @keyframes llega {
     from {
       opacity: 0;
       transform: translate(var(--llegada-pregunta), var(--llegada-pregunta));
-    }
-  }
-
-  @keyframes aparece {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes abre {
-    from {
-      grid-template-rows: 0fr;
-      margin-bottom: calc(-1 * var(--entre-mensajes));
-      opacity: 0;
     }
   }
 }
