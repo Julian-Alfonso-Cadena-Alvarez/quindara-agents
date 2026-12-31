@@ -2,7 +2,8 @@
  * Único lugar con colores y medidas. La idea visual: la conversación es la hoja y, a su lado, el
  * plano de lo que pasó por dentro, entre una barra y un pie petróleo. El naranja claro es de lo que
  * el agente consultó; el fuerte, de su borde y de las cuotas vencidas.
- * CSS no permite variables en @media: los cortes 48rem y 60rem se repiten en los componentes.
+ * CSS no permite variables en @media: los cortes 48rem y 60rem se repiten en los componentes. Hay uno
+ * más, 36rem, que `EncabezadoChat` mide sobre su propio ancho y no sobre la ventana.
  */
 :root {
   color-scheme: light dark;

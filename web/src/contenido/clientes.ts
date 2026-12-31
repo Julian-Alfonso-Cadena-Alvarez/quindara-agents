@@ -6,10 +6,13 @@ export interface LoQueSeVe {
   enlazar?: true
 }
 
+/** Los de las grabaciones. Un nombre que no esté aquí no compila; una prueba los compara. */
+export type Producto = 'Crédito de consumo' | 'Crédito de libre inversión'
+
 export interface ClienteInicio {
   personaId: number
   /** El producto de cada crédito: solo reserva el espacio mientras carga su grabación. */
-  productos: readonly string[]
+  productos: readonly Producto[]
   /** `null` si está al día. */
   acuerdo: string | null
   vasAVer: readonly LoQueSeVe[]

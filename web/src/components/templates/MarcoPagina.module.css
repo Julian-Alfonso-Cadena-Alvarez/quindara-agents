@@ -8,10 +8,8 @@
 
 /* La demo reparte el alto de la ventana, en vez de crecer con lo que tiene. */
 .demo {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
+  composes: reparte from '../../estilos/reparto.module.css';
+
   padding: var(--espacio-3);
 }
 

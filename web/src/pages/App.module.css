@@ -1,7 +1,4 @@
-/* La página que se ve toma el alto que deja la barra y se lo pasa a lo que tiene dentro. */
+/* La página que se ve se queda con el alto que deja la barra. */
 .pagina {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
+  composes: reparte from '../estilos/reparto.module.css';
 }

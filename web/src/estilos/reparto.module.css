@@ -1,0 +1,7 @@
+/* Toma el alto que le dejan y se lo pasa a lo que tiene dentro: así la demo llena la ventana. */
+.reparte {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}

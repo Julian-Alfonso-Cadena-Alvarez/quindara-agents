@@ -2,7 +2,7 @@ import { useId } from 'react'
 
 import type { Contexto } from '../../api/grabacion.ts'
 import { enlaceDemo } from '../../api/rutas.ts'
-import { CLIENTES } from '../../contenido/clientes.ts'
+import { CLIENTES, type Producto } from '../../contenido/clientes.ts'
 import { INICIO } from '../../contenido/inicio.ts'
 import type { Personaje } from '../../contenido/personajes.ts'
 import { situacionDe } from '../../contenido/textos.ts'
@@ -121,12 +121,12 @@ function Cifras({ datos, acuerdo }: { datos: DatosCifras; acuerdo: string | null
  * renglones, y por eso cambian con el producto, cuyo nombre y situación ya deciden dónde parte.
  */
 const RELLENO = {
-  consumo: { alDia: [12, 0, 20], mora: [2, 2, 2] },
-  otro: { alDia: [3, 0, 21], mora: [2, 3, 20] },
-} as const
+  'Crédito de consumo': { alDia: [12, 0, 20], mora: [2, 2, 2] },
+  'Crédito de libre inversión': { alDia: [3, 0, 21], mora: [2, 3, 20] },
+} as const satisfies Record<Producto, unknown>
 
 /** Un texto del mismo largo, que nunca se ve: así las cifras llegan sin mover lo que sigue. */
-function muestra(productos: readonly string[], enMora: boolean): DatosCifras {
+function muestra(productos: readonly Producto[], enMora: boolean): DatosCifras {
   const credito = {
     estado: 'al_dia',
     monto: '',
@@ -142,8 +142,7 @@ function muestra(productos: readonly string[], enMora: boolean): DatosCifras {
     saldo_total: '$ 20.000.000',
     valor_vencido_total: '$ 1.234.567',
     creditos: productos.map((producto, i) => {
-      const cuotas = RELLENO[producto === 'Crédito de consumo' ? 'consumo' : 'otro']
-      const [pagadas, vencidas, porVencer] = cuotas[enMora ? 'mora' : 'alDia']
+      const [pagadas, vencidas, porVencer] = RELLENO[producto][enMora ? 'mora' : 'alDia']
       return {
         ...credito,
         producto,

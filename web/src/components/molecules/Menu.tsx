@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 import { RUTAS, type Pagina } from '../../api/rutas.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
 import estilos from './Menu.module.css'
@@ -7,7 +9,11 @@ const PAGINAS: readonly Pagina[] = ['inicio', 'demo', 'lineamientos']
 export function Menu({ activa }: { activa: Pagina | null }) {
   const posicion = activa === null ? -1 : PAGINAS.indexOf(activa)
   return (
-    <nav className={estilos.menu} aria-label={TEXTOS.menu.titulo}>
+    <nav
+      className={estilos.menu}
+      style={{ '--paginas': PAGINAS.length } as CSSProperties}
+      aria-label={TEXTOS.menu.titulo}
+    >
       <ul className={estilos.lista}>
         {PAGINAS.map((pagina) => (
           <li key={pagina}>

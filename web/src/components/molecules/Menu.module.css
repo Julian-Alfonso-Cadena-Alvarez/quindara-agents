@@ -1,4 +1,4 @@
-/* El margen compensa el relleno de los enlaces: el texto se alinea con la página. */
+/* Toma algo del margen de la página: en angosto, los tres nombres lo necesitan para caber. */
 .menu {
   position: relative;
   margin-inline: calc(-1 * var(--espacio-2));
@@ -7,7 +7,7 @@
 /* Columnas iguales: la raya mide una y se mueve de a una. */
 .lista {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(var(--paginas), 1fr);
 }
 
 .enlace {
@@ -30,7 +30,7 @@
   font-weight: var(--peso-medio);
 }
 
-/* En angosto no hay relleno: el nombre más largo, ya resaltado, debe caber en un tercio. */
+/* En angosto no hay relleno: el nombre más largo, ya resaltado, debe caber en su columna. */
 @media (min-width: 48rem) {
   .enlace {
     padding-inline: var(--espacio-2);
@@ -42,7 +42,7 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  width: calc(100% / 3);
+  width: calc(100% / var(--paginas));
   border-bottom: var(--trazo-foco) solid;
 }
 

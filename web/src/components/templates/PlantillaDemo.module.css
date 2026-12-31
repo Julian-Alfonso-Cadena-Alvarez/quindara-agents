@@ -1,10 +1,8 @@
 /* Lo de arriba mide lo suyo y la conversación se queda con el resto del alto. */
 .principal {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
+  composes: reparte from '../../estilos/reparto.module.css';
+
   gap: var(--espacio-3);
-  min-height: 0;
 }
 
 .opciones {
