@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 
+import { traerALaVista } from '../../api/desplazar.ts'
 import type { EstadoPaso } from '../../api/recorrido.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
 import { Avatar } from '../atoms/Avatar.tsx'
@@ -89,7 +90,7 @@ export function NodoRecorrido({
       onKeyDown={(evento) => {
         if (evento.key !== 'Escape') return
         onCerrar()
-        evento.currentTarget.scrollIntoView?.({ block: 'nearest' })
+        traerALaVista(evento.currentTarget)
       }}
     >
       {numero !== undefined && <span className={estilos.numero}>{numero}</span>}{' '}

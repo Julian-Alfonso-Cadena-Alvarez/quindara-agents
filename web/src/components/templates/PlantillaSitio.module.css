@@ -1,8 +1,3 @@
-/* Lo que entra desde un lado no ensancha la página. */
-.sitio {
-  overflow-x: clip;
-}
-
 /* La barra y la página llenan la ventana; el pie queda después. */
 .pantalla {
   display: flex;
@@ -14,6 +9,7 @@
    que, si lo que no se desplaza no cabe, como la entrada en un teléfono, la página crezca. */
 .pantalla:has([data-alto-de-ventana]) {
   min-height: max(var(--alto-demo-minimo), 100dvh);
+  overflow-x: clip; /* el aviso de aprobación entra desde fuera, por la derecha */
 }
 
 .barra,

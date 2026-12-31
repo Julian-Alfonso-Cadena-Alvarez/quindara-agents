@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import type { DecisionAcuerdo } from '../../api/acuerdo.ts'
 import type { Movimiento } from '../../api/animacion.ts'
@@ -69,12 +69,20 @@ interface Props {
   decisiones?: (turno: Turno) => readonly DecisionAcuerdo[]
   /** Lo que espera una decisión de quien conversa: sale encima del pie o, en ancho, sobre el detrás. */
   solicitud?: ReactNode
-  /** Se eligió leer el detrás de una respuesta mientras la conversación sigue. */
+  /** Se lee el detrás de una respuesta mientras la conversación sigue. */
   onElegirAnterior?: () => void
   /** Se abrieron todos los datos de la persona. */
   onAbrirDatos?: () => void
   /** Se abrió, en otra pestaña, una sección que citó un agente. */
   onAbrirFuente?: () => void
+}
+
+/** Cómo dejó la persona el detrás: vale para las demás preguntas, hasta empezar de nuevo. */
+interface Dejado {
+  corrida: string | number
+  diagrama?: Diagrama
+  /** Todos los datos de la persona están a la vista. */
+  datos?: boolean
 }
 
 const NINGUNO: ReadonlySet<number> = new Set()
@@ -117,7 +125,10 @@ export function Conversacion({
     () => [enviados, decisiones, porDecidir, conAviso],
     [enviados, decisiones, porDecidir, conAviso],
   )
-  const activo = enCurso || escribiendo !== null || porDecidir || conAviso
+  const ultimo = turnos.at(-1)
+  // Lo que decide el asesor llega cuando la respuesta ya terminó.
+  const conDecision = ultimo !== undefined && Boolean(decisiones?.(ultimo).length)
+  const activo = enCurso || escribiendo !== null || porDecidir || conAviso || conDecision
   const hilo = useHilo({
     cambio,
     activo,
@@ -127,7 +138,6 @@ export function Conversacion({
     abrirEn,
   })
   const ancha = usePantallaAncha()
-  const ultimo = turnos.at(-1)
   const enMarcha = enCurso || pausado
   // Una pregunta detenida o cortada no tiene un detrás que ver.
   const conDetras = useMemo(
@@ -139,9 +149,22 @@ export function Conversacion({
   const desde = useLlegadas(contarPasos(ultimo), corrida, ancha)
   // Volver a una respuesta no repite su animación.
   const movimiento: Movimiento = { animar: !saltada && !elegido, pausado, velocidad, desde }
-  // El diagrama plegado sigue plegado al cambiar de pregunta; empezar de nuevo lo abre.
-  const [plegado, setPlegado] = useState<{ corrida: string | number; diagrama: Diagrama }>()
+  const [guardado, setDejado] = useState<Dejado>({ corrida })
+  const dejado: Dejado = guardado.corrida === corrida ? guardado : { corrida }
+  const alternarDatos = (datos: boolean) => {
+    setDejado({ ...dejado, datos })
+    if (datos) onAbrirDatos?.()
+  }
   const { panel: columna, alEntrar } = useAcompanar(mostrado, movimiento.animar && mostrado === ultimo)
+  const enHoja = !ancha && mostrado !== null
+  const habiaHoja = useRef(false)
+  useLayoutEffect(() => {
+    // La hoja tapa el chat, también si aparece al girar: detiene la grabación aunque sea la última.
+    if (enHoja) onElegirAnterior?.()
+    // Al girar a ancha ya no están ni la hoja ni el botón que la abrió.
+    else if (ancha && habiaHoja.current) columna.current?.focus({ preventScroll: true })
+    habiaHoja.current = enHoja
+  }, [enHoja, ancha, columna, onElegirAnterior])
 
   const detras = mostrado && (
     <DetrasRespuesta
@@ -154,9 +177,10 @@ export function Conversacion({
       decisiones={decisiones?.(mostrado)}
       abierto={enMarcha && mostrado === ultimo}
       movimiento={movimiento}
-      onAbrirDatos={onAbrirDatos}
-      diagramaInicial={plegado?.corrida === corrida ? plegado.diagrama : undefined}
-      onDiagrama={(diagrama) => setPlegado({ corrida, diagrama })}
+      datosAbiertos={dejado.datos}
+      onDatos={alternarDatos}
+      diagramaInicial={dejado.diagrama}
+      onDiagrama={(diagrama) => setDejado({ ...dejado, diagrama })}
     />
   )
   const creditos = ficha && (
@@ -165,7 +189,8 @@ export function Conversacion({
       ficha={ficha}
       consultados={NINGUNO}
       nivel={3}
-      onAbrir={onAbrirDatos}
+      abiertos={dejado.datos}
+      onAlternar={alternarDatos}
     />
   )
 
@@ -177,8 +202,7 @@ export function Conversacion({
       enHoja: !ancha,
       onAbrir: () => {
         elegir(numero)
-        // La hoja tapa el chat: detiene la grabación aunque sea la última.
-        if (!ancha || turno !== conDetras.at(-1)) onElegirAnterior?.()
+        if (ancha && turno !== conDetras.at(-1)) onElegirAnterior?.()
         // En ancho el botón desaparece: quien usa el teclado sigue en lo que abrió.
         columna.current?.focus({ preventScroll: true })
       },

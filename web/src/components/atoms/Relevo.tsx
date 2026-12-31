@@ -7,6 +7,8 @@ import estilos from './Relevo.module.css'
 interface Visto {
   clave: string | number
   hijos: ReactNode
+  /** Alcanzó a empezar a salir: si vuelve, no entra otra vez. */
+  salia: boolean
 }
 
 /**
@@ -28,8 +30,11 @@ export function Relevo({
 }) {
   const [visto, setVisto] = useState<Visto | null>(null)
   const saliendo = visto !== null && visto.clave !== clave && !prefiereMenosMovimiento()
-  if (!saliendo && (visto?.clave !== clave || visto.hijos !== children)) {
-    setVisto({ clave, hijos: children })
+  const vuelve = visto?.clave === clave && visto.salia
+  if (saliendo) {
+    if (!visto.salia) setVisto({ ...visto, salia: true })
+  } else if (visto?.clave !== clave || visto.hijos !== children) {
+    setVisto({ clave, hijos: children, salia: vuelve })
   }
 
   // Solo depende de `saliendo`: otro cambio a mitad de la salida no la alarga.
@@ -40,11 +45,12 @@ export function Relevo({
   }, [saliendo])
 
   const actual = saliendo ? visto : { clave, hijos: children }
+  const marcha = saliendo ? estilos.sale : vuelve ? estilos.vuelve : estilos.entra
   return (
     <div
       key={actual.clave}
       ref={ref}
-      className={[saliendo ? estilos.sale : estilos.entra, className].filter(Boolean).join(' ')}
+      className={[marcha, className].filter(Boolean).join(' ')}
       inert={saliendo}
     >
       {actual.hijos}

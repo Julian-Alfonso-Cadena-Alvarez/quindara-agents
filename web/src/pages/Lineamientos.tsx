@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { mostrarSeccion } from '../api/desplazar.ts'
 import { useAncla } from '../api/rutas.ts'
 import { usePagina } from '../api/usePagina.ts'
 import { DocumentoLineamientos } from '../components/organisms/DocumentoLineamientos.tsx'
@@ -18,8 +19,9 @@ export function Lineamientos() {
   // El navegador busca el ancla antes de que la página se pinte: aquí se repite cuando ya existe.
   useEffect(() => {
     const destino = ancla === '' ? null : document.getElementById(ancla)
-    destino?.scrollIntoView?.()
-    destino?.querySelector<HTMLElement>('h2, h3')?.focus({ preventScroll: true })
+    if (destino === null) return
+    mostrarSeccion(destino)
+    destino.querySelector<HTMLElement>('h2, h3')?.focus({ preventScroll: true })
   }, [ancla])
 
   return (

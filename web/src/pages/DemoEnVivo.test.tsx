@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
@@ -263,6 +263,34 @@ describe('La espera', () => {
     const decision = await screen.findByText(textos.enElChat.aprobado(12))
     expect(decision.closest('[class*="_abre"]')).not.toBeNull()
   })
+})
+
+it('si falla la descarga del certificado, el error queda a la vista en el hilo', async () => {
+  const deLaPagina = vigilarPagina()
+  const certificado = {
+    agente: 'cobranza',
+    nombre: 'generar_certificado_pdf',
+    argumentos_sin_pii: { credito_id: 3 },
+    resultado_resumido: 'Certificado listo',
+  }
+  rutas['/chat'] = () =>
+    new Response(sse('herramienta', certificado) + sse('respuesta', { texto: 'Listo.' }))
+  abrir()
+  elHilo().style.overflowY = 'auto'
+  await escribir()
+  const descargar = await screen.findByRole('button', { name: TEXTOS.enVivo.descargar })
+  // El hilo mide 400 px y el error sale justo debajo.
+  const medida = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+  onTestFinished(() => medida.mockRestore())
+  medida.mockImplementation(function (this: HTMLElement) {
+    if (this.role !== 'alert') return new DOMRect(0, 0, 0, 400)
+    return new DOMRect(0, 400 - elHilo().scrollTop, 0, 60)
+  })
+  elHilo().scrollTop = 0
+  await userEvent.click(descargar)
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+  expect(elHilo().scrollTop).toBe(60)
+  expect(deLaPagina).not.toHaveBeenCalled()
 })
 
 describe('El detrás de la respuesta', () => {

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { programar, type Movimiento } from '../../api/animacion.ts'
+import { traerALaVista } from '../../api/desplazar.ts'
 import type { Historial } from '../../api/historial.ts'
 import { armarRecorrido } from '../../api/recorrido.ts'
 import type { Turno } from '../../api/turnos.ts'
@@ -79,7 +80,7 @@ export function RecorridoPregunta({
 
   // Solo al tocar un paso: al recorrerlos con el teclado, el enfocado debe seguir a la vista.
   useEffect(() => {
-    if (toques > 0) detalle.current?.scrollIntoView?.({ block: 'nearest' })
+    if (toques > 0) traerALaVista(detalle.current!)
   }, [toques])
 
   const nodo = (visible: PasoVisible, tramo: number | null, numero?: number) => (

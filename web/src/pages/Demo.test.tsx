@@ -211,6 +211,29 @@ describe('Demo grabada', () => {
     expect(abriendo(decision())).toBeNull()
   })
 
+  it('la decisión sobre la última pregunta se trae a la vista, si nadie subió a leer', async () => {
+    const [uno, dos] = grabacion.turnos
+    const decision = { acuerdo_id: 21, estado: 'aprobado' }
+    const pedido = { t_ms: 1, evento: 'pendiente_aprobacion', datos: { tipo: 'acuerdo', id: 21 } }
+    // Se escribe en más de lo que el hilo acompaña a un mensaje que llega.
+    const texto = 'Quedó pendiente. '.repeat(30)
+    const eventos = [pedido, { t_ms: 2, evento: 'respuesta', datos: { texto } }]
+    rutas[`/recordings/${fixture.id}.json`] = () =>
+      Response.json({ ...grabacion, turnos: [uno, { ...dos, eventos, decision }] })
+    medirHilo()
+    vi.useFakeTimers()
+    await abrir()
+    const nota = () => screen.queryByText(TEXTOS.asesor.enElChat.aprobado(21))
+    await pasa(8)
+    while (nota() === null) {
+      // Lo que se acercó a la respuesta: la nota queda más abajo.
+      elHilo().scrollTop = HILO_AL_FINAL - 40
+      await act(() => vi.advanceTimersByTimeAsync(10))
+    }
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(elHilo().scrollTop).toBe(HILO_AL_FINAL)
+  })
+
   it('con movimiento reducido se muestra completa', async () => {
     await abrir({ menosMovimiento: true })
     expect(await screen.findByText(progreso(8))).toBeInTheDocument()
@@ -767,6 +790,69 @@ describe('Demo grabada', () => {
         expect(plegar()).toHaveAttribute('aria-expanded', 'true')
       })
 
+      /** Deja tiempo para mirar el panel de la segunda pregunta antes de que termine. */
+      function alargarLaSegunda(otros = {}) {
+        const [uno, dos] = grabacion.turnos
+        const [pedido, fin] = dos.eventos
+        const eventos = [pedido, { ...fin, t_ms: 5000 }]
+        rutas[`/recordings/${fixture.id}.json`] = () =>
+          Response.json({ ...grabacion, ...otros, turnos: [uno, { ...dos, eventos }] })
+      }
+
+      it('los datos abiertos siguen abiertos con otra pregunta, sin volver a pausar, y al reiniciar se cierran', async () => {
+        alargarLaSegunda({ contexto })
+        await empezar(true)
+        await pasa(5)
+        const datos = () => screen.getByRole('complementary').querySelector('details')!
+        const avisado = () => act(() => vi.advanceTimersByTimeAsync(0))
+        clic(screen.getByText(TEXTOS.ficha.abrir))
+        await avisado()
+        expect(datos().open).toBe(true)
+        clic(boton('Reproducir'))
+        const anterior = datos()
+        await pasa(7)
+        await relevo()
+        expect(detrasDe()).toBe('Pregunta dos')
+        expect(datos()).not.toBe(anterior)
+        expect(datos().open).toBe(true)
+        await avisado()
+        expect(boton('Pausar')).toBeInTheDocument()
+        clic(boton('Reiniciar'))
+        await pasa(2)
+        await relevo()
+        expect(datos().open).toBe(false)
+      })
+
+      it.each([false, true])(
+        'si el foco estaba en el panel que se va, pasa a la columna; menos movimiento: %s',
+        async (menosMovimiento) => {
+          vi.useFakeTimers()
+          await abrir({ ancha: true, menosMovimiento })
+          await act(() => vi.advanceTimersByTimeAsync(0))
+          if (menosMovimiento) clic(boton('Reproducir'))
+          await pasa(5)
+          await relevo()
+          const dentro = boton(TEXTOS.detras.diagrama)
+          act(() => dentro.focus())
+          await pasa(7)
+          expect(screen.getByRole('complementary')).toHaveFocus()
+          await relevo()
+          expect(dentro).not.toBeInTheDocument()
+          expect(screen.getByRole('complementary')).toHaveFocus()
+        },
+      )
+
+      it('si el foco estaba en otra parte, el panel nuevo no lo toma', async () => {
+        alargarLaSegunda()
+        await empezar(true)
+        await pasa(6)
+        act(() => boton(TEXTOS.detras.diagrama).focus())
+        act(() => boton('Pausar').focus())
+        await pasa(7)
+        await relevo()
+        expect(boton('Pausar')).toHaveFocus()
+      })
+
       it('tocar la que ya está a la vista no pausa', async () => {
         await empezar(true)
         await pasa(6)
@@ -921,6 +1007,10 @@ describe('Demo grabada', () => {
         clic(mensaje('Respuesta uno'))
         expect(buscarHoja()).toContainElement(buscarDetras())
         expect(boton('Reproducir')).toBeInTheDocument()
+        // El globo no recibe el foco: al cerrar queda en el botón que hace lo mismo.
+        cerrar()
+        await bajar()
+        expect(verDetras(1)).toHaveFocus()
       })
 
       it('al girar a ancha con la hoja abierta, la respuesta sigue en la columna y no queda ningún diálogo', async () => {
@@ -935,6 +1025,21 @@ describe('Demo grabada', () => {
         expect(hoja.open).toBe(false)
         expect(screen.getByRole('complementary')).toContainElement(buscarDetras())
         expect(detrasDe()).toBe('Pregunta uno')
+        // El botón que la abrió ya no está.
+        expect(screen.getByRole('complementary')).toHaveFocus()
+      })
+
+      it('si la hoja aparece al girar, la grabación se detiene', async () => {
+        await empezar(true)
+        await pasa(7)
+        // La elegida sigue a la vista hasta el próximo paso, aunque ya se esté reproduciendo.
+        clic(verDetras(1))
+        clic(boton('Reproducir'))
+        girar(false)
+        expect(buscarHoja()).toBeInTheDocument()
+        expect(boton('Reproducir')).toBeInTheDocument()
+        await act(() => vi.advanceTimersByTimeAsync(60_000))
+        expect(screen.getByText(progreso(7))).toBeInTheDocument()
       })
 
       it('al girar mientras baja no queda ningún diálogo', async () => {

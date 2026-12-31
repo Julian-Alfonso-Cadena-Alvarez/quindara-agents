@@ -7,6 +7,7 @@ import type { Paso } from '../../api/fuente.ts'
 import { historialDe } from '../../api/historial.ts'
 import { agruparPorTurno } from '../../api/turnos.ts'
 import { TEXTOS } from '../../contenido/textos.ts'
+import { vigilarPagina } from '../../pruebas/desplazar.ts'
 import { activo, consulta, herramienta, respuesta, ruta, sinCupo } from '../../pruebas/eventos.ts'
 import { RecorridoPregunta } from './RecorridoPregunta.tsx'
 
@@ -224,18 +225,25 @@ describe('RecorridoPregunta', () => {
   })
 
   it('el detalle se trae a la vista al tocar un paso, no al recorrerlos con el teclado', async () => {
-    const traido = vi.fn(function (this: Element) {})
-    HTMLElement.prototype.scrollIntoView = traido
-    render(elemento([activo(), respuesta]))
+    const deLaPagina = vigilarPagina()
+    render(<div style={{ overflowY: 'auto' }}>{elemento([activo(), respuesta])}</div>)
+    const panel = detalle().closest<HTMLElement>('[style*="overflow"]')!
+    // El panel mide 400 px; el detalle queda debajo y el paso, arriba.
+    const medida = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    medida.mockImplementation(function (this: HTMLElement) {
+      if (this === panel) return new DOMRect(0, 0, 0, 400)
+      return new DOMRect(0, (this === detalle() ? 450 : 10) - panel.scrollTop, 0, 50)
+    })
     await userEvent.tab()
     expect(detalle()).toHaveTextContent('¿Cuánto debo?')
     // Si se trajera, el paso enfocado podría quedar fuera de la pantalla.
-    expect(traido).not.toHaveBeenCalled()
+    expect(panel.scrollTop).toBe(0)
     await userEvent.keyboard('{Enter}')
-    expect(traido.mock.contexts).toEqual([detalle()])
+    expect(panel.scrollTop).toBe(100)
     await userEvent.keyboard('{Escape}')
-    expect(traido.mock.contexts.at(-1)).toBe(caja('pregunta'))
-    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    expect(panel.scrollTop).toBe(10)
+    expect(deLaPagina).not.toHaveBeenCalled()
+    medida.mockRestore()
   })
 
   it('no pierde el foco si la herramienta enfocada se acaba de usar', () => {

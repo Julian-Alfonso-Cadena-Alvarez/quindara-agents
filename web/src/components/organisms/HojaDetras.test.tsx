@@ -116,6 +116,28 @@ it('al cerrar conserva lo que mostraba hasta que termina de bajar', async () => 
   expect(onCerrar).toHaveBeenCalledTimes(1)
 })
 
+it('si se vuelve a abrir mientras baja, se queda abierta', async () => {
+  vi.useFakeTimers()
+  const modal = vi.spyOn(HTMLDialogElement.prototype, 'showModal')
+  modal.mockClear()
+  render(<ConBoton />)
+  abrir()
+  const abierta = hoja()
+  cerrar()
+  expect(abierta.className).toMatch(/baja/)
+  await pasan(SALIDA_MS.hoja - 100)
+  abrir()
+  expect(abierta.className).not.toMatch(/baja/)
+  await pasan(SALIDA_MS.hoja * 2)
+  // Es la misma, sin cerrarse ni abrirse otra vez.
+  expect(hoja()).toBe(abierta)
+  expect(abierta.open).toBe(true)
+  expect(modal).toHaveBeenCalledTimes(1)
+  cerrar()
+  await pasan(SALIDA_MS.hoja)
+  expect(buscarHoja()).toBeNull()
+})
+
 it('Escape no llega a lo que tiene dentro, que cambiaría mientras baja', async () => {
   render(<ConBoton />)
   abrir()

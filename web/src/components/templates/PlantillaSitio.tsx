@@ -14,7 +14,7 @@ export function PlantillaSitio({
   children: ReactNode
 }) {
   return (
-    <div className={estilos.sitio}>
+    <div>
       <div className={estilos.pantalla}>
         <header className={estilos.barra}>
           <div className={estilos.contenido}>

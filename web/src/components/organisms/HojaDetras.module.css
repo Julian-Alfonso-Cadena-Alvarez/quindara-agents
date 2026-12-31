@@ -23,9 +23,10 @@
   background: var(--color-velo);
 }
 
-/* El velo no impide que la página se desplace detrás. */
+/* El velo no impide que la página se desplace detrás. Conserva el lugar de su barra: si no, se ensancharía. */
 :root:has(.hoja[open]) {
   overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
 .barra {

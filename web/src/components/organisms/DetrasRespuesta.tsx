@@ -36,8 +36,9 @@ interface Props {
   /** Pueden llegar más eventos de este turno. */
   abierto: boolean
   movimiento: Movimiento
-  onAbrirDatos?: () => void
-  /** Cómo quedó el diagrama la última vez: cada pregunta monta un panel nuevo. */
+  /** Cómo quedaron los datos y el diagrama la última vez: cada pregunta monta un panel nuevo. */
+  datosAbiertos?: boolean
+  onDatos?: (abiertos: boolean) => void
   diagramaInicial?: Diagrama
   onDiagrama?: (diagrama: Diagrama) => void
 }
@@ -54,7 +55,8 @@ export function DetrasRespuesta({
   decisiones,
   abierto,
   movimiento,
-  onAbrirDatos,
+  datosAbiertos,
+  onDatos,
   diagramaInicial,
   onDiagrama,
 }: Props) {
@@ -126,7 +128,8 @@ export function DetrasRespuesta({
           ficha={ficha}
           consultados={consultados}
           nivel={4}
-          onAbrir={onAbrirDatos}
+          abiertos={datosAbiertos}
+          onAlternar={onDatos}
         />
       )}
     </section>

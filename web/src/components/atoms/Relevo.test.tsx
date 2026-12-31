@@ -64,6 +64,23 @@ it('volver al que salía lo deja donde estaba', () => {
   expect(screen.queryByText('B')).toBeNull()
 })
 
+it('volver al que salía no repite su entrada; el siguiente sí entra', () => {
+  const caja = (letra: string) => screen.getByText(letra).parentElement!
+  const { rerender } = render(de('a'))
+  expect(caja('A').className).toMatch(/entra/)
+  rerender(de('b'))
+  pasa(50)
+  rerender(de('a'))
+  expect(caja('A').className).toMatch(/vuelve/)
+  expect(caja('A').className).not.toMatch(/entra|sale/)
+  pasa(500)
+  expect(caja('A').className).not.toMatch(/entra/)
+  rerender(de('b'))
+  expect(caja('A').className).toMatch(/sale/)
+  pasa(130)
+  expect(caja('B').className).toMatch(/entra/)
+})
+
 it('con la misma clave pinta lo nuevo de inmediato', () => {
   const texto = (contenido: string) => (
     <Relevo clave="a">

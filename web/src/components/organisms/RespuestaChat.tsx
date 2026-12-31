@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { Escritura } from '../../api/escritor.ts'
 import { prefiereMenosMovimiento } from '../../api/preferencias.ts'
@@ -42,6 +42,7 @@ export function RespuestaChat({
   detras,
   onAbrirFuente,
 }: Props) {
+  const boton = useRef<HTMLButtonElement>(null)
   const [creciendo, setCreciendo] = useState(llega)
   // Empieza con quien esperaba: si firma otro, como un mensaje automático, se funden.
   const [esperaba, setEsperaba] = useState(() => llega && !prefiereMenosMovimiento())
@@ -75,7 +76,10 @@ export function RespuestaChat({
           crece={crece}
           saltada={saltada}
           activo={detras?.abierto && !escribiendo}
-          onTocar={escribiendo || detras?.abierto ? undefined : detras?.onAbrir}
+          // Con su botón: ahí vuelve el foco al cerrar la hoja.
+          onTocar={
+            escribiendo || !detras || detras.abierto ? undefined : () => boton.current?.click()
+          }
           pie={
             <UsadoEnRespuesta
               fuentes={fuentes}
@@ -90,7 +94,7 @@ export function RespuestaChat({
         />
         {detras && (
           <div className={escribiendo ? `${estilos.detras} ${estilos.oculto}` : estilos.detras}>
-            <VerDetras numero={turno.numero} {...detras} />
+            <VerDetras ref={boton} numero={turno.numero} {...detras} />
           </div>
         )}
       </div>

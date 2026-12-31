@@ -10,6 +10,11 @@
 
   .sale {
     opacity: 0;
+  }
+
+  /* Lo que vuelve antes de irse aparece desde donde iba, sin repetir su entrada. */
+  .sale,
+  .vuelve {
     transition: opacity var(--duracion-salida) var(--curva-suave);
   }
 

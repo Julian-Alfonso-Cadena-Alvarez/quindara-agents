@@ -4,9 +4,12 @@ import type { Acceso, Restantes } from '../api/acceso.ts'
 import { acuerdosPedidos, type EstadoAcuerdo } from '../api/acuerdo.ts'
 import { creditoDelCertificado, descargarCertificado } from '../api/certificado.ts'
 import { ErrorEnVivo } from '../api/clienteEnVivo.ts'
+import { traerMientrasSeAbre } from '../api/desplazar.ts'
 import type { MotivoSinCupo } from '../api/eventos.ts'
 import { useFicha } from '../api/useFicha.ts'
 import type { Fase } from '../api/fuente.ts'
+import { prefiereMenosMovimiento } from '../api/preferencias.ts'
+import { SALIDA_MS } from '../api/ritmo.ts'
 import { agruparPorTurno, type Turno } from '../api/turnos.ts'
 import { useConversacionEnVivo } from '../api/useConversacionEnVivo.ts'
 import { Apertura } from '../components/atoms/Apertura.tsx'
@@ -173,7 +176,13 @@ function DescargaCertificado({ apiUrl, creditoId, sessionId }: PropsDescarga) {
   const [activa, setActiva] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const control = useRef<AbortController | null>(null)
+  const alerta = useRef<HTMLParagraphElement>(null)
   useEffect(() => () => control.current?.abort(), [])
+  // Se abre debajo del botón, que puede ser lo último que se ve del hilo.
+  useEffect(() => {
+    if (error === null) return
+    return traerMientrasSeAbre(alerta.current!, prefiereMenosMovimiento() ? 0 : SALIDA_MS.agente)
+  }, [error])
 
   const descargar = async () => {
     const { signal } = (control.current = new AbortController())
@@ -194,7 +203,9 @@ function DescargaCertificado({ apiUrl, creditoId, sessionId }: PropsDescarga) {
       </Boton>
       {error && (
         <Apertura anima>
-          <p role="alert">{error}</p>
+          <p ref={alerta} role="alert">
+            {error}
+          </p>
         </Apertura>
       )}
     </>

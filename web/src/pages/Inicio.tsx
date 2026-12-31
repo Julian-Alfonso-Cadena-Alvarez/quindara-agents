@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { mostrarSeccion } from '../api/desplazar.ts'
 import type { Grabacion, ResumenGrabacion } from '../api/grabacion.ts'
 import { enlaceEnVivo, RUTAS, useAncla } from '../api/rutas.ts'
 import { useGrabaciones } from '../api/useGrabaciones.ts'
@@ -182,7 +183,7 @@ function useAnclaDelInicio(): void {
   useEffect(() => {
     const destino = ancla === '' ? null : document.getElementById(ancla)
     if (destino) {
-      destino.scrollIntoView?.()
+      mostrarSeccion(destino)
       destino.focus({ preventScroll: true })
     } else if (anterior.current !== '') {
       window.scrollTo(0, 0)
