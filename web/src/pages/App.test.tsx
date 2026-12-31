@@ -204,6 +204,9 @@ describe('inicio', () => {
       'href',
       '/demo?modo=en-vivo',
     )
+    const pedir = region(EN_VIVO).getByRole('link', { name: /^Pídemelo por LinkedIn/ })
+    expect(pedir.closest('p')).toHaveTextContent('¿No tienes código? Pídemelo por LinkedIn')
+    expect(pedir).toHaveAttribute('href', AUTOR.linkedin)
   })
 
   it('sin API no salen la sección en vivo, su línea en la lista ni enlaces al chat', async () => {

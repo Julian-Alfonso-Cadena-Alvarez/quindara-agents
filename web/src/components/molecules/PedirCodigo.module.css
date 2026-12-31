@@ -1,0 +1,7 @@
+.enlace {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  color: inherit;
+}

@@ -8,6 +8,7 @@ import { usePagina } from '../api/usePagina.ts'
 import { Boton } from '../components/atoms/Boton.tsx'
 import { EnlaceBoton } from '../components/atoms/EnlaceBoton.tsx'
 import { Aviso } from '../components/molecules/Aviso.tsx'
+import { PedirCodigo } from '../components/molecules/PedirCodigo.tsx'
 import { Seccion } from '../components/molecules/Seccion.tsx'
 import { DiagramaRecorrido } from '../components/organisms/DiagramaRecorrido.tsx'
 import { EjemploReal } from '../components/organisms/EjemploReal.tsx'
@@ -98,6 +99,7 @@ export function Inicio() {
               {INICIO.enVivo.chatear}
             </EnlaceBoton>
           </p>
+          <PedirCodigo />
         </Seccion>
       )}
 

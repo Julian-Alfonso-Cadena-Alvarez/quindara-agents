@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import fixture from '../api/__fixtures__/prueba-dos-turnos.json'
 import conOrquestador from '../api/__fixtures__/prueba-orquestador.json'
+import { AUTOR } from '../contenido/autor.ts'
 import { PERSONAJES } from '../contenido/personajes.ts'
 import { TEXTOS } from '../contenido/textos.ts'
 import { contexto } from '../pruebas/contexto.ts'
@@ -997,6 +998,17 @@ describe('Demo en vivo', () => {
       rutas[`${API}/health`] = salud('on')
       rutas[`${API}/acceso`] = () =>
         Response.json({ restantes_codigo: 40, restantes_conversacion: 10 })
+    })
+
+    it('dice cómo pedir un código', async () => {
+      window.history.replaceState(null, '', '/demo?modo=en-vivo')
+      await abrir({ apiUrl: API })
+      const pedir = await screen.findByRole('link', { name: /^Pídemelo por LinkedIn/ })
+      expect(pedir.closest('form')).toHaveTextContent('¿No tienes código? Pídemelo por LinkedIn')
+      expect(pedir).toHaveAttribute('href', AUTOR.linkedin)
+      expect(pedir).toHaveAttribute('target', '_blank')
+      expect(pedir).toHaveAttribute('rel', 'noopener')
+      expect(pedir).toHaveAccessibleName(/otra pestaña/)
     })
 
     it('dice que es una demo y no entra sin aceptar', async () => {
