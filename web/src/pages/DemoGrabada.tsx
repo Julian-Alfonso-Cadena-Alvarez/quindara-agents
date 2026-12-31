@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { urlArchivo } from '../api/carga.ts'
 import { creditoDelCertificado } from '../api/certificado.ts'
 import type { Herramienta } from '../api/eventos.ts'
 import type { Fase } from '../api/fuente.ts'
@@ -164,7 +165,11 @@ function Reproduccion({
       anuncio={ANUNCIOS[estado.fase] ?? ''}
       datos={
         <>
-          <DatosGrabacion fecha={grabacion.fecha_grabacion} modelo={grabacion.modelo} />
+          <DatosGrabacion
+            fecha={grabacion.fecha_grabacion}
+            modelo={grabacion.modelo}
+            archivo={urlArchivo(`${grabacion.id}.json`)}
+          />
           {selector}
         </>
       }

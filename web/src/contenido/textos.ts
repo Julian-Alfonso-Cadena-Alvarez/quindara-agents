@@ -48,6 +48,7 @@ export const TEXTOS = {
     elegir: 'Conversación',
     grabada: 'Grabada el',
     modelo: 'Modelo',
+    archivo: 'Archivo original (JSON)',
     vaciaTitulo: 'Todavía no hay conversaciones grabadas',
     vacia:
       'Aquí se verá al agente responder, junto con cada herramienta que usó. Solo se publican conversaciones reales con el modelo, y la primera aún no se ha grabado.',

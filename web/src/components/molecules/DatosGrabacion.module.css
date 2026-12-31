@@ -1,7 +1,12 @@
-.datos {
+.datos,
+.lista {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--espacio-1) var(--espacio-5);
+}
+
+.datos {
   color: var(--color-tinta-suave);
   font-size: var(--texto-s);
 }
@@ -17,4 +22,10 @@
 
 .valor {
   color: var(--color-tinta);
+}
+
+.archivo {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-control);
 }

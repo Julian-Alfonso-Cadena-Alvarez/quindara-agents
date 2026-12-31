@@ -16,6 +16,16 @@ export function enlaceDemo(persona: number, pregunta?: number): string {
   return pregunta === undefined ? enlace : `${enlace}&pregunta=${pregunta}`
 }
 
+const EN_VIVO = 'en-vivo'
+
+/** Enlace al chat en vivo y, si se quiere, con una persona. */
+export function enlaceEnVivo(persona?: number): string {
+  const de = persona === undefined ? '' : `persona=${persona}&`
+  return `${RUTAS.demo}?${de}modo=${EN_VIVO}`
+}
+
+export const pideEnVivo = (parametros: URLSearchParams) => parametros.get('modo') === EN_VIVO
+
 /** `id` de una sección en la página: la misma ancla puede estar en dos documentos. */
 export const idSeccion = (documento: string, ancla: string) => `${documento}/${ancla}`
 

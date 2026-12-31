@@ -122,7 +122,6 @@ export const INICIO = {
     cargandoModelo: 'cargando…',
     sinModelo: 'no se pudo leer el archivo',
     ver: 'Ver la conversación',
-    archivo: 'Archivo original (JSON)',
     de: (nombre: string) => `de ${nombre}`,
   },
 

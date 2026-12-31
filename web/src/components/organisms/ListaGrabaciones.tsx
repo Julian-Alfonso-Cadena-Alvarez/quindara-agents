@@ -1,6 +1,7 @@
 import { SoloLector } from '../atoms/SoloLector.tsx'
 import { DatosGrabacion } from '../molecules/DatosGrabacion.tsx'
 import { INICIO } from '../../contenido/inicio.ts'
+import { TEXTOS } from '../../contenido/textos.ts'
 import estilos from './ListaGrabaciones.module.css'
 
 export interface GrabacionListada {
@@ -26,7 +27,7 @@ export function ListaGrabaciones({ grabaciones }: { grabaciones: readonly Grabac
               {textos.ver} <SoloLector>{textos.de(nombre)}</SoloLector>
             </a>
             <a href={archivo}>
-              {textos.archivo} <SoloLector>{textos.de(nombre)}</SoloLector>
+              {TEXTOS.grabacion.archivo} <SoloLector>{textos.de(nombre)}</SoloLector>
             </a>
           </p>
         </li>

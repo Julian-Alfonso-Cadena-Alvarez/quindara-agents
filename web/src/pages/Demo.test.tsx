@@ -744,6 +744,154 @@ describe('Demo grabada', () => {
     expect(screen.queryByRole('radio', { name: TEXTOS.modo.enVivo })).toBeNull()
     for (const [url] of falso.mock.calls) expect(String(url)).toMatch(/^\/recordings\//)
   })
+
+  it('enlaza el archivo original de la conversación que se ve', async () => {
+    await abrir()
+    const enlace = await screen.findByRole('link', { name: TEXTOS.grabacion.archivo })
+    expect(enlace).toHaveAttribute('href', `/recordings/${fixture.id}.json`)
+    expect(enlace).not.toHaveAttribute('target')
+  })
+})
+
+describe('el modo en la dirección', () => {
+  beforeEach(() => {
+    const otra = { ...resumen, id: 'otra', personaje: andres.nombre }
+    rutas['/recordings/index.json'] = () => Response.json([resumen, otra])
+    rutas['/recordings/otra.json'] = () => Response.json({ ...grabacion, ...otra })
+    rutas[`${API}/health`] = () => Response.json({ estado: 'ok', modo_en_vivo: 'local' })
+  })
+
+  const ir = (direccion: string) => window.history.replaceState(null, '', direccion)
+  const modo = (nombre: string) => screen.getByRole('radio', { name: nombre })
+  const persona = (nombre: string) => screen.getByRole('radio', { name: new RegExp(nombre) })
+  const chat = () => screen.findByLabelText(TEXTOS.enVivo.etiqueta)
+
+  it('`modo=en-vivo` abre el chat en vivo sin reescribir la dirección', async () => {
+    ir('/demo?modo=en-vivo')
+    await abrir({ apiUrl: API })
+    expect(await chat()).toBeInTheDocument()
+    expect(modo(TEXTOS.modo.enVivo)).toBeChecked()
+    expect(window.location.search).toBe('?modo=en-vivo')
+  })
+
+  it('cambiar de modo cambia la dirección sin agregar historial y quita la pregunta', async () => {
+    ir('/demo?persona=2&pregunta=2')
+    const pasos = window.history.length
+    await abrir({ apiUrl: API })
+    await screen.findByText('Pregunta uno')
+    await userEvent.click(modo(TEXTOS.modo.enVivo))
+    expect(window.location.search).toBe('?persona=2&modo=en-vivo')
+    expect(await chat()).toBeInTheDocument()
+    await userEvent.click(modo(TEXTOS.modo.grabada))
+    expect(window.location.search).toBe('?persona=2')
+    expect(window.history.length).toBe(pasos)
+    expect(persona(andres.nombre)).toBeChecked()
+    expect(screen.queryByLabelText(TEXTOS.enVivo.etiqueta)).toBeNull()
+  })
+
+  it('cambiar de persona conserva el modo', async () => {
+    ir('/demo?modo=en-vivo')
+    await abrir({ apiUrl: API })
+    await chat()
+    await userEvent.click(persona(andres.nombre))
+    expect(window.location.search).toBe('?persona=2&modo=en-vivo')
+    expect(modo(TEXTOS.modo.enVivo)).toBeChecked()
+  })
+
+  it.each([
+    ['sin API', '', '?persona=2&modo=en-vivo'],
+    ['con otro valor', API, '?persona=2&modo=otro'],
+  ])('%s se queda en grabada, sin pedirle nada a la API', async (_, apiUrl, busqueda) => {
+    ir(`/demo${busqueda}`)
+    await abrir({ apiUrl })
+    expect(await screen.findByText('Pregunta uno')).toBeInTheDocument()
+    expect(persona(andres.nombre)).toBeChecked()
+    expect(screen.queryByLabelText(TEXTOS.enVivo.etiqueta)).toBeNull()
+    expect(screen.queryByRole('radio', { name: TEXTOS.modo.enVivo, checked: true })).toBeNull()
+    expect(screen.queryAllByRole('radio', { name: TEXTOS.modo.enVivo })).toHaveLength(apiUrl ? 1 : 0)
+    for (const [url] of falso.mock.calls) expect(String(url)).toMatch(/^\/recordings\//)
+    expect(window.location.search).toBe(busqueda)
+  })
+
+  it('sigue a la dirección con un enlace y con atrás', async () => {
+    await abrir({ apiUrl: API })
+    await screen.findByText('Pregunta uno')
+    const { navegar } = await import('../api/rutas.ts')
+    act(() => navegar('/demo?persona=2&modo=en-vivo'))
+    expect(await chat()).toBeInTheDocument()
+    expect(persona(andres.nombre)).toBeChecked()
+    act(() => window.history.back())
+    expect(await screen.findByText('Pregunta uno')).toBeInTheDocument()
+    expect(modo(TEXTOS.modo.grabada)).toBeChecked()
+    act(() => window.history.forward())
+    expect(await chat()).toBeInTheDocument()
+  })
+
+  it('sin cupo vuelve a la grabación de la misma persona, también en la dirección', async () => {
+    rutas[`${API}/chat`] = () => new Response(sse('sin_cupo', { motivo: 'proveedor' }))
+    ir('/demo?persona=2&modo=en-vivo')
+    const pasos = window.history.length
+    await abrir({ apiUrl: API })
+    await userEvent.type(await chat(), 'Hola{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
+    expect(window.location.search).toBe('?persona=2')
+    expect(window.history.length).toBe(pasos)
+    expect(persona(andres.nombre)).toBeChecked()
+    expect(await screen.findByText('Pregunta uno')).toBeInTheDocument()
+    // Sigue mientras se mira otra grabación.
+    await userEvent.click(persona(mariana.nombre))
+    expect(screen.getByRole('alert')).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
+  })
+
+  it.each([
+    ['un enlace', async () => (await import('../api/rutas.ts')).navegar('/demo?modo=en-vivo')],
+    ['atrás', async () => window.history.back()],
+  ])('el aviso sin cupo se quita al volver en vivo con %s', async (_, volver) => {
+    rutas[`${API}/chat`] = () => new Response(sse('sin_cupo', { motivo: 'proveedor' }))
+    await abrir({ apiUrl: API })
+    await screen.findByText('Pregunta uno')
+    const { navegar } = await import('../api/rutas.ts')
+    // La entrada anterior del historial queda en vivo, para volver a ella con atrás.
+    act(() => navegar('/demo?modo=en-vivo'))
+    act(() => navegar('/demo?persona=1&modo=en-vivo'))
+    await userEvent.type(await chat(), 'Hola{Enter}')
+    await screen.findByRole('alert')
+    await act(volver)
+    expect(await chat()).toBeInTheDocument()
+    expect(screen.queryByText(TEXTOS.sinCupo.tituloCupo)).toBeNull()
+    act(() => navegar('/demo'))
+    expect(screen.queryByText(TEXTOS.sinCupo.tituloCupo)).toBeNull()
+  })
+
+  it('el código de acceso nunca va en la dirección', async () => {
+    const codigo = 'QND-AAAA-BBBB-CCCC'
+    rutas[`${API}/health`] = () => Response.json({ estado: 'ok', modo_en_vivo: 'on' })
+    rutas[`${API}/acceso`] = () =>
+      Response.json({ restantes_codigo: 40, restantes_conversacion: 10 })
+    rutas[`${API}/chat`] = () => new Response(sse('sin_cupo', { motivo: 'proveedor' }))
+    const direcciones = [
+      vi.spyOn(window.history, 'pushState'),
+      vi.spyOn(window.history, 'replaceState'),
+    ]
+    ir('/demo?modo=en-vivo')
+    await abrir({ apiUrl: API })
+    await userEvent.type(await screen.findByLabelText(TEXTOS.entrada.codigo), codigo)
+    await userEvent.click(screen.getByRole('checkbox', { name: TEXTOS.entrada.confirmar }))
+    await userEvent.click(boton(TEXTOS.entrada.entrar))
+    await chat()
+    await userEvent.click(persona(andres.nombre))
+    await userEvent.click(modo(TEXTOS.modo.grabada))
+    await userEvent.click(modo(TEXTOS.modo.enVivo))
+    await userEvent.type(await chat(), 'Hola{Enter}')
+    await screen.findByRole('alert')
+    const usadas = direcciones.flatMap((espia) => espia.mock.calls.map((llamada) => String(llamada[2])))
+    expect(usadas.length).toBeGreaterThan(3)
+    for (const direccion of [...usadas, window.location.href]) {
+      expect(direccion).not.toContain('QND')
+      expect(direccion).not.toContain('codigo')
+    }
+    direcciones.forEach((espia) => espia.mockRestore())
+  })
 })
 
 describe('Demo en vivo', () => {
