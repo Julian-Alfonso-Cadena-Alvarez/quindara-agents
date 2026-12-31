@@ -1022,6 +1022,32 @@ describe('Demo en vivo', () => {
     expect(screen.queryByText(TEXTOS.sinCupo.tituloCupo)).toBeNull()
   })
 
+  it('volver en vivo antes de que salga la conversación sin cupo abre otra', async () => {
+    const flujo = flujoAbierto()
+    rutas[`${API}/chat`] = () => flujo.respuesta
+    await userEvent.type(await abrirEnVivo(), 'Hola{Enter}')
+    // Con el reloj de la salida quieto, la vuelta cae siempre dentro de ella.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await act(async () => {
+      flujo.enviar(sse('sin_cupo', { motivo: 'proveedor' }))
+      flujo.cerrar()
+      // El flujo se lee en varias vueltas; `setInterval` sigue siendo el de verdad.
+      for (let vuelta = 0; vuelta < 20; vuelta++) {
+        await new Promise<void>((listo) => {
+          const reloj = setInterval(() => listo(clearInterval(reloj)), 0)
+        })
+      }
+    })
+    expect(window.location.search).toBe('?persona=1')
+    expect(document.querySelector('[inert]')).toHaveTextContent(TEXTOS.sinCupo.motivos.proveedor)
+
+    act(() => screen.getByRole('radio', { name: TEXTOS.modo.enVivo }).click())
+    await act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.pantalla))
+    expect(window.location.search).toBe('?persona=1&modo=en-vivo')
+    expect(screen.queryByText(TEXTOS.sinCupo.tituloCupo)).toBeNull()
+    expect(screen.queryByText('Hola')).toBeNull()
+  })
+
   it('sin cupo vuelve a la grabación con un aviso', async () => {
     rutas[`${API}/chat`] = () => new Response(sse('sin_cupo', { motivo: 'proveedor' }))
     await userEvent.type(await abrirEnVivo(), 'Hola{Enter}')

@@ -46,6 +46,8 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
   const elegido = PERSONAJES.find((p) => p.personaId === pedida) ?? PERSONAJES[0]
   const { indice, reintentar } = useIndice()
   const [sinCupo, setSinCupo] = useState<MotivoSinCupo | null>(null)
+  // Veces que el cupo cerró el chat: volver abre otra conversación, aunque la cerrada siga saliendo.
+  const [cierres, setCierres] = useState(0)
   // Aquí y no en el chat: sobrevive al cambiar de persona o al volver de una grabación.
   const [acceso, setAcceso] = useState<Acceso | null>(null)
 
@@ -65,7 +67,7 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
   // Cada conversación sale antes de que entre la otra. La clave usa a la persona pedida mientras
   // carga el índice: que llegue no es un cambio de conversación.
   const quien = (personaje ?? elegido).personaId
-  const clave = `${enVivo ? 'en_vivo' : 'grabada'} ${quien} ${quien === pedida ? enteroDe(parametros, 'pregunta') : null}`
+  const clave = `${enVivo ? `en_vivo ${cierres}` : 'grabada'} ${quien} ${quien === pedida ? enteroDe(parametros, 'pregunta') : null}`
   const vigente = useRef(clave)
   useEffect(() => {
     vigente.current = clave
@@ -129,6 +131,7 @@ export function Demo({ parametros }: { parametros: URLSearchParams }) {
                 // La conversación que ya está saliendo no deshace lo que la persona acaba de elegir.
                 if (vigente.current !== clave) return
                 setSinCupo(motivo)
+                setCierres((veces) => veces + 1)
                 // El cupo del modelo vuelve solo: el código sigue sirviendo.
                 if (motivo !== 'proveedor') setAcceso(null)
                 ir(personaje.personaId, false)
