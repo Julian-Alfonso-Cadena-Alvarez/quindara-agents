@@ -110,7 +110,14 @@
   --retrato: 2.25rem; /* avatares de la aprobación: el aviso y la tarjeta de asesor */
   --alto-casilla: 0.625rem; /* medidor de contexto */
   --punto: 0.4375rem;
-  --alto-cursor: 1.15em;
+  --entre-puntos: 0.375rem;
+  --salto-punto: 2px;
+  /* La espera: el globo de los puntos y, con el nombre encima, lo que ocupa hasta que responden. */
+  --ancho-globo-espera: calc(3 * var(--punto) + 2 * var(--entre-puntos) + 2 * var(--espacio-4));
+  --alto-globo-espera: calc(var(--texto-mensaje) * var(--interlinea) + 2 * var(--espacio-3));
+  --alto-espera: calc(
+    var(--texto-nodo) * var(--interlinea) + var(--espacio-1) + var(--alto-globo-espera)
+  );
   --numero: 1.375rem;
 
   /* Líneas del recorrido */
@@ -166,6 +173,15 @@
   --duracion-hoja: 340ms;
   --curva-suave: cubic-bezier(0.2, 0.75, 0.3, 1);
   --subida: 0.625rem;
+  /* Mensajes: la pregunta llega de una vez y lo de cada agente cambia fundiéndose. */
+  --duracion-pregunta: 150ms;
+  --llegada-pregunta: 0.875rem;
+  --duracion-agente: 420ms;
+  --curva-agente: cubic-bezier(0.4, 0, 0.2, 1);
+  /* La del globo que crece: con la de los agentes, una respuesta larga abría más de 24 px en un cuadro. */
+  --curva-globo: cubic-bezier(0.3, 0.1, 0.7, 0.9);
+  --duracion-palabra: 280ms;
+  --duracion-punto: 1100ms;
 }
 
 @media (prefers-color-scheme: dark) {

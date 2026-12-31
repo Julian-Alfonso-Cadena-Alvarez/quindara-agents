@@ -7,12 +7,8 @@
  * sin importar cuántos haya.
  */
 export const RITMO = {
-  /** Promedio por letra de una pregunta. */
-  letraMs: 45,
-  /** Una pregunta más larga se escribe más rápido para no pasar de aquí. */
-  preguntaMaximaMs: 2400,
-  /** Pregunta ya escrita, antes de enviarla. */
-  antesDeEnviarMs: 300,
+  /** La pregunta aparece completa: lo que tarda en enviarse. */
+  antesDeEnviarMs: 260,
 
   /** Tope de espera entre dos eventos. */
   esperaMaximaMs: 900,
@@ -20,22 +16,25 @@ export const RITMO = {
   esperasPorTurnoMaximaMs: 2700,
 
   /** Promedio por grupo de palabras de una respuesta. */
-  grupoMs: 130,
+  grupoMs: 53,
   /** Una respuesta más larga sale más rápido para no pasar de aquí. */
-  respuestaMaximaMs: 3500,
+  respuestaMaximaMs: 2600,
 
-  /** Para leer la respuesta antes de que se empiece a escribir la pregunta siguiente. */
+  /** Para leer la respuesta antes de que llegue la pregunta siguiente. */
   pausaEntreTurnosMs: 1800,
 }
 
 export const INTERCAMBIO_MAXIMO_MS =
-  RITMO.preguntaMaximaMs +
-  RITMO.antesDeEnviarMs +
-  RITMO.esperasPorTurnoMaximaMs +
-  RITMO.respuestaMaximaMs
+  RITMO.antesDeEnviarMs + RITMO.esperasPorTurnoMaximaMs + RITMO.respuestaMaximaMs
 
 /** Cuánto sigue montado lo que se va. Iguales a sus `--duracion-*` de `estilos/variables.css`. */
-export const SALIDA_MS = { pantalla: 130, pliegue: 300, hoja: 340 } as const
+export const SALIDA_MS = {
+  pantalla: 130,
+  pliegue: 300,
+  hoja: 340,
+  agente: 420,
+  palabra: 280,
+} as const
 
 /** Entre dos cambios del texto: más seguido no se alcanza a ver y solo gasta. */
 export const CUADRO_MS = 16

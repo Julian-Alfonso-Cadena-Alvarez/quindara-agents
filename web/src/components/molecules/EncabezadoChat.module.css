@@ -16,6 +16,8 @@
 
 /* El título no cede su lugar: antes se parten en dos líneas la etiqueta y, después, la acción. */
 .textos {
+  --fundido-escala: 1;
+
   flex: 1 0 min(var(--ancho-titulo-chat), 50%);
 }
 

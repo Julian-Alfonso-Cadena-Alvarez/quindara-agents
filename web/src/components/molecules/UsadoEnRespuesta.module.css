@@ -10,6 +10,13 @@
 
 .oculta {
   visibility: hidden;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .usado:not(.oculta) {
+    transition: opacity var(--duracion-llegada) var(--curva-suave);
+  }
 }
 
 .linea {

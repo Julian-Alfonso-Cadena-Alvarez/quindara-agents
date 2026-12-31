@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Fuente, Herramienta } from '../../api/eventos.ts'
+import { SALIDA_MS } from '../../api/ritmo.ts'
 import { MensajeChat } from './MensajeChat.tsx'
 import { UsadoEnRespuesta } from './UsadoEnRespuesta.tsx'
 
@@ -10,7 +11,7 @@ const TEXTO = 'Debes $ 334.946 <b>hoy</b>.\n\nVence el 31 de diciembre de 2026.'
 
 it('resalta las cifras sin cambiar el texto ni interpretar HTML', () => {
   const { container } = render(<MensajeChat quien="estado_cuenta" autor="Agente" texto={TEXTO} />)
-  expect(container.querySelectorAll('p')[1].textContent).toBe(TEXTO)
+  expect(container.querySelector('[class*="texto"]')!.textContent).toBe(TEXTO)
   expect(screen.getAllByRole('strong').map((e) => e.textContent)).toEqual([
     '$ 334.946',
     '31 de diciembre de 2026',
@@ -40,25 +41,56 @@ function manual() {
   }
 }
 
+/** El párrafo del globo. */
+const parrafo = (container: HTMLElement) => container.querySelector('[class*="texto"]')!
+/** Las palabras que todavía no se ven. */
+const faltan = (container: HTMLElement) =>
+  [...container.querySelectorAll('[class*="falta"]')].map((e) => e.textContent)
+
 it('mientras se escribe, un lector de pantalla tiene el texto entero una sola vez', () => {
+  vi.useFakeTimers()
   const escritura = manual()
   const { container, rerender } = render(
     <MensajeChat quien="estado_cuenta" autor="Agente" texto={TEXTO} escritura={escritura} />,
   )
   /** Lo que queda al quitar todo lo que no se lee. */
   const leido = () => {
-    const copia = container.querySelectorAll('p')[1].cloneNode(true) as HTMLElement
+    const copia = parrafo(container).cloneNode(true) as HTMLElement
     for (const e of copia.querySelectorAll('[aria-hidden="true"]')) e.remove()
     return copia.textContent
   }
   for (const n of [0, 5, 15, TEXTO.length]) {
     escritura.mover(n)
     expect(leido()).toBe(TEXTO)
-    expect(container.querySelector('[class*="falta"]')?.textContent).toBe(TEXTO.slice(n))
   }
   expect(container.querySelector('[role="status"], [aria-live]')).toBeNull()
+
+  // Las últimas palabras terminan de aparecer antes de quedar el texto corriente.
   rerender(<MensajeChat quien="estado_cuenta" autor="Agente" texto={TEXTO} />)
-  expect(container.querySelectorAll('p')[1].textContent).toBe(TEXTO)
+  expect(container.querySelector('[data-escribiendo]')).toBeNull()
+  expect(faltan(container)).toEqual([])
+  expect(leido()).toBe(TEXTO)
+  act(() => vi.advanceTimersByTime(SALIDA_MS.palabra))
+  expect(parrafo(container).textContent).toBe(TEXTO)
+  expect(parrafo(container).querySelector('[aria-hidden]')).toBeNull()
+})
+
+it('las palabras que faltan ocupan su lugar y un monto nunca se parte', () => {
+  const escritura = manual()
+  const { container } = render(
+    <MensajeChat quien="estado_cuenta" autor="Agente" texto={TEXTO} escritura={escritura} />,
+  )
+  const pintado = () => parrafo(container).querySelector('[aria-hidden="true"]')!.textContent
+  expect(pintado()).toBe(TEXTO)
+  expect(faltan(container).join('')).toBe(TEXTO)
+  expect(faltan(container)).toContain('$ 334.946')
+  expect(faltan(container)).toContain('31 de diciembre de 2026')
+  escritura.mover('Debes'.length)
+  expect(pintado()).toBe(TEXTO)
+  expect(faltan(container).join('')).toBe(TEXTO.slice('Debes '.length))
+  escritura.mover('Debes $ 334.946'.length)
+  expect(faltan(container)).not.toContain('$ 334.946')
+  expect(faltan(container).join('')).toBe(TEXTO.slice('Debes $ 334.946'.length))
 })
 
 it.each(['agente_nuevo', 'constructor', '__proto__'])(

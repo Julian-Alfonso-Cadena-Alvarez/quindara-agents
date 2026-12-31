@@ -85,10 +85,14 @@ export function motivoSinGuardar(turno: Turno): SinGuardar | null {
   return null
 }
 
-/** Código del agente, `orquestador` si nadie atiende el tema o `aviso` si el texto es fijo por otra
- *  causa. Sin terminar: el agente que ya se conoce, o `orquestador`. */
-export function quienResponde(turno: Turno): string {
-  if (motivoSinGuardar(turno) !== null) return 'aviso'
+/** Quien firma antes de que llegue la respuesta: el agente que ya se conoce, o `orquestador`. */
+export function quienEspera(turno: Turno): string {
   const decision = turno.eventos.find((e) => e.evento === 'enrutamiento')
   return turno.agente ?? decision?.datos.elegido ?? 'orquestador'
+}
+
+/** Código del agente, `orquestador` si nadie atiende el tema o `aviso` si el texto es fijo por otra
+ *  causa. Sin terminar, quien espera. */
+export function quienResponde(turno: Turno): string {
+  return motivoSinGuardar(turno) !== null ? 'aviso' : quienEspera(turno)
 }

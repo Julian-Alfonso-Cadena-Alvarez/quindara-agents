@@ -16,7 +16,6 @@ export interface Guion {
 }
 
 /** Variación fija: la escritura no suena a máquina y cada reproducción es igual. */
-const VARIACION_LETRAS = [1, 0.7, 1.2, 0.85, 1.35, 0.75, 1.1]
 const VARIACION_GRUPOS = [1, 0.7, 1.25, 0.8, 1.3]
 const PALABRAS_POR_GRUPO = [2, 3, 2, 4, 3]
 
@@ -38,19 +37,9 @@ function repartir(
   })
 }
 
-/** Letra por letra, con una pausa corta entre palabras y otra mayor después de la puntuación. */
+/** Aparece completa: solo espera antes de enviarse. */
 export function guionPregunta(texto: string, ritmo = RITMO): Guion {
-  // Por puntos de código: un emoji no se parte por la mitad.
-  const letras = Array.from(texto)
-  let hasta = 0
-  const finales = letras.map((letra) => (hasta += letra.length))
-  const pesos = letras.map((_, i) => {
-    const anterior = letras[i - 1] ?? ''
-    const pausa = /[.,;:?!]/.test(anterior) ? 3 : anterior === ' ' ? 1.6 : 1
-    return pausa * alternar(VARIACION_LETRAS, i)
-  })
-  const cortes = repartir(finales, pesos, ritmo.letraMs, ritmo.preguntaMaximaMs)
-  return { cortes, duracionMs: (cortes.at(-1)?.ms ?? 0) + ritmo.antesDeEnviarMs }
+  return { cortes: [{ ms: 0, hasta: texto.length }], duracionMs: ritmo.antesDeEnviarMs }
 }
 
 /** Dónde termina cada palabra, sin contar los espacios que hay dentro de un monto o una fecha. */
@@ -87,19 +76,23 @@ export function visiblesEn({ cortes }: Guion, ms: number): number {
   return cortes.findLast((corte) => corte.ms <= ms)?.hasta ?? 0
 }
 
-/** Separa lo que ya se ve de lo que falta, sin cambiar cuáles trozos son cifras. */
-export function dividirTrozos(
-  trozos: readonly Trozo[],
-  visibles: number,
-): { vistos: Trozo[]; faltan: Trozo[] } {
-  const vistos: Trozo[] = []
-  const faltan: Trozo[] = []
-  let inicio = 0
-  for (const { texto, cifra } of trozos) {
-    const corte = Math.max(0, visibles - inicio)
-    if (corte > 0) vistos.push({ texto: texto.slice(0, corte), cifra })
-    if (corte < texto.length) faltan.push({ texto: texto.slice(corte), cifra })
-    inicio += texto.length
-  }
-  return { vistos, faltan }
+export interface Palabra extends Trozo {
+  /** Dónde empieza en el texto. */
+  desde: number
+}
+
+/**
+ * Cada palabra con los espacios que la siguen; un monto o una fecha es una sola. Unidas son siempre
+ * el texto recibido.
+ */
+export function separarPalabras(texto: string): Palabra[] {
+  let desde = 0
+  return separarCifras(texto).flatMap(({ texto: trozo, cifra }) => {
+    const partes = cifra ? [trozo] : (trozo.match(/\s*\S+\s*|\s+/g) ?? [])
+    return partes.map((parte) => {
+      const palabra = { texto: parte, cifra, desde }
+      desde += parte.length
+      return palabra
+    })
+  })
 }

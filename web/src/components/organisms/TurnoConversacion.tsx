@@ -1,23 +1,13 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
-import type { Escribiendo, Escritura } from '../../api/escritor.ts'
+import type { Escribiendo } from '../../api/escritor.ts'
 import type { Herramienta } from '../../api/eventos.ts'
-import { idPregunta, quienResponde, type EventoChat, type Turno } from '../../api/turnos.ts'
-import { nombreAgente, TEXTOS, textoSinCupo } from '../../contenido/textos.ts'
-import { Esperando } from '../atoms/Esperando.tsx'
+import { idPregunta, quienEspera, type Turno } from '../../api/turnos.ts'
+import { nombreAgente, TEXTOS } from '../../contenido/textos.ts'
+import { EsperaRespuesta } from '../molecules/EsperaRespuesta.tsx'
 import { MensajeChat } from '../molecules/MensajeChat.tsx'
-import { UsadoEnRespuesta } from '../molecules/UsadoEnRespuesta.tsx'
-import { VerDetras } from '../molecules/VerDetras.tsx'
+import { RespuestaChat, type AccesoDetras } from './RespuestaChat.tsx'
 import estilos from './TurnoConversacion.module.css'
-
-/** Cómo se llega al detrás de una respuesta desde su mensaje. */
-export interface AccesoDetras {
-  /** Es el que está a la vista. */
-  abierto: boolean
-  /** Se abre en una hoja; si no, se ve a un lado. */
-  enHoja: boolean
-  onAbrir: () => void
-}
 
 interface Props {
   turno: Turno
@@ -26,6 +16,8 @@ interface Props {
   enCurso: boolean
   /** Lo que se está escribiendo en este turno. */
   escribiendo?: Escribiendo | null
+  /** Se llevó al final de una vez: nada termina de abrirse. */
+  saltada?: boolean
   /** Falta si el turno no terminó: no hay un detrás que ver. */
   detras?: AccesoDetras
   extra?: (herramienta: Herramienta) => ReactNode
@@ -36,51 +28,23 @@ interface Props {
 
 const textos = TEXTOS.conversacion
 
-function contenidoChat(
-  evento: EventoChat,
-  turno: Turno,
-  escritura?: Escritura,
-  detras?: AccesoDetras,
-  onAbrirFuente?: () => void,
-) {
-  if (evento.evento === 'pendiente_aprobacion') {
-    return (
-      <p className={estilos.junto}>
-        {textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}
-      </p>
-    )
-  }
-  const quien = quienResponde(turno)
-  const { texto, fuentes = [] } =
-    evento.evento === 'respuesta' ? evento.datos : { texto: textoSinCupo(evento.datos.motivo) }
-  const escribiendo = escritura !== undefined
+/** `llega`: solo cuenta al montarse; un cambio que ya estaba no se vuelve a abrir. */
+function CambioDeAgente({
+  agente,
+  llega,
+  saltada,
+}: {
+  agente: string
+  llega: boolean
+  saltada: boolean
+}) {
+  const [abre] = useState(llega)
   return (
-    <>
-      <MensajeChat
-        quien={quien}
-        autor={nombreAgente(quien)}
-        texto={texto}
-        escritura={escritura}
-        activo={detras?.abierto}
-        onTocar={escribiendo || detras?.abierto ? undefined : detras?.onAbrir}
-        pie={
-          <UsadoEnRespuesta
-            fuentes={fuentes}
-            herramientas={turno.eventos.flatMap((e) =>
-              e.evento === 'herramienta' ? [e.datos] : [],
-            )}
-            agente={turno.agente}
-            oculta={escribiendo}
-            onAbrirFuente={onAbrirFuente}
-          />
-        }
-      />
-      {detras && (
-        <div className={escribiendo ? `${estilos.junto} ${estilos.oculto}` : estilos.junto}>
-          <VerDetras numero={turno.numero} {...detras} />
-        </div>
-      )}
-    </>
+    <div className={abre && !saltada ? `${estilos.cambio} ${estilos.abre}` : estilos.cambio}>
+      <div className={estilos.recorte}>
+        <p className={estilos.aviso}>{textos.cambio(nombreAgente(agente))}</p>
+      </div>
+    </div>
   )
 }
 
@@ -90,41 +54,55 @@ export function TurnoConversacion({
   usuario,
   enCurso,
   escribiendo = null,
+  saltada = false,
   detras,
   extra,
   cierre,
   onAbrirFuente,
 }: Props) {
+  const llega = enCurso || escribiendo !== null
+  const [preguntaNueva] = useState(llega)
+  const preguntando = escribiendo?.tipo === 'pregunta'
   const respondido = turno.chat.some(({ evento }) => evento !== 'pendiente_aprobacion')
-  const escrituraDe = (tipo: Escribiendo['tipo']) =>
-    escribiendo?.tipo === tipo ? escribiendo.escritura : undefined
   const ultimaRespuesta = turno.chat.findLast(({ evento }) => evento === 'respuesta')
   return (
     <li id={idPregunta(turno.numero)} className={estilos.turno}>
-      <div className={estilos.pregunta}>
-        <MensajeChat
-          propio
-          quien="cliente"
-          autor={usuario}
-          texto={turno.mensaje}
-          escritura={escrituraDe('pregunta')}
-        />
+      <div className={preguntaNueva ? `${estilos.pregunta} ${estilos.nueva}` : estilos.pregunta}>
+        <MensajeChat propio quien="cliente" autor={usuario} texto={turno.mensaje} />
       </div>
       <div className={estilos.respuesta}>
         {turno.conOrquestador && turno.cambiaAgente && turno.agente !== null && (
-          <p className={estilos.cambio}>{textos.cambio(nombreAgente(turno.agente))}</p>
+          <CambioDeAgente agente={turno.agente} llega={llega} saltada={saltada} />
         )}
-        {turno.chat.map((evento, i) => (
-          <div key={i}>
-            {contenidoChat(
-              evento,
-              turno,
-              evento === ultimaRespuesta ? escrituraDe('respuesta') : undefined,
-              detras,
-              onAbrirFuente,
-            )}
+        {turno.chat.map((evento, i) =>
+          evento.evento === 'pendiente_aprobacion' ? (
+            <p key={i} className={estilos.junto}>
+              {textos.pendiente(evento.datos.tipo.replaceAll('_', ' '), evento.datos.id)}
+            </p>
+          ) : (
+            <RespuestaChat
+              key={i}
+              turno={turno}
+              evento={evento}
+              llega={llega}
+              saltada={saltada}
+              escritura={
+                evento === ultimaRespuesta && escribiendo?.tipo === 'respuesta'
+                  ? escribiendo.escritura
+                  : undefined
+              }
+              detras={detras}
+              onAbrirFuente={onAbrirFuente}
+            />
+          ),
+        )}
+        {/* En el lugar de la respuesta, que lo reemplaza: por eso va antes de lo demás. */}
+        {preguntando && <div className={estilos.reserva} />}
+        {enCurso && !respondido && (
+          <div className={estilos.espera}>
+            <EsperaRespuesta quien={quienEspera(turno)} />
           </div>
-        ))}
+        )}
         {turno.eventos.map((evento, i) => {
           const oferta = evento.evento === 'herramienta' && extra?.(evento.datos)
           return (
@@ -136,11 +114,6 @@ export function TurnoConversacion({
           )
         })}
         <div className={estilos.junto}>{cierre}</div>
-        {enCurso && !respondido && (
-          <div className={estilos.junto}>
-            <Esperando texto={textos.trabajando} />
-          </div>
-        )}
       </div>
     </li>
   )

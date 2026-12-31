@@ -1,17 +1,31 @@
 .turno {
+  --entre-mensajes: var(--espacio-4);
+
   padding-block: var(--espacio-2);
 }
 
+/* En columna flexible y no en cuadrícula: ahí un margen negativo sí descuenta la separación. */
 .pregunta,
 .respuesta {
-  display: grid;
-  align-content: start;
-  gap: var(--espacio-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--entre-mensajes);
   padding: var(--espacio-3) var(--espacio-4);
 }
 
 .cambio {
-  justify-self: center;
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.recorte {
+  display: grid;
+  justify-items: center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.aviso {
   max-width: var(--ancho-nodo); /* en celular ocupa dos líneas parejas */
   padding: var(--espacio-1) var(--espacio-4);
   border-radius: var(--radio-l);
@@ -31,13 +45,13 @@
   display: none;
 }
 
-/* Mientras se escribe la respuesta, ya ocupa su lugar. */
-.oculto {
-  visibility: hidden;
+/* El lugar de los puntos, desde que llega la pregunta: al enviarse, nada se corre. */
+.reserva {
+  height: var(--alto-espera);
 }
 
 @media (min-width: 48rem) {
-  .cambio {
+  .aviso {
     max-width: none;
   }
 }
@@ -46,5 +60,40 @@
   .pregunta,
   .respuesta {
     padding-inline: var(--espacio-5);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nueva {
+    animation: llega var(--duracion-pregunta) var(--curva-suave) backwards;
+  }
+
+  .espera {
+    animation: aparece var(--duracion-agente) var(--curva-agente) backwards;
+  }
+
+  .abre {
+    animation: abre var(--duracion-agente) var(--curva-agente) backwards;
+  }
+
+  @keyframes llega {
+    from {
+      opacity: 0;
+      transform: translate(var(--llegada-pregunta), var(--llegada-pregunta));
+    }
+  }
+
+  @keyframes aparece {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes abre {
+    from {
+      grid-template-rows: 0fr;
+      margin-bottom: calc(-1 * var(--entre-mensajes));
+      opacity: 0;
+    }
   }
 }

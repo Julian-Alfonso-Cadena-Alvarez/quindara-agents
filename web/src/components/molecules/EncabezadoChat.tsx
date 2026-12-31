@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Atiende } from '../../api/atiende.ts'
 import { nombreAgente, TEXTOS } from '../../contenido/textos.ts'
 import { Avatar } from '../atoms/Avatar.tsx'
+import { Fundido } from '../atoms/Fundido.tsx'
 import estilos from './EncabezadoChat.module.css'
 
 interface Props extends Atiende {
@@ -18,17 +19,20 @@ const textos = TEXTOS.conversacion.estado
 
 /** Siempre a la vista: qué conversación es, quién atiende y qué está haciendo. */
 export function EncabezadoChat({ id, titulo, quien, estado, etiqueta, accion }: Props) {
+  const texto = estado === 'atiende' ? textos.atiende(nombreAgente(quien)) : textos[estado]
   return (
     <header className={estilos.encabezado}>
       <div className={estilos.fila}>
-        <Avatar quien={quien} />
+        <Fundido clave={quien}>
+          <Avatar quien={quien} />
+        </Fundido>
         <div className={estilos.textos}>
           <h2 id={id} className={estilos.titulo}>
             {titulo}
           </h2>
-          <p className={estilos.nota}>
-            {estado === 'atiende' ? textos.atiende(nombreAgente(quien)) : textos[estado]}
-          </p>
+          <Fundido clave={texto}>
+            <p className={estilos.nota}>{texto}</p>
+          </Fundido>
         </div>
         <p className={`${estilos.nota} ${estilos.etiqueta}`}>{etiqueta}</p>
         {accion}

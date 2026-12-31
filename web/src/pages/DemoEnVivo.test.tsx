@@ -192,6 +192,47 @@ describe('Rol de asesor', () => {
   })
 })
 
+describe('La espera', () => {
+  const { espera, elige } = TEXTOS.conversacion.estado
+  const puntos = () => document.querySelectorAll('[class*="puntos"]')
+  const estados = () =>
+    [...document.querySelectorAll('header p')]
+      .filter((p) => !p.closest('[aria-hidden]'))
+      .map((p) => p.textContent)
+
+  async function esperar() {
+    const flujo = flujoAbierto()
+    rutas['/chat'] = () => flujo.respuesta
+    abrir()
+    await escribir()
+    await act(async () => flujo.enviar(sse('agente_activo', { agente: 'cobranza' })))
+    expect(puntos()).toHaveLength(1)
+    expect(estados()).toContain(espera)
+    return flujo
+  }
+
+  function terminada() {
+    expect(puntos()).toHaveLength(0)
+    expect(estados()).toContain(elige)
+    expect(screen.queryByText(espera)).toBeNull()
+    expect(screen.getByText('Hagámoslo en 6 cuotas')).toBeInTheDocument()
+  }
+
+  it('al detener, los puntos se van y el encabezado deja de esperar', async () => {
+    await esperar()
+    await userEvent.click(boton(TEXTOS.enVivo.detener))
+    terminada()
+    expect(screen.getByText(TEXTOS.enVivo.cancelado)).toBeInTheDocument()
+  })
+
+  it('si falla la red, los puntos se van y el encabezado deja de esperar', async () => {
+    const flujo = await esperar()
+    await act(async () => flujo.cortar())
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    terminada()
+  })
+})
+
 describe('El detrás de la respuesta', () => {
   const verDetras = (pregunta: number) => boton(`${TEXTOS.detras.ver} ${pregunta}`)
   const buscarDetras = () => screen.queryByRole('region', { name: TEXTOS.detras.titulo })

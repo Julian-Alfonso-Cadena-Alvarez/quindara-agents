@@ -22,7 +22,8 @@ import { ColumnaDetras } from './ColumnaDetras.tsx'
 import { CreditosPersona } from './CreditosPersona.tsx'
 import { DetrasRespuesta } from './DetrasRespuesta.tsx'
 import { HojaDetras } from './HojaDetras.tsx'
-import { TurnoConversacion, type AccesoDetras } from './TurnoConversacion.tsx'
+import type { AccesoDetras } from './RespuestaChat.tsx'
+import { TurnoConversacion } from './TurnoConversacion.tsx'
 import estilos from './Conversacion.module.css'
 
 interface Props {
@@ -207,7 +208,8 @@ export function Conversacion({
                   key={`${corrida} ${turno.numero}`}
                   turno={turno}
                   usuario={usuario}
-                  enCurso={enCurso && !preguntando && turno === ultimo}
+                  enCurso={enMarcha && !preguntando && turno === ultimo}
+                  saltada={saltada}
                   escribiendo={turno === ultimo ? escribiendo : null}
                   detras={accesoA(turno)}
                   extra={extra}

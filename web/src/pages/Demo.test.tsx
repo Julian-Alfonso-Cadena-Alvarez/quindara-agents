@@ -79,15 +79,24 @@ async function pasa(paso: number) {
     await act(() => vi.advanceTimersByTimeAsync(50))
   }
 }
-/** Quién firma cada respuesta, en orden. */
+/** Quién firma cada respuesta, en orden; sin quien sale debajo mientras se funde. */
 const autores = () =>
   [...document.querySelectorAll('[class*="autor"]')]
+    .filter((e) => !e.closest('[aria-hidden]'))
     .map((e) => e.textContent)
     .filter((autor) => autor !== mariana.nombreCorto)
+/** Lo que ya se ve de la respuesta que se escribe. */
 const textoVisible = () => {
-  const oculto = document.querySelector('[data-escribiendo] [class*="falta"]')
-  return oculto?.parentElement?.textContent?.slice(0, -(oculto.textContent?.length ?? 0) || undefined)
+  const palabras = document.querySelectorAll('[data-escribiendo] [class*="palabra"]')
+  if (palabras.length === 0) return undefined
+  return [...palabras].flatMap((e) => (e.matches('[class*="falta"]') ? [] : e.textContent)).join('')
 }
+/** Los tres puntos de la espera. */
+const puntos = () => document.querySelectorAll('[class*="puntos"]')
+/** Los mensajes que entran creciendo. */
+const creciendo = () => document.querySelectorAll('[class*="_crece"]')
+/** Lo que tarda en terminar un fundido o el crecimiento de un globo. */
+const fundido = () => act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.agente))
 /** Lo que tarda en irse la conversación anterior: al desmontarse cancela lo que tenía pendiente. */
 const salida = () => act(() => new Promise<void>((listo) => setTimeout(listo, SALIDA_MS.pantalla)))
 /** Las pruebas no cargan los estilos: lo que se mueve se reconoce por sus clases y sus pulsos. */
@@ -472,11 +481,10 @@ describe('Demo grabada', () => {
 
     it('el recorrido no aparece hasta que la pregunta se envía', async () => {
       await empezar()
-      await act(() => vi.advanceTimersByTimeAsync(300))
-      const visto = textoVisible()!
-      expect(visto.length).toBeGreaterThan(2)
-      expect('Pregunta uno'.startsWith(visto)).toBe(true)
-      expect(visto).not.toBe('Pregunta uno')
+      await act(() => vi.advanceTimersByTimeAsync(200))
+      // Entra completa, pero todavía no se ha enviado.
+      expect(screen.getByText('Pregunta uno')).toBeInTheDocument()
+      expect(puntos()).toHaveLength(0)
       expect(screen.queryByRole('region', { name: /Recorrido/ })).toBeNull()
       expect(screen.queryAllByText(TEXTOS.conversacion.trabajando)).toHaveLength(0)
       await pasa(2)
@@ -494,19 +502,112 @@ describe('Demo grabada', () => {
     })
 
     it('pausar la congela, ir al final la completa y reiniciar la limpia', async () => {
+      const largo = 'uno dos tres cuatro cinco seis siete ocho nueve diez'
+      const eventos = [{ t_ms: 1, evento: 'respuesta', datos: { texto: `Respuesta ${largo}` } }]
+      const [uno, dos] = grabacion.turnos
+      rutas[`/recordings/${fixture.id}.json`] = () =>
+        Response.json({ ...grabacion, turnos: [{ ...uno, eventos }, dos] })
       await empezar()
-      await act(() => vi.advanceTimersByTimeAsync(300))
-      const visto = textoVisible()
+      while (!textoVisible()) await act(() => vi.advanceTimersByTimeAsync(10))
+      const visto = textoVisible()!
+      expect(`Respuesta ${largo}`.startsWith(visto)).toBe(true)
+      expect(visto.length).toBeLessThan(largo.length)
       act(() => boton('Pausar').click())
       await act(() => vi.advanceTimersByTimeAsync(60_000))
       expect(textoVisible()).toBe(visto)
       act(() => boton('Ir al final').click())
       expect(document.querySelector('[data-escribiendo]')).toBeNull()
-      expect(screen.getByText('Respuesta uno')).toBeInTheDocument()
+      expect(screen.getByText(`Respuesta ${largo}`)).toBeInTheDocument()
+      await fundido()
       expect(vi.getTimerCount()).toBe(0)
       act(() => boton('Reiniciar').click())
-      expect(textoVisible()).toBe('')
-      expect(screen.queryByText('Respuesta uno')).toBeNull()
+      expect(screen.getByText('Pregunta uno')).toBeInTheDocument()
+      expect(screen.queryByText(`Respuesta ${largo}`)).toBeNull()
+    })
+
+    it('mientras espera firma el orquestador, y el agente cuando lo elige', async () => {
+      rutas[`/recordings/${fixture.id}.json`] = () =>
+        Response.json({ ...conOrquestador, id: fixture.id })
+      await empezar()
+      const firma = () => puntos()[0]?.closest('[data-mensaje]')?.querySelectorAll('[class*="autor"]')
+      const nombres = () => [...(firma() ?? [])].map((e) => e.textContent)
+      while (puntos().length === 0) await act(() => vi.advanceTimersByTimeAsync(10))
+      expect(nombres()).toEqual(['Orquestador'])
+      while (nombres().length === 1) await act(() => vi.advanceTimersByTimeAsync(10))
+      // Se funden: el que estaba queda debajo, solo a la vista.
+      expect(nombres()).toEqual(['Orquestador', 'Estado de cuenta'])
+      expect(firma()![0].closest('[aria-hidden="true"]')).not.toBeNull()
+      expect(firma()![1].closest('[aria-hidden="true"]')).toBeNull()
+    })
+
+    it('al llegar la respuesta los puntos se van', async () => {
+      await empezar()
+      await pasa(4)
+      expect(puntos()).toHaveLength(1)
+      // Al pausar siguen: todavía falta la respuesta.
+      act(() => boton('Pausar').click())
+      expect(puntos()).toHaveLength(1)
+      act(() => boton('Reproducir').click())
+      await pasa(5)
+      expect(puntos()).toHaveLength(0)
+      expect(creciendo().length).toBeGreaterThan(0)
+      expect(screen.getAllByText('Respuesta uno')).toHaveLength(1)
+    })
+
+    it('si responde otro, su firma se funde con la de quien esperaba', async () => {
+      const eventos = [
+        { t_ms: 400, evento: 'respuesta', datos: { texto: 'No puedo.', bloqueo: 'entrada' } },
+      ]
+      rutas[`/recordings/${fixture.id}.json`] = () =>
+        Response.json({ ...grabacion, turnos: [{ mensaje_usuario: 'x', eventos }] })
+      await empezar()
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      expect(autores()).toEqual(['Orquestador'])
+      await act(() => vi.advanceTimersByTimeAsync(400))
+      expect(autores()).toEqual(['Mensaje automático'])
+      expect(screen.getByText('Orquestador').closest('[aria-hidden="true"]')).not.toBeNull()
+      await fundido()
+      expect(screen.queryByText('Orquestador')).toBeNull()
+    })
+
+    it('una respuesta que ya estaba no vuelve a crecer', async () => {
+      const otra = { ...resumen, id: 'otra', personaje: andres.nombre }
+      rutas['/recordings/index.json'] = () => Response.json([resumen, otra])
+      rutas['/recordings/otra.json'] = () => Response.json({ ...grabacion, ...otra })
+      window.history.replaceState(null, '', '/demo?persona=1&pregunta=2')
+      await empezar()
+      expect(screen.getByText('Respuesta uno')).toBeInTheDocument()
+      expect(creciendo()).toHaveLength(0)
+
+      // Pausar y seguir no monta otra vez los mensajes.
+      const globo = screen.getByText('Respuesta uno').closest('[data-mensaje]')
+      act(() => boton('Pausar').click())
+      act(() => boton('Reproducir').click())
+      expect(screen.getByText('Respuesta uno').closest('[data-mensaje]')).toBe(globo)
+      expect(creciendo()).toHaveLength(0)
+
+      // Otra persona, llevada al final a mitad de una respuesta que crecía.
+      act(() => screen.getByRole('radio', { name: new RegExp(andres.nombre) }).click())
+      await act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.pantalla))
+      await pasa(5)
+      expect(creciendo().length).toBeGreaterThan(0)
+      act(() => boton('Ir al final').click())
+      expect(screen.getByText('Respuesta uno')).toBeInTheDocument()
+      expect(creciendo()).toHaveLength(0)
+    })
+
+    it('el aviso de cambio de agente se abre solo cuando acaba de llegar', async () => {
+      rutas[`/recordings/${fixture.id}.json`] = () =>
+        Response.json({ ...conOrquestador, id: fixture.id })
+      await empezar()
+      const avisos = () => screen.queryAllByText(/^El orquestador pasó/)
+      const abriendo = () => document.querySelectorAll('[class*="_abre"]')
+      while (avisos().length === 0) await act(() => vi.advanceTimersByTimeAsync(50))
+      expect(abriendo()).toHaveLength(1)
+      expect(abriendo()[0]).toContainElement(avisos()[0])
+      act(() => boton('Ir al final').click())
+      expect(avisos()).toHaveLength(2)
+      expect(abriendo()).toHaveLength(0)
     })
 
     it('con movimiento reducido no se escribe, tampoco al reproducirla otra vez', async () => {
@@ -534,15 +635,22 @@ describe('Demo grabada', () => {
       await abrir()
       await act(() => vi.advanceTimersByTimeAsync(0))
       expect(screen.getByText(elige)).toBeInTheDocument()
-      const esperando = () => screen.queryAllByText(espera).length > 0
+      const encabezado = () => screen.getAllByRole('heading', { level: 2 })[0].closest('header')!
+      /** Sin lo que sale debajo mientras se funde. */
+      const estado = () =>
+        [...encabezado().querySelectorAll('p')].find((p) => !p.closest('[aria-hidden]'))!.textContent
+      const esperando = () => estado() === espera
       const avanzar = () => act(() => vi.advanceTimersByTimeAsync(50))
       while (!esperando()) await avanzar()
+      expect(screen.getByText(elige).closest('[aria-hidden="true"]')).not.toBeNull()
+      await act(() => vi.advanceTimersByTimeAsync(SALIDA_MS.agente))
       expect(screen.queryByText(elige)).toBeNull()
       // La pausa no la hace parecer terminada.
       act(() => boton('Pausar').click())
       expect(esperando()).toBe(true)
       act(() => boton('Reproducir').click())
       while (esperando()) await avanzar()
+      expect(estado()).toBe(atiende('Estado de cuenta'))
       expect(screen.getByText(atiende('Estado de cuenta'))).toBeInTheDocument()
     })
 
@@ -1308,6 +1416,8 @@ describe('Demo en vivo', () => {
       await userEvent.type(await screen.findByLabelText(TEXTOS.enVivo.etiqueta), 'Hola{Enter}')
       expect(await screen.findByRole('alert')).toHaveTextContent(TEXTOS.enVivo.topeTitulo)
       expect(boton(TEXTOS.enVivo.nueva)).toBeInTheDocument()
+      // Su firma reemplaza a la de quien esperaba.
+      expect(await screen.findByText('Mensaje automático')).toBeInTheDocument()
       expect(autores()).toEqual(['Mensaje automático'])
       const { titulo, motivos } = TEXTOS.sinCupo
       const mensaje = screen.getByText('Mensaje automático').closest('li')

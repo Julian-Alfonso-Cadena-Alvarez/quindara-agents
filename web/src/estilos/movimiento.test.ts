@@ -38,6 +38,8 @@ describe('movimiento', () => {
     ['pantalla', 'salida'],
     ['pliegue', 'pliegue'],
     ['hoja', 'hoja'],
+    ['agente', 'agente'],
+    ['palabra', 'palabra'],
   ] as const)('la salida de %s dura lo mismo que --duracion-%s', (salida, variable) => {
     expect(variables).toContain(`--duracion-${variable}: ${SALIDA_MS[salida]}ms;`)
   })
