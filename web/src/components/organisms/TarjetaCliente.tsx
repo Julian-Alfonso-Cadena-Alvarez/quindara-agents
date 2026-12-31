@@ -30,7 +30,7 @@ export function TarjetaCliente({ personaje, contexto }: Props) {
   const cliente = CLIENTES.find((c) => c.personaId === personaje.personaId)
   if (cliente === undefined) return null
   const { personaId, nombre, nombreCorto } = personaje
-  const { acuerdo, creditos, vasAVer } = cliente
+  const { acuerdo, productos, vasAVer } = cliente
   return (
     <article className={estilos.tarjeta} aria-labelledby={idNombre}>
       <div className={estilos.quien}>
@@ -59,7 +59,7 @@ export function TarjetaCliente({ personaje, contexto }: Props) {
               <Esperando texto={textos.cargando} />
             </div>
             <div className={estilos.reserva} aria-hidden="true">
-              <Cifras datos={muestra(creditos, acuerdo !== null)} acuerdo={acuerdo} />
+              <Cifras datos={muestra(productos, acuerdo !== null)} acuerdo={acuerdo} />
             </div>
           </>
         )}
@@ -116,26 +116,34 @@ function Cifras({ datos, acuerdo }: { datos: DatosCifras; acuerdo: string | null
   )
 }
 
-/** Un texto del mismo largo, que nunca se ve: así las cifras llegan sin mover lo que sigue. */
-function muestra(total: number, enMora: boolean): DatosCifras {
-  const credito: Omit<CreditoContexto, 'credito_id'> = {
-    producto: 'Crédito de libre inversión',
+/**
+ * Un texto del mismo largo, que nunca se ve: así las cifras llegan sin mover lo que sigue.
+ * Los dígitos y las cuotas son de ancho parecido al real: con otros, la frase parte en otro lugar.
+ */
+function muestra(productos: readonly string[], enMora: boolean): DatosCifras {
+  const credito: Omit<CreditoContexto, 'credito_id' | 'producto'> = {
     estado: 'al_dia',
     monto: '',
     tasa: '',
     plazo_meses: 0,
-    cuotas_pagadas: 9,
-    cuotas_vencidas: enMora ? 9 : 0,
-    cuotas_por_vencer: 9,
-    saldo: '$ 0.000.000',
+    cuotas_pagadas: enMora ? 8 : 10,
+    cuotas_vencidas: enMora ? 2 : 0,
+    cuotas_por_vencer: 14,
+    saldo: '$ 2.345.678',
     valor_vencido: '',
     vencida_desde: null,
     dias_mora: 0,
     proxima_cuota: null,
   }
   return {
-    saldo_total: '$ 00.000.000',
-    valor_vencido_total: '$ 0.000.000',
-    creditos: Array.from({ length: total }, (_, i) => ({ ...credito, credito_id: i })),
+    saldo_total: '$ 23.456.789',
+    valor_vencido_total: '$ 1.234.567',
+    // La tira del segundo crédito se lee más corta que la del primero.
+    creditos: productos.map((producto, i) => ({
+      ...credito,
+      ...(i > 0 && { cuotas_pagadas: 5, cuotas_por_vencer: 31 }),
+      producto,
+      credito_id: i,
+    })),
   }
 }

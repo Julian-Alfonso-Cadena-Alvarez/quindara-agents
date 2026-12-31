@@ -10,6 +10,8 @@ const HOJAS = import.meta.glob<string>('../**/*.css', {
 })
 
 const PERMITIDO = '@media (prefers-reduced-motion: no-preference)'
+/** El mismo permiso y además solo en pantalla: al imprimir no corre. */
+const EN_PANTALLA = '@media screen and (prefers-reduced-motion: no-preference)'
 const MUEVE = /^(animation|transition)(-[a-z-]+)?\s*:/
 
 /** Las declaraciones que mueven algo sin estar, ellas o un bloque que las contiene, en `PERMITIDO`. */
@@ -26,12 +28,15 @@ function sueltas(css: string): string[] {
     texto = ''
     if (caracter === '{') bloques.push(trozo)
     else {
-      if (MUEVE.test(trozo) && !bloques.some((b) => b.startsWith(PERMITIDO))) malas.push(trozo)
+      const permitida = bloques.some((b) => b.startsWith(PERMITIDO) || b.startsWith(EN_PANTALLA))
+      if (MUEVE.test(trozo) && !permitida) malas.push(trozo)
       if (caracter === '}') bloques.pop()
     }
   }
   return malas
 }
+
+const hoja = (archivo: string) => HOJAS[Object.keys(HOJAS).find((r) => r.endsWith(archivo))!]!
 
 describe('movimiento', () => {
   it.each([
@@ -45,14 +50,34 @@ describe('movimiento', () => {
   })
 
   it('la pausa de la grabación detiene los puntos de la espera', () => {
-    const de = (archivo: string) => HOJAS[Object.keys(HOJAS).find((r) => r.endsWith(archivo))!]
-    expect(de('/Puntos.module.css')).toMatch(/animation-play-state: var\(--marcha/)
-    expect(de('/Conversacion.module.css')).toMatch(/\.pausado \{\s*--marcha: paused;/)
+    expect(hoja('/Puntos.module.css')).toMatch(/animation-play-state: var\(--marcha/)
+    expect(hoja('/Conversacion.module.css')).toMatch(/\.pausado \{\s*--marcha: paused;/)
+  })
+
+  it('las secciones del inicio se aclaran al bajar solo en pantalla y donde hay view()', () => {
+    const css = hoja('/Seccion.module.css')
+    expect(css).toContain(EN_PANTALLA)
+    expect(css).toContain('@supports (animation-timeline: view())')
+    expect(css).toContain('animation-range: entry 0px entry var(--tramo-asomo);')
+    expect(variables).toContain('--tramo-asomo: 110px;')
+  })
+
+  it('la página no anima la entrada de lo que ya trae la suya', () => {
+    expect(hoja('/Relevo.module.css')).toMatch(
+      /\.entra:has\(\[data-entrada-propia\]\) \{\s*animation: none;/,
+    )
+  })
+
+  it('la sección citada se enciende sin cambiar su resaltado de reposo', () => {
+    const css = hoja('/DocumentoLineamientos.module.css')
+    expect(css).toContain('animation: cita var(--duracion-cita) ease-out var(--demora-cita) both;')
+    expect(css).toMatch(/100% \{\s*background: var\(--color-consulta\);/)
   })
 
   it('reconoce lo que queda fuera del bloque', () => {
     const css = `.a { transition: color 1s; }
       ${PERMITIDO} { @media (min-width: 1px) { .b { animation: x 1s } } }
+      ${EN_PANTALLA} { @supports (animation-timeline: view()) { .d { animation: x linear } } }
       .c { animation-name: y }`
     expect(sueltas(css)).toEqual(['transition: color 1s', 'animation-name: y'])
   })

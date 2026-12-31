@@ -271,6 +271,12 @@ describe('inicio', () => {
     'Seguridad',
   ]
 
+  it('la portada trae su propia entrada, para que la página no le sume otra', async () => {
+    abrir('/')
+    const titulo = await titular(INICIO.portada.titular)
+    expect(titulo.closest('[data-entrada-propia]')).not.toBeNull()
+  })
+
   it('muestra las secciones en el orden del diseño', async () => {
     vi.stubEnv('VITE_API_URL', API)
     abrir('/')

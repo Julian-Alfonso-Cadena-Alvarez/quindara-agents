@@ -119,6 +119,6 @@ describe('clientes del inicio', () => {
           : 'Ya no puede pedir un acuerdo de pago.'
     expect(cliente.acuerdo).toBe(esperado)
     // El espacio que se reserva mientras carga.
-    expect(cliente.creditos).toBe(creditos.length)
+    expect(cliente.productos).toEqual(creditos.map((c) => c.producto))
   })
 })

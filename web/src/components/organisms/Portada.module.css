@@ -42,3 +42,22 @@
     padding-bottom: calc(var(--monta-hoja) + var(--espacio-7));
   }
 }
+
+/* Entra al abrir: primero quién y luego por qué. */
+@media (prefers-reduced-motion: no-preference) {
+  .quien,
+  .porque {
+    animation: entra var(--duracion-portada) var(--curva-suave) backwards;
+  }
+
+  .porque {
+    animation-delay: var(--demora-portada);
+  }
+
+  @keyframes entra {
+    from {
+      opacity: 0;
+      transform: translateY(var(--subida));
+    }
+  }
+}

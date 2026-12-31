@@ -3,6 +3,11 @@
     animation: entra var(--duracion-llegada) var(--curva-suave) backwards;
   }
 
+  /* Lo que trae su propia entrada no recibe además la de aquí: se sumarían. */
+  .entra:has([data-entrada-propia]) {
+    animation: none;
+  }
+
   .sale {
     opacity: 0;
     transition: opacity var(--duracion-salida) var(--curva-suave);

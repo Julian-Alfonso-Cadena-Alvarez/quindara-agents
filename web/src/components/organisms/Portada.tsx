@@ -15,7 +15,7 @@ const textos = INICIO.portada
 /** Por qué existe la demo y quién la hizo, antes de hablar de Quindara. */
 export function Portada({ urlCodigo }: Props) {
   return (
-    <section className={estilos.portada}>
+    <section className={estilos.portada} data-entrada-propia>
       <div className={estilos.quien}>
         <h1 className={estilos.titular} tabIndex={-1}>
           {textos.titular}

@@ -85,6 +85,7 @@
   --ancho-paso: 6.25rem; /* "Paso 44 de 44", el más ancho de dos cifras */
   --ancho-indice: 18rem;
   --ancho-tarjeta: 27rem;
+  --entre-tarjetas: 1.25rem; /* entre los clientes del inicio */
   --monta-hoja: 9rem; /* lo que la hoja del inicio sube sobre la portada */
   --foto-autor: 6rem; /* el archivo mide 240 px: nítida hasta el doble */
   /* El ejemplo del inicio ya cargado, medido desde 360 px: lo reserva mientras llega. */
@@ -145,6 +146,7 @@
   --radio-m: 0.75rem;
   --radio-l: 1.25rem;
   --radio-ventana: 1.125rem;
+  --radio-tarjeta: 0.875rem;
   --radio-redondo: 50%;
   --radio-pastilla: 999px;
   --sombra-flotante: 0 0.75rem 2rem rgb(18 22 42 / 30%);
@@ -186,6 +188,14 @@
   --curva-globo: cubic-bezier(0.3, 0.1, 0.7, 0.9);
   --duracion-palabra: 280ms;
   --duracion-punto: 1100ms;
+  /* Inicio: la portada entra en dos tiempos y cada franja se aclara mientras asoma. */
+  --duracion-portada: 300ms;
+  --demora-portada: 70ms;
+  --tramo-asomo: 110px; /* lo que hay que bajar para verla del todo */
+  --opacidad-asomo: 0.15;
+  /* La sección de los lineamientos a la que se llega. */
+  --duracion-cita: 2600ms;
+  --demora-cita: 250ms;
 }
 
 @media (prefers-color-scheme: dark) {
