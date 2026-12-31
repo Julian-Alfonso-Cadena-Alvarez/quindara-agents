@@ -16,7 +16,6 @@
   justify-content: center;
   min-width: var(--alto-control);
   min-height: var(--alto-control);
-  padding-inline: var(--espacio-2);
   border-block: var(--trazo-foco) solid transparent;
   color: inherit;
   text-decoration: none;
@@ -29,6 +28,13 @@
 
 .enlace[aria-current] {
   font-weight: var(--peso-medio);
+}
+
+/* En angosto no hay relleno: el nombre más largo, ya resaltado, debe caber en un tercio. */
+@media (min-width: 48rem) {
+  .enlace {
+    padding-inline: var(--espacio-2);
+  }
 }
 
 /* Es un borde y no un fondo: se ve también con colores forzados. */

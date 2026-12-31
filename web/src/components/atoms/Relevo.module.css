@@ -5,7 +5,7 @@
 
   .sale {
     opacity: 0;
-    transition: opacity var(--duracion-salida) ease-in;
+    transition: opacity var(--duracion-salida) var(--curva-suave);
   }
 
   @keyframes entra {
