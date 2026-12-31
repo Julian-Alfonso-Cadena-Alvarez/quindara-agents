@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, type Ref } from 'react'
 
 import { prefiereMenosMovimiento } from '../../api/preferencias.ts'
 import { SALIDA_MS } from '../../api/ritmo.ts'
@@ -17,10 +17,13 @@ interface Visto {
 export function Relevo({
   clave,
   className,
+  ref,
   children,
 }: {
   clave: string | number
   className?: string
+  /** La caja de lo que se ve: es otra cada vez que entra algo nuevo. */
+  ref?: Ref<HTMLDivElement>
   children: ReactNode
 }) {
   const [visto, setVisto] = useState<Visto | null>(null)
@@ -40,6 +43,7 @@ export function Relevo({
   return (
     <div
       key={actual.clave}
+      ref={ref}
       className={[saliendo ? estilos.sale : estilos.entra, className].filter(Boolean).join(' ')}
       inert={saliendo}
     >

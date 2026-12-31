@@ -20,6 +20,11 @@ HTMLDialogElement.prototype.close = function () {
   queueMicrotask(() => this.dispatchEvent(new Event('close')))
 }
 
+// Ni desplazamiento de elementos: aquí llega de una vez.
+Element.prototype.scrollTo = function (this: Element, opciones?: ScrollToOptions | number) {
+  if (typeof opciones === 'object') this.scrollTop = opciones.top ?? this.scrollTop
+}
+
 afterEach(() => {
   cleanup()
   vi.useRealTimers()

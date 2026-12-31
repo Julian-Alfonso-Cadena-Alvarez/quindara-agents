@@ -836,6 +836,9 @@ describe('Demo grabada', () => {
         await pasa(7)
         expect(panel.scrollTop).toBe(120)
         clic(verDetras(1))
+        // Lo que sale no se mueve; lo nuevo ya entra desde su comienzo.
+        expect(panel.scrollTop).toBe(120)
+        await relevo()
         expect(panel.scrollTop).toBe(0)
         expect(deLaPagina).not.toHaveBeenCalled()
       })

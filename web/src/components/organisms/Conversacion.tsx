@@ -141,7 +141,7 @@ export function Conversacion({
   const movimiento: Movimiento = { animar: !saltada && !elegido, pausado, velocidad, desde }
   // El diagrama plegado sigue plegado al cambiar de pregunta; empezar de nuevo lo abre.
   const [plegado, setPlegado] = useState<{ corrida: string | number; diagrama: Diagrama }>()
-  const columna = useAcompanar(mostrado, movimiento.animar && mostrado === ultimo)
+  const { panel: columna, alEntrar } = useAcompanar(mostrado, movimiento.animar && mostrado === ultimo)
 
   const detras = mostrado && (
     <DetrasRespuesta
@@ -250,6 +250,7 @@ export function Conversacion({
         <ColumnaDetras
           ref={columna}
           clave={mostrado?.numero ?? 'vacio'}
+          alEntrar={alEntrar}
           conSolicitud={porDecidir}
         >
           {detras ?? (
