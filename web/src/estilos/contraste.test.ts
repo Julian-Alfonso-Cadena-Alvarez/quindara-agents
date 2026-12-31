@@ -87,9 +87,10 @@ const LINEAS: [frente: string, fondo: string][] = [
   // Casillas del medidor de contexto, que va sobre acento-tenue.
   ['borde-control', 'acento-tenue'],
   ['acento', 'acento-tenue'],
-  // Casillas del contexto y borde del contexto siguiente, en cajas blancas o sin recorrer.
+  // Casillas del contexto y borde del contexto siguiente, en cajas blancas o sin recorrer; y borde del
+  // fondo deslizante, por dentro.
   ['acento', 'hoja'],
-  // Foco de un segmento, que cae sobre la pista.
+  // Sobre la pista de los segmentos: el foco y el borde del fondo deslizante.
   ['acento', 'linea'],
   // Bots del diagrama: sobre el agente elegido, la caja hecha y la que nadie eligió.
   ...['tinta', 'tinta-suave', ...BOTS].flatMap((circulo): [string, string][] =>

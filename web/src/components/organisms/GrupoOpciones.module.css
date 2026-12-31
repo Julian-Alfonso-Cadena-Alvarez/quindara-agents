@@ -22,7 +22,8 @@
   background: var(--color-linea);
 }
 
-/* El fondo que se desliza. El borde transparente solo se ve con colores forzados. */
+/* El fondo que se desliza. Su borde lo separa de la pista, de la que por color casi no se distingue,
+   y lo mantiene a la vista con colores forzados. */
 .segmentos::before {
   content: '';
   position: absolute;
@@ -30,7 +31,7 @@
   bottom: var(--espacio-1);
   left: var(--espacio-1);
   width: calc(50% - var(--espacio-1));
-  border: var(--trazo) solid transparent;
+  border: var(--trazo) solid var(--color-acento);
   border-radius: var(--radio-s);
   background: var(--color-hoja);
 }
