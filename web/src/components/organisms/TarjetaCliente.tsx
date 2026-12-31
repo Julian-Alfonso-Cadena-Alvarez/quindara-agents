@@ -1,6 +1,6 @@
 import { useId } from 'react'
 
-import type { Contexto, CreditoContexto } from '../../api/grabacion.ts'
+import type { Contexto } from '../../api/grabacion.ts'
 import { enlaceDemo } from '../../api/rutas.ts'
 import { CLIENTES } from '../../contenido/clientes.ts'
 import { INICIO } from '../../contenido/inicio.ts'
@@ -117,33 +117,41 @@ function Cifras({ datos, acuerdo }: { datos: DatosCifras; acuerdo: string | null
 }
 
 /**
- * Un texto del mismo largo, que nunca se ve: así las cifras llegan sin mover lo que sigue.
- * Los dígitos y las cuotas son de ancho parecido al real: con otros, la frase parte en otro lugar.
+ * Cuotas de relleno: pagadas, vencidas y por vencer. No copian las de nadie; solo ocupan los mismos
+ * renglones, y por eso cambian con el producto, cuyo nombre y situación ya deciden dónde parte.
  */
+const RELLENO = {
+  consumo: { alDia: [12, 0, 20], mora: [2, 2, 2] },
+  otro: { alDia: [3, 0, 21], mora: [2, 3, 20] },
+} as const
+
+/** Un texto del mismo largo, que nunca se ve: así las cifras llegan sin mover lo que sigue. */
 function muestra(productos: readonly string[], enMora: boolean): DatosCifras {
-  const credito: Omit<CreditoContexto, 'credito_id' | 'producto'> = {
+  const credito = {
     estado: 'al_dia',
     monto: '',
     tasa: '',
     plazo_meses: 0,
-    cuotas_pagadas: enMora ? 8 : 10,
-    cuotas_vencidas: enMora ? 2 : 0,
-    cuotas_por_vencer: 14,
     saldo: '$ 2.345.678',
     valor_vencido: '',
     vencida_desde: null,
     dias_mora: 0,
     proxima_cuota: null,
-  }
+  } as const
   return {
-    saldo_total: '$ 23.456.789',
+    saldo_total: '$ 20.000.000',
     valor_vencido_total: '$ 1.234.567',
-    // La tira del segundo crédito se lee más corta que la del primero.
-    creditos: productos.map((producto, i) => ({
-      ...credito,
-      ...(i > 0 && { cuotas_pagadas: 5, cuotas_por_vencer: 31 }),
-      producto,
-      credito_id: i,
-    })),
+    creditos: productos.map((producto, i) => {
+      const cuotas = RELLENO[producto === 'Crédito de consumo' ? 'consumo' : 'otro']
+      const [pagadas, vencidas, porVencer] = cuotas[enMora ? 'mora' : 'alDia']
+      return {
+        ...credito,
+        producto,
+        credito_id: i,
+        cuotas_pagadas: pagadas,
+        cuotas_vencidas: vencidas,
+        cuotas_por_vencer: porVencer,
+      }
+    }),
   }
 }

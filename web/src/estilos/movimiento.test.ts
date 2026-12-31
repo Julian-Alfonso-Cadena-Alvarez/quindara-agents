@@ -68,6 +68,14 @@ describe('movimiento', () => {
     )
   })
 
+  it('la hoja técnica entra a la par de la portada', () => {
+    for (const archivo of ['/Portada.module.css', '/HojaTecnica.module.css']) {
+      expect(hoja(archivo)).toContain(
+        'animation: entra var(--duracion-portada) var(--curva-suave) backwards;',
+      )
+    }
+  })
+
   it('la sección citada se enciende sin cambiar su resaltado de reposo', () => {
     const css = hoja('/DocumentoLineamientos.module.css')
     expect(css).toContain('animation: cita var(--duracion-cita) ease-out var(--demora-cita) both;')
