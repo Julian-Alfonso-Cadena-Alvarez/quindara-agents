@@ -36,6 +36,8 @@ interface Props {
   activo?: boolean
   /** El globo se abre desde el tamaño del de los puntos. */
   crece?: boolean
+  /** Se llevó al final de una vez: las palabras que faltaban no terminan de aparecer. */
+  saltada?: boolean
 }
 
 /** Un enlace, un botón o un texto que se está seleccionando no cuentan como tocar el mensaje. */
@@ -56,9 +58,10 @@ export function MensajeChat({
   onTocar,
   activo = false,
   crece = false,
+  saltada = false,
 }: Props) {
   // Al terminar, las últimas palabras todavía están apareciendo.
-  const apareciendo = useSalida(escritura !== undefined, SALIDA_MS.palabra)
+  const apareciendo = useSalida(escritura !== undefined, SALIDA_MS.palabra) && !saltada
   const clases = [estilos.mensaje]
   if (propio) clases.push(estilos.propio)
   if (onTocar) clases.push(estilos.tocable)

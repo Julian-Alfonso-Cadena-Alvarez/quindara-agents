@@ -183,7 +183,10 @@ export function Conversacion({
 
   return (
     <div className={estilos.zona}>
-      <section className={estilos.chat} aria-labelledby={idTitulo}>
+      <section
+        className={pausado ? `${estilos.chat} ${estilos.pausado}` : estilos.chat}
+        aria-labelledby={idTitulo}
+      >
         <EncabezadoChat
           id={idTitulo}
           titulo={titulo}

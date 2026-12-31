@@ -3,7 +3,9 @@
   justify-items: start;
 }
 
+/* En cuadrícula, un dibujo no deja debajo el hueco que una línea de texto le reserva. */
 .capa {
+  display: grid;
   grid-area: 1 / 1;
 }
 

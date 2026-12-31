@@ -56,9 +56,12 @@ export function RespuestaChat({
     evento.evento === 'respuesta' ? evento.datos : { texto: textoSinCupo(evento.datos.motivo) }
   const escribiendo = escritura !== undefined
   const crece = creciendo && !saltada
+  const clases = [estilos.respuesta]
+  if (crece) clases.push(estilos.crece)
+  if (saltada) clases.push(estilos.saltada)
   return (
     <div
-      className={crece ? `${estilos.respuesta} ${estilos.crece}` : estilos.respuesta}
+      className={clases.join(' ')}
       onAnimationEnd={({ target, currentTarget }) => {
         if (target === currentTarget) setCreciendo(false)
       }}
@@ -70,6 +73,7 @@ export function RespuestaChat({
           texto={texto}
           escritura={escritura}
           crece={crece}
+          saltada={saltada}
           activo={detras?.abierto && !escribiendo}
           onTocar={escribiendo || detras?.abierto ? undefined : detras?.onAbrir}
           pie={

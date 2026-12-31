@@ -16,6 +16,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .puntos > span {
     animation: punto var(--duracion-punto) ease-in-out infinite alternate;
+    /* Quien los contiene los detiene con --marcha, como al recorrido. */
+    animation-play-state: var(--marcha, running);
   }
 
   .puntos > span:nth-child(2) {

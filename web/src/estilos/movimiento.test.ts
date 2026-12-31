@@ -44,6 +44,12 @@ describe('movimiento', () => {
     expect(variables).toContain(`--duracion-${variable}: ${SALIDA_MS[salida]}ms;`)
   })
 
+  it('la pausa de la grabación detiene los puntos de la espera', () => {
+    const de = (archivo: string) => HOJAS[Object.keys(HOJAS).find((r) => r.endsWith(archivo))!]
+    expect(de('/Puntos.module.css')).toMatch(/animation-play-state: var\(--marcha/)
+    expect(de('/Conversacion.module.css')).toMatch(/\.pausado \{\s*--marcha: paused;/)
+  })
+
   it('reconoce lo que queda fuera del bloque', () => {
     const css = `.a { transition: color 1s; }
       ${PERMITIDO} { @media (min-width: 1px) { .b { animation: x 1s } } }

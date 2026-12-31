@@ -19,6 +19,11 @@
   box-shadow: var(--sombra-ventana);
 }
 
+/* Lo que se mueve sin fin se detiene con la grabación. */
+.pausado {
+  --marcha: paused;
+}
+
 /* Parte de cero y crece: lo que tiene dentro no alarga la página. `relative` retiene lo que solo leen
    los lectores de pantalla, que si no quedaría fuera del recorte y también la alargaría. */
 .hilo {

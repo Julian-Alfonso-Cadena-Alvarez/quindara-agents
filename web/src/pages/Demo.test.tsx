@@ -525,7 +525,9 @@ describe('Demo grabada', () => {
       expect(textoVisible()).toBe(visto)
       act(() => boton('Ir al final').click())
       expect(document.querySelector('[data-escribiendo]')).toBeNull()
-      expect(screen.getByText(`Respuesta ${largo}`)).toBeInTheDocument()
+      // De una vez: ninguna palabra queda apareciendo.
+      const completa = screen.getByText(`Respuesta ${largo}`)
+      expect(completa.closest('[class*="globo"]')!.querySelector('[class*="palabra"]')).toBeNull()
       await fundido()
       expect(vi.getTimerCount()).toBe(0)
       act(() => boton('Reiniciar').click())
@@ -552,10 +554,14 @@ describe('Demo grabada', () => {
       await empezar()
       await pasa(4)
       expect(puntos()).toHaveLength(1)
-      // Al pausar siguen: todavía falta la respuesta.
+      const quietos = () => puntos()[0].closest('[class*="pausado"]') !== null
+      expect(quietos()).toBe(false)
+      // Al pausar siguen, porque todavía falta la respuesta, pero se detienen.
       act(() => boton('Pausar').click())
       expect(puntos()).toHaveLength(1)
+      expect(quietos()).toBe(true)
       act(() => boton('Reproducir').click())
+      expect(quietos()).toBe(false)
       await pasa(5)
       expect(puntos()).toHaveLength(0)
       expect(creciendo().length).toBeGreaterThan(0)

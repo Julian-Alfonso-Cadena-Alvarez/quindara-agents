@@ -52,7 +52,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .nueva {
+  /* Se mueve el mensaje y no su fila: así cabe en el relleno y el hilo no se desplaza a lo ancho. */
+  .nueva > * {
     animation: llega var(--duracion-pregunta) var(--curva-suave) backwards;
   }
 

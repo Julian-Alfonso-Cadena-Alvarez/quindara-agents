@@ -45,9 +45,11 @@ const boton = (name: string) => screen.getByRole('button', { name })
 const buscarAviso = () => screen.queryByRole('button', { name: textos.aviso })
 
 let ancha = false
+let menosMovimiento = true
 
 beforeEach(() => {
   ancha = false
+  menosMovimiento = true
   rutas = {
     '/chat': () => new Response(PEDIDO),
     '/acuerdos/12': () => Response.json(ACUERDO),
@@ -59,7 +61,7 @@ beforeEach(() => {
   falso.mockClear()
   vi.stubGlobal('fetch', falso)
   vi.stubGlobal('matchMedia', (consulta: string) => ({
-    matches: consulta.includes('motion') || ancha,
+    matches: consulta.includes('motion') ? menosMovimiento : ancha,
     addEventListener: () => {},
     removeEventListener: () => {},
   }))
@@ -211,41 +213,43 @@ describe('La espera', () => {
     return flujo
   }
 
-  function terminada() {
-    expect(puntos()).toHaveLength(0)
-    expect(estados()).toContain(elige)
-    expect(screen.queryByText(espera)).toBeNull()
-    expect(screen.getByText('Hagámoslo en 6 cuotas')).toBeInTheDocument()
-  }
+  describe.each([
+    ['con menos movimiento', true],
+    ['con movimiento', false],
+  ])('%s', (_, menos) => {
+    beforeEach(() => {
+      menosMovimiento = menos
+    })
 
-  it('al detener, los puntos se van y el encabezado deja de esperar', async () => {
-    await esperar()
-    await userEvent.click(boton(TEXTOS.enVivo.detener))
-    terminada()
-    const nota = screen.getByText(TEXTOS.enVivo.cancelado)
-    expect(nota).toHaveAttribute('role', 'status')
-    expect(nota.closest('[class*="_abre"]')).not.toBeNull()
-  })
+    async function terminada() {
+      // El encabezado lo dice ya; lo anterior, si se funde, queda debajo.
+      expect(estados()).toContain(elige)
+      expect(estados()).not.toContain(espera)
+      // La espera sale sola: ya no se lee ni cuenta como mensaje pendiente.
+      if (menos) expect(puntos()).toHaveLength(0)
+      else expect(puntos()[0].closest('[inert]')).not.toBeNull()
+      await waitFor(() => expect(puntos()).toHaveLength(0))
+      await waitFor(() => expect(screen.queryByText(espera)).toBeNull())
+      expect(estados()).toContain(elige)
+      expect(screen.getByText('Hagámoslo en 6 cuotas')).toBeInTheDocument()
+    }
 
-  it('si falla la red, los puntos se van y el encabezado deja de esperar', async () => {
-    const flujo = await esperar()
-    await act(async () => flujo.cortar())
-    const alerta = await screen.findByRole('alert')
-    expect(alerta.closest('[class*="_abre"]')).not.toBeNull()
-    terminada()
-  })
+    it('al detener, los puntos se van y el encabezado deja de esperar', async () => {
+      await esperar()
+      await userEvent.click(boton(TEXTOS.enVivo.detener))
+      const nota = screen.getByText(TEXTOS.enVivo.cancelado)
+      expect(nota).toHaveAttribute('role', 'status')
+      expect(nota.closest('[class*="_abre"]')).not.toBeNull()
+      await terminada()
+    })
 
-  it('al detener, la espera se cierra mientras se abre el aviso', async () => {
-    vi.stubGlobal('matchMedia', () => ({
-      matches: false,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }))
-    await esperar()
-    await userEvent.click(boton(TEXTOS.enVivo.detener))
-    // Sale sola: ya no se lee ni cuenta como mensaje pendiente.
-    expect(puntos()[0].closest('[inert]')).not.toBeNull()
-    await waitFor(() => expect(puntos()).toHaveLength(0))
+    it('si falla la red, los puntos se van y el encabezado deja de esperar', async () => {
+      const flujo = await esperar()
+      await act(async () => flujo.cortar())
+      const alerta = screen.getByRole('alert')
+      expect(alerta.closest('[class*="_abre"]')).not.toBeNull()
+      await terminada()
+    })
   })
 
   it('lo que decide el asesor se abre, y sin decisión no ocupa lugar', async () => {

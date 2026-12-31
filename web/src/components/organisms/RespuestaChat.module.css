@@ -8,6 +8,11 @@
   min-height: 0;
 }
 
+/* Lo que acompaña al texto tampoco se funde. */
+.saltada {
+  --duracion-llegada: 0ms;
+}
+
 /* Se alinea con el globo, no con el avatar. */
 .detras {
   margin-left: calc(var(--avatar-chat) + var(--espacio-3));
