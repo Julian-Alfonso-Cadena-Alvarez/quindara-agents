@@ -1128,7 +1128,15 @@ describe('el modo en la dirección', () => {
 
   it.each([
     ['un enlace', async () => (await import('../api/rutas.ts')).navegar('/demo?modo=en-vivo')],
-    ['atrás', async () => window.history.back()],
+    [
+      'atrás',
+      // El navegador avisa después: sin esperarlo, `chat` encuentra la conversación que está saliendo.
+      () =>
+        new Promise<void>((listo) => {
+          window.addEventListener('popstate', () => listo(), { once: true })
+          window.history.back()
+        }),
+    ],
   ])('el aviso sin cupo se quita al volver en vivo con %s', async (_, volver) => {
     rutas[`${API}/chat`] = () => new Response(sse('sin_cupo', { motivo: 'proveedor' }))
     await abrir({ apiUrl: API })

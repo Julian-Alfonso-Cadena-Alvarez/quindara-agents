@@ -1,6 +1,6 @@
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import fotoAutor from '../../public/autor.jpg?inline'
 import alDia from '../../public/recordings/estado-cuenta-al-dia.json'
@@ -18,6 +18,10 @@ vi.mock('../contenido/repositorio.ts', () => repositorio)
 
 const publicadas = [alDia, mora45, mora120]
 let archivos: Record<string, unknown>
+
+// `App` descarga cada página al abrirla. En las pruebas la primera vez también se compila, y con el
+// equipo ocupado eso solo ya pasa del segundo que esperan las consultas.
+beforeAll(() => Promise.all([import('./Inicio.tsx'), import('./Demo.tsx'), import('./Lineamientos.tsx')]))
 
 beforeEach(() => {
   repositorio.URL_REPOSITORIO = null
