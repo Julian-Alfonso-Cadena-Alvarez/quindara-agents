@@ -1,36 +1,43 @@
-import type { ReactNode } from 'react'
-
 import { RUTAS } from '../../api/rutas.ts'
+import { AUTOR } from '../../contenido/autor.ts'
 import { INICIO } from '../../contenido/inicio.ts'
 import { EnlaceBoton } from '../atoms/EnlaceBoton.tsx'
+import { Autor } from '../molecules/Autor.tsx'
 import estilos from './Portada.module.css'
 
 interface Props {
   /** `null` mientras el código no sea público: el botón no aparece. */
   urlCodigo: string | null
-  /** Una pregunta real con lo que consultó el agente. */
-  ejemplo?: ReactNode
 }
 
 const textos = INICIO.portada
 
-export function Portada({ urlCodigo, ejemplo }: Props) {
+/** Por qué existe la demo y quién la hizo, antes de hablar de Quindara. */
+export function Portada({ urlCodigo }: Props) {
   return (
-    <section className={ejemplo ? `${estilos.portada} ${estilos.doble}` : estilos.portada}>
-      <div className={estilos.texto}>
+    <section className={estilos.portada}>
+      <div className={estilos.quien}>
         <h1 className={estilos.titular} tabIndex={-1}>
           {textos.titular}
         </h1>
+        <Autor autor={AUTOR} />
+      </div>
+      <div className={estilos.porque}>
         <p className={estilos.entrada}>{textos.texto}</p>
         <div className={estilos.acciones}>
-          <EnlaceBoton variante="principal" href={RUTAS.demo}>
+          <EnlaceBoton variante="llamado" href={RUTAS.demo}>
             {textos.demo}
           </EnlaceBoton>
-          {urlCodigo !== null && <EnlaceBoton href={urlCodigo}>{textos.codigo}</EnlaceBoton>}
+          <EnlaceBoton variante="banda" href={`#${INICIO.clientes.ancla}`}>
+            {textos.clientes}
+          </EnlaceBoton>
+          {urlCodigo !== null && (
+            <EnlaceBoton variante="banda" href={urlCodigo}>
+              {textos.codigo}
+            </EnlaceBoton>
+          )}
         </div>
-        <p className={estilos.aclaracion}>{textos.aclaracion}</p>
       </div>
-      {ejemplo && <div className={estilos.ejemplo}>{ejemplo}</div>}
     </section>
   )
 }

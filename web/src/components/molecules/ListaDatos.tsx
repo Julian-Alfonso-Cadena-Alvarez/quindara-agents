@@ -7,11 +7,11 @@ export function ListaDatos({
   datos: readonly { readonly nombre: string; readonly texto: string }[]
 }) {
   return (
-    <dl className={estilos.lista}>
+    <dl>
       {datos.map(({ nombre, texto }) => (
         <div key={nombre} className={estilos.dato}>
           <dt className={estilos.nombre}>{nombre}</dt>
-          <dd className={estilos.texto}>{texto}</dd>
+          <dd>{texto}</dd>
         </div>
       ))}
     </dl>

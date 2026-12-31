@@ -60,7 +60,6 @@ const TEXTOS: [frente: string, fondo: string][] = [
   ...['acento', ...BOTS].flatMap((frente): [string, string][] => [
     [frente, 'hoja'],
     [frente, 'fondo'],
-    // El nombre del agente, en el ejemplo del inicio.
     [frente, 'acento-tenue'],
   ]),
   ['sobre-acento', 'acento'],
@@ -78,6 +77,9 @@ const LINEAS: [frente: string, fondo: string][] = [
   ['recorrido', 'acento-tenue'],
   // Foco del aviso de aprobación, dibujado dentro de la pastilla.
   ['hoja', 'tinta'],
+  // Botones de la portada.
+  ['llamado', 'banda'],
+  ['borde-banda', 'banda'],
   ['borde-control', 'hoja'],
   ['borde-control', 'fondo'],
   // Casillas del medidor de contexto, que va sobre acento-tenue.

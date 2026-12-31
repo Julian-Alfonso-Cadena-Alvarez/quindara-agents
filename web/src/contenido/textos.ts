@@ -366,6 +366,11 @@ export function textoSinCupo(motivo: MotivoSinCupo): string {
   return `${TEXTOS.sinCupo.titulo}.\n\n${TEXTOS.sinCupo.motivos[motivo]}`
 }
 
+/** "Al día" o "45 días de mora", con los días que trae la grabación. */
+export function situacionDe(diasMora: number): string {
+  return diasMora > 0 ? TEXTOS.ficha.mora(diasMora) : TEXTOS.ficha.alDia
+}
+
 const AGENTES: Readonly<Record<string, string>> = {
   atencion_cliente: 'Atención al cliente',
   estado_cuenta: 'Estado de cuenta',

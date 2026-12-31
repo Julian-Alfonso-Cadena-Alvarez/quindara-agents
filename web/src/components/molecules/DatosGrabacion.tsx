@@ -4,8 +4,8 @@ import estilos from './DatosGrabacion.module.css'
 interface Props {
   fecha: string
   modelo: string
-  /** Dirección del archivo original, si se enlaza aquí. */
-  archivo?: string
+  /** Dirección del archivo original. */
+  archivo: string
 }
 
 export function DatosGrabacion({ fecha, modelo, archivo }: Props) {
@@ -23,11 +23,9 @@ export function DatosGrabacion({ fecha, modelo, archivo }: Props) {
           <dd className={estilos.valor}>{modelo}</dd>
         </div>
       </dl>
-      {archivo && (
-        <a className={estilos.archivo} href={archivo}>
-          {TEXTOS.grabacion.archivo}
-        </a>
-      )}
+      <a className={estilos.archivo} href={archivo}>
+        {TEXTOS.grabacion.archivo}
+      </a>
     </div>
   )
 }

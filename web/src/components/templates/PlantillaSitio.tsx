@@ -24,7 +24,8 @@ export function PlantillaSitio({
           <Menu activa={activa} />
         </div>
       </header>
-      <div className={estilos.pagina}>{children}</div>
+      {/* El inicio tiene franjas a todo el ancho y pone sus propios márgenes. */}
+      <div className={activa === 'inicio' ? undefined : estilos.pagina}>{children}</div>
       <footer className={estilos.pie}>
         <div className={estilos.contenido}>
           <p className={estilos.marca}>{TEXTOS.marca}</p>

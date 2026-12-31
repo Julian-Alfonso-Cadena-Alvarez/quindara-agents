@@ -1,10 +1,32 @@
 .ejemplo {
-  --globo-fondo: var(--color-hoja);
-  --avatar-fondo-cliente: var(--color-hoja);
-
   display: grid;
-  align-content: center;
+  overflow: hidden;
+  border: var(--trazo) solid var(--color-linea);
+  border-radius: var(--radio-m);
+  background: var(--color-hoja);
+}
+
+/* También ya cargado: así no se mueve lo que sigue. */
+.reserva {
+  min-height: var(--alto-ejemplo);
+}
+
+.conversacion,
+.base {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  padding: var(--espacio-5) var(--espacio-4);
+}
+
+.conversacion {
   gap: var(--espacio-4);
+}
+
+.base {
+  --dato-aire: var(--espacio-3);
+
+  background: var(--color-fondo);
 }
 
 .nota {
@@ -12,21 +34,50 @@
   font-size: var(--texto-s);
 }
 
-.consulta {
-  justify-self: start;
-  padding: var(--espacio-2) var(--espacio-3);
-  border: var(--trazo-fuerte) solid var(--color-recorrido);
-  border-radius: var(--radio-m);
-  background: var(--color-consulta);
-  color: var(--color-tinta);
+.base .nota {
+  margin-block: var(--espacio-1) var(--espacio-2);
 }
 
-.ficha {
-  padding: var(--espacio-3) var(--espacio-4);
-  background: var(--color-hoja);
+.base .calcula {
+  margin-block: var(--espacio-4) 0;
 }
 
 .rotulo {
-  font-family: var(--fuente-rotulo);
+  font-size: var(--texto-l);
+}
+
+.pie {
+  align-self: end;
+}
+
+.ver {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-control);
   font-weight: var(--peso-medio);
+}
+
+@media (min-width: 48rem) {
+  .reserva {
+    min-height: var(--alto-ejemplo-medio);
+  }
+
+  .conversacion,
+  .base {
+    padding: var(--espacio-6);
+  }
+}
+
+@media (min-width: 60rem) {
+  .ejemplo {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  }
+
+  .reserva {
+    min-height: var(--alto-ejemplo-ancho);
+  }
+
+  .conversacion {
+    grid-template-rows: auto auto 1fr auto;
+  }
 }

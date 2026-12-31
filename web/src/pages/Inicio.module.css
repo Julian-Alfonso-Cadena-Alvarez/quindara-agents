@@ -2,8 +2,56 @@
   max-width: var(--largo-linea);
 }
 
+.grande {
+  max-width: var(--largo-linea);
+  font-size: var(--texto-l);
+}
+
+.entrada {
+  max-width: var(--largo-linea);
+  color: var(--color-tinta-suave);
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-control);
+}
+
+.clientes {
+  display: grid;
+  gap: var(--espacio-6);
+  margin-top: var(--espacio-4);
+}
+
+.clientes > * + * {
+  padding-top: var(--espacio-6);
+  border-top: var(--trazo) solid var(--color-linea);
+}
+
+.par {
+  display: grid;
+}
+
+.puntos {
+  display: grid;
+  gap: var(--espacio-5);
+}
+
+.punto {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
 .subtitulo {
   font-size: var(--texto-l);
+}
+
+.resultado {
+  display: block;
+  color: var(--color-acento);
+  font-size: var(--texto-resultado);
+  letter-spacing: var(--apretado);
 }
 
 .dato {
@@ -11,15 +59,31 @@
   font-size: var(--texto-s);
 }
 
-.pasos {
-  display: grid;
-  gap: var(--espacio-2);
-  max-width: var(--largo-linea);
-  padding-left: var(--espacio-5);
-  list-style: decimal;
+@media (max-width: 59.99rem) {
+  .par > section + section {
+    padding-top: 0;
+  }
 }
 
-.enlaces {
-  display: grid;
-  gap: var(--espacio-2);
+@media (min-width: 60rem) {
+  .clientes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--espacio-5) var(--espacio-6);
+  }
+
+  .clientes > * + * {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* Dos franjas en una: el margen lo pone quien las junta. */
+  .par {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espacio-7);
+    padding-inline: var(--margen-inicio);
+  }
+
+  .par > * {
+    --margen-inicio: 0px;
+  }
 }

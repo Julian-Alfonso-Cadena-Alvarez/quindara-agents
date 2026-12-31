@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import estilos from './Boton.module.css'
 
-export type VarianteBoton = 'principal' | 'secundario' | 'llamado'
+export type VarianteBoton = 'principal' | 'secundario' | 'llamado' | 'banda'
 
 interface Props {
   children: ReactNode

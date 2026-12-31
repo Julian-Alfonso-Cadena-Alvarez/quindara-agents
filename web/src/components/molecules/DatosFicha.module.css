@@ -2,7 +2,8 @@
   display: flex;
   justify-content: space-between;
   gap: var(--espacio-4);
-  padding-block: var(--espacio-1);
+  /* Quien lo contiene puede dar más aire con --dato-aire. */
+  padding-block: var(--dato-aire, var(--espacio-1));
   border-bottom: var(--trazo) solid var(--color-linea);
 }
 

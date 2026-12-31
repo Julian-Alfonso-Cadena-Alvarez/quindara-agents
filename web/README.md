@@ -14,7 +14,9 @@ pnpm run lint
 
 - Colores, tipografía, espacios y radios: `src/estilos/variables.css` (claro y oscuro).
 - Textos de la página: `src/contenido/textos.ts`. Personajes: `src/contenido/personajes.ts`.
-- Inicio: textos en `src/contenido/inicio.ts`. La fecha y el modelo de cada grabación salen de los archivos.
+- Inicio: textos en `src/contenido/inicio.ts`; lo que se ve en cada conversación, en `src/contenido/clientes.ts`, con una
+  prueba contra las grabaciones. Las cifras de los clientes salen de `contexto` en cada archivo.
+- Autor: `src/contenido/autor.ts` y `public/autor.jpg`, cuadrada, de menos de 40 KB y sin metadatos.
 - Al repetir `make eval`, actualiza `src/contenido/resultados.ts`: un elemento por conjunto de preguntas.
 - Lineamientos: se generan al compilar de `../data/docs/clientes/*.md`, los mismos archivos que indexa `make index`.
   `src/contenido/lineamientos.ts` arma las anclas con la regla de `src/quindara/rag/documentos.py`; una prueba las

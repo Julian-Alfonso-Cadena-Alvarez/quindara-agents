@@ -39,6 +39,17 @@
   color: var(--color-sobre-llamado);
 }
 
+/* El secundario, sobre la banda. */
+.banda {
+  border-color: var(--color-borde-banda);
+  background: transparent;
+  color: var(--color-sobre-banda);
+}
+
+.banda:hover {
+  border-color: currentcolor;
+}
+
 .boton[aria-disabled='true'] {
   border-color: var(--color-linea);
   background: transparent;

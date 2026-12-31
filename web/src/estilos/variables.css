@@ -22,6 +22,7 @@
   --color-recorrido: #c55b20; /* borde de lo consultado y cuotas vencidas */
   --color-banda: #0a4a5c;
   --color-sobre-banda: #ffffff; /* también sobre el pie */
+  --color-borde-banda: #7fb0bd; /* botón secundario sobre la banda */
   --color-pie: #06303c;
   --color-llamado: #ffd3b5;
   --color-sobre-llamado: #14232a;
@@ -47,12 +48,16 @@
   --texto-l: 1.1875rem;
   --texto-demo: 1.625rem; /* título de la demo: deja ver antes la conversación */
   --texto-xl: clamp(1.5rem, 1.15rem + 1.6vw, 2.125rem);
-  --texto-titular: clamp(1.875rem, 1.2rem + 2.6vw, 3rem);
+  --texto-titular: clamp(2.25rem, 1rem + 3.3vw, 3.625rem);
+  --texto-hoja: 1.5rem; /* títulos dentro de la hoja del inicio */
+  --texto-resultado: 1.75rem;
   --peso-normal: 400;
   --peso-medio: 600;
   --interlinea: 1.5;
   --interlinea-rotulo: 1.2;
   --interlinea-nota: 1.35;
+  --interlinea-titular: 1.05;
+  --apretado: -0.02em; /* entre letras, en los títulos grandes */
   --largo-linea: 62ch;
 
   /* Espacio */
@@ -63,6 +68,7 @@
   --espacio-5: 1.5rem;
   --espacio-6: 2.25rem;
   --espacio-7: 3.5rem;
+  --espacio-8: 5rem; /* arriba y abajo de cada franja del inicio */
 
   /* Medidas */
   --ancho-pagina: 72rem;
@@ -71,10 +77,14 @@
   --ancho-nodo: 17rem;
   --ancho-mensaje: 85%;
   --ancho-paso: 6.25rem; /* "Paso 44 de 44", el más ancho de dos cifras */
-  --ancho-rotulo: 15rem; /* títulos de sección del inicio, a la izquierda */
   --ancho-indice: 18rem;
   --ancho-tarjeta: 27rem;
-  --alto-ejemplo: 37.5rem; /* lo reserva mientras carga */
+  --monta-hoja: 9rem; /* lo que la hoja del inicio sube sobre la portada */
+  --foto-autor: 6rem; /* el archivo mide 240 px: nítida hasta el doble */
+  /* El ejemplo del inicio ya cargado, medido desde 360 px: lo reserva mientras llega. */
+  --alto-ejemplo: max(45.25rem, 63.5rem - 49vw);
+  --alto-ejemplo-medio: 48.5rem; /* desde 48rem */
+  --alto-ejemplo-ancho: 27.75rem; /* desde 60rem, con la base al lado */
   --alto-cuota: 1rem;
   --alto-control: 2.75rem;
   --alto-vacio: 14rem;
@@ -124,6 +134,7 @@
   --radio-redondo: 50%;
   --radio-pastilla: 999px;
   --sombra-flotante: 0 0.75rem 2rem rgb(18 22 42 / 30%);
+  --sombra-hoja: 0 1.5rem 3rem -1.25rem rgb(6 48 60 / 35%);
 
   /* Movimiento */
   --duracion-espera: 1200ms;

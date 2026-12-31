@@ -1,0 +1,127 @@
+.tarjeta {
+  --avatar-fondo-cliente: var(--color-linea);
+
+  display: grid;
+  gap: var(--espacio-4);
+  align-content: start;
+}
+
+.quien {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-4);
+}
+
+.nombre {
+  font-size: var(--texto-l);
+}
+
+.situacion,
+.mora {
+  margin-top: var(--espacio-1);
+  font-weight: var(--peso-medio);
+}
+
+.situacion {
+  color: var(--color-acento);
+}
+
+/* La misma marca de las cuotas vencidas, y además lo dice el texto. */
+.mora {
+  padding-left: var(--espacio-2);
+  border-left: var(--espacio-1) solid var(--color-recorrido);
+}
+
+.cifras {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-4);
+}
+
+.cargando {
+  position: absolute;
+}
+
+/* `contents` y no una caja: ocupa exactamente lo mismo que las cifras. */
+.reserva {
+  display: contents;
+  visibility: hidden;
+}
+
+.aviso {
+  color: var(--color-tinta-suave);
+}
+
+.cifra {
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+
+.creditos {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+.subtitulo {
+  margin: 0 0 var(--espacio-2);
+  font-size: var(--texto-m);
+  font-weight: var(--peso-medio);
+  line-height: var(--interlinea-rotulo);
+}
+
+.lista {
+  display: grid;
+  gap: var(--espacio-2);
+  padding-left: var(--espacio-5);
+  list-style: disc;
+}
+
+/* En línea, el relleno agranda el área táctil sin separar las filas de la lista. */
+.pregunta {
+  padding-block: var(--espacio-4);
+}
+
+.ver {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  font-weight: var(--peso-medio);
+}
+
+/* A la izquierda, la persona y sus cifras; a la derecha, su conversación. */
+@media (min-width: 48rem) and (max-width: 59.99rem) {
+  .tarjeta {
+    grid-template-areas:
+      'quien vas'
+      'cifras vas'
+      'cifras ver';
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--espacio-6);
+  }
+
+  .quien {
+    grid-area: quien;
+  }
+
+  .cifras {
+    grid-area: cifras;
+  }
+
+  .vasAVer {
+    grid-area: vas;
+  }
+
+  .pie {
+    grid-area: ver;
+  }
+}
+
+/* Las tres comparten filas: cada parte empieza a la misma altura. */
+@media (min-width: 60rem) {
+  .tarjeta {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+  }
+}

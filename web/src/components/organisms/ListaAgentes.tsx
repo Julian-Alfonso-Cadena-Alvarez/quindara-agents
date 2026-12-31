@@ -1,6 +1,8 @@
+import { Avatar } from '../atoms/Avatar.tsx'
 import estilos from './ListaAgentes.module.css'
 
 export interface AgenteListado {
+  codigo: string
   nombre: string
   texto: string
   disponible: boolean
@@ -9,15 +11,17 @@ export interface AgenteListado {
 
 export function ListaAgentes({ agentes }: { agentes: readonly AgenteListado[] }) {
   return (
-    <ul className={estilos.lista}>
-      {agentes.map(({ nombre, texto, disponible, estado }) => (
-        <li
-          key={nombre}
-          className={disponible ? `${estilos.agente} ${estilos.disponible}` : estilos.agente}
-        >
-          <h3 className={estilos.nombre}>{nombre}</h3>
-          <p className={estilos.estado}>{estado}</p>
-          <p className={estilos.texto}>{texto}</p>
+    <ul>
+      {agentes.map(({ codigo, nombre, texto, disponible, estado }) => (
+        <li key={codigo} className={estilos.agente}>
+          <div className={estilos.quien}>
+            <Avatar quien={codigo} />
+            <div>
+              <h3 className={estilos.nombre}>{nombre}</h3>
+              <p className={disponible ? estilos.disponible : estilos.estado}>{estado}</p>
+            </div>
+          </div>
+          <p>{texto}</p>
         </li>
       ))}
     </ul>

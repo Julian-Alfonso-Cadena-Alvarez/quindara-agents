@@ -1,39 +1,41 @@
-.lista {
-  display: grid;
-  gap: var(--espacio-3);
-}
-
-/* Borde punteado, como en el recorrido de la demo: todavía no ocurre. */
 .agente {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--espacio-1) var(--espacio-4);
-  padding: var(--espacio-3) var(--espacio-4);
-  border: var(--trazo) dashed var(--color-borde-control);
-  border-radius: var(--radio-m);
+  display: grid;
+  gap: var(--espacio-2) var(--espacio-5);
+  align-items: center;
+  padding-block: var(--espacio-4);
 }
 
-.disponible {
-  border: var(--trazo-fuerte) solid var(--color-acento);
-  background: var(--color-acento-tenue);
+.agente:first-child {
+  padding-top: 0;
+}
+
+.agente + .agente {
+  border-top: var(--trazo) solid var(--color-linea);
+}
+
+.quien {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
 }
 
 .nombre {
   font-size: var(--texto-l);
 }
 
-.estado {
+.estado,
+.disponible {
   color: var(--color-tinta-suave);
   font-size: var(--texto-s);
 }
 
-.disponible .estado {
+.disponible {
   color: var(--color-acento);
   font-weight: var(--peso-medio);
 }
 
-.texto {
-  flex: 1 0 100%;
+@media (min-width: 48rem) {
+  .agente {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
 }
