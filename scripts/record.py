@@ -4,10 +4,10 @@ Uso: `uv run python scripts/record.py [id ...] [--salida CARPETA] [--pausa SEGUN
 
 Los guiones están en `scripts/guiones.json`; sin ids se graba solo el primero. Usa la app real y la
 base local (`make up seed`). Cada grabación se guarda solo si todos sus turnos cumplen el guion y
-todas sus cifras existen en los datos del cliente; si no, muestra el motivo y no la escribe.
+todas sus cifras existen en los datos de la persona; si no, muestra el motivo y no la escribe.
 
 `--solo-ficha` no llama al modelo: actualiza la ficha de la persona en grabaciones que ya existen,
-sin tocar la conversación.
+sin tocar la conversación. Solo en las del canal de clientes.
 """
 
 from __future__ import annotations
@@ -20,10 +20,10 @@ import sys
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 import psycopg
-from pydantic import AwareDatetime, BaseModel, Field, TypeAdapter
+from pydantic import AwareDatetime, BaseModel, Field, TypeAdapter, model_validator
 
 RAIZ = Path(__file__).resolve().parents[1]
 if __package__ in (None, ""):
@@ -31,27 +31,33 @@ if __package__ in (None, ""):
     sys.path[:0] = [str(RAIZ), str(RAIZ / "data")]
 
 from evals.casos import (  # noqa: E402
-    CANAL,
+    Canal,
     Caso,
+    Cifras,
     Identificador,
     Texto,
-    TurnoEsperado,
     TurnoFallido,
     atendio,
     correr_caso,
 )
-from evals.cifras import cifras_del_cliente, cifras_sin_sustento  # noqa: E402
-from evals.conversacion import Conversador, EventoMedido  # noqa: E402
+from evals.cifras import (  # noqa: E402
+    CifrasCliente,
+    cifras_de_colaborador,
+    cifras_del_cliente,
+    cifras_sin_sustento,
+)
+from evals.conversacion import Conversador, Decidido, EventoMedido  # noqa: E402
 from evals.entorno import (  # noqa: E402
     PAUSA_S,
     avisos_de_datos,
     exigir_lineamientos,
     preparar_consola,
 )
-from evals.politicas import escucha_politicas  # noqa: E402
+from evals.politicas import escucha_consultas  # noqa: E402
 from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE  # noqa: E402
 from quindara.agents.cobranza.agent import NOMBRE as COBRANZA  # noqa: E402
 from quindara.api.app import app  # noqa: E402
+from quindara.api.vacaciones import Saldo  # noqa: E402
 from quindara.config import (  # noqa: E402
     ZONA,
     ConfigLLM,
@@ -60,10 +66,20 @@ from quindara.config import (  # noqa: E402
     fecha_referencia_desde_entorno,
 )
 from quindara.db.migrate import obtener_database_url  # noqa: E402
-from quindara.ficha import Ficha, crear_ficha  # noqa: E402
+from quindara.ficha import (  # noqa: E402
+    Ficha,
+    FichaColaborador,
+    crear_ficha,
+    crear_ficha_colaborador,
+)
 from quindara.orchestrator.enrutador import MOTIVO_NEUTRO  # noqa: E402
 from quindara.personajes import PERSONAJES  # noqa: E402
+from quindara.sesion import Sesion  # noqa: E402
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres  # noqa: E402
+from quindara.tools.talento import (  # noqa: E402
+    RepositorioTalento,
+    RepositorioTalentoPostgres,
+)
 
 GUIONES = RAIZ / "scripts" / "guiones.json"
 WEB = RAIZ / "web"
@@ -82,6 +98,8 @@ class GrabacionRechazada(Exception):
 
 class Guion(Caso):
     titulo: Texto
+    # Pide fechas fijas que ese día dejan de servir. La grabadora se niega y hay que cambiarlas.
+    grabar_antes_de: date | None = None
 
 
 class EventoGrabado(BaseModel):
@@ -97,10 +115,22 @@ class DecisionGrabada(BaseModel):
     estado: Literal["aprobado", "rechazado"]
 
 
+class DecisionVacaciones(BaseModel):
+    """La del jefe sobre la solicitud que se pidió en ese turno, como la respondió la API."""
+
+    solicitud_id: int
+    estado: Literal["aprobada", "rechazada"]
+    saldo: Saldo  # el de la conversación al decidir
+
+
+def _falta(valor: object) -> bool:
+    return valor is None
+
+
 class TurnoGrabado(BaseModel):
     mensaje_usuario: str
     eventos: list[EventoGrabado]
-    decision: DecisionGrabada | None = Field(default=None, exclude_if=lambda d: d is None)
+    decision: DecisionGrabada | DecisionVacaciones | None = Field(default=None, exclude_if=_falta)
 
 
 class EntradaIndice(BaseModel):
@@ -114,13 +144,25 @@ class Grabacion(BaseModel):
     version: Literal[1] = 1
     id: Identificador
     titulo: Texto
-    canal: Literal["clientes", "interno"]
+    canal: Canal
     persona_id: int
     personaje: Texto
     fecha_grabacion: AwareDatetime
     modelo: Texto
-    contexto: Ficha | None = None  # las grabaciones anteriores a la ficha no lo traen
+    # La ficha de la persona: una clienta trae `contexto` y una colaboradora, `colaborador`.
+    contexto: Ficha | None = Field(default=None, exclude_if=_falta)
+    colaborador: FichaColaborador | None = Field(default=None, exclude_if=_falta)
     turnos: list[TurnoGrabado]
+
+    @model_validator(mode="after")
+    def _ficha_de_su_canal(self) -> Self:
+        if self.canal == "clientes":
+            # `contexto` puede faltar: las grabaciones anteriores a la ficha no lo traen.
+            if self.colaborador is not None:
+                raise ValueError("una grabación de clientes no lleva la ficha `colaborador`")
+        elif self.colaborador is None or self.contexto is not None:
+            raise ValueError("una grabación interna lleva la ficha `colaborador` y no `contexto`")
+        return self
 
 
 _GUIONES = TypeAdapter(list[Guion])
@@ -137,6 +179,16 @@ def leer_guiones(ruta: Path = GUIONES) -> list[Guion]:
 # --- Grabar ---
 
 
+def exigir_vigentes(guiones: Sequence[Guion], hoy: date) -> None:
+    """`GrabacionRechazada` si alguno pide fechas que `hoy` ya no sirven."""
+    for guion in guiones:
+        if guion.grabar_antes_de is not None and hoy >= guion.grabar_antes_de:
+            raise GrabacionRechazada(
+                f"Desde el {guion.grabar_antes_de} las fechas que pide {guion.id} ya no sirven: "
+                "cambia las fechas y `grabar_antes_de` en scripts/guiones.json"
+            )
+
+
 def turnos_sin_motivo(turnos: Sequence[Sequence[EventoMedido]]) -> list[int]:
     """Turnos con el motivo neutro: la página existe para mostrar por qué se eligió al agente."""
     return [
@@ -146,15 +198,26 @@ def turnos_sin_motivo(turnos: Sequence[Sequence[EventoMedido]]) -> list[int]:
     ]
 
 
-def _decision(turno: TurnoEsperado, eventos: Sequence[EventoMedido]) -> DecisionGrabada | None:
+def _decision(decidido: Decidido | None) -> DecisionGrabada | DecisionVacaciones | None:
     """`correr_caso` ya la tomó por la API; si no se pudo, no hay grabación."""
-    if turno.decision is None:
+    if decidido is None:
         return None
-    pedido = next(e.datos["id"] for e in reversed(eventos) if e.evento == "pendiente_aprobacion")
-    estado: Literal["aprobado", "rechazado"] = (
-        "aprobado" if turno.decision == "aprobar" else "rechazado"
+    if decidido.tipo == "acuerdo":
+        return DecisionGrabada.model_validate(
+            {"acuerdo_id": decidido.id, "estado": decidido.estado}
+        )
+    return DecisionVacaciones.model_validate(
+        {"solicitud_id": decidido.id, "estado": decidido.estado, "saldo": decidido.saldo}
     )
-    return DecisionGrabada(acuerdo_id=pedido, estado=estado)
+
+
+def _por_conversacion(talento: RepositorioTalento, persona_id: int, hoy: date) -> Cifras:
+    """Las de la colaboradora: cambian con lo que pide y le aprueban en la conversación."""
+
+    def cifras(session_id: str) -> CifrasCliente:
+        return cifras_de_colaborador(talento, Sesion("interno", persona_id, session_id), hoy)
+
+    return cifras
 
 
 async def grabar(
@@ -164,18 +227,30 @@ async def grabar(
     hoy: date,
     config: ConfigLLM,
     consultado: Callable[[], str] | None = None,
+    talento: RepositorioTalento | None = None,
 ) -> Grabacion:
     """Corre el guion y devuelve la grabación, o `GrabacionRechazada` si algún turno no cumple.
 
-    `consultado`: lo que leyó Atención al cliente en el último turno, para comprobar sus cifras.
+    `consultado`: lo que leyó en el último turno quien responde con documentos, para comprobar sus
+    cifras. `talento` solo hace falta en el canal interno.
     """
-    cliente = cifras_del_cliente(repositorio, guion.persona_id, hoy)
+    # Antes de llamar al modelo: si faltan datos, no se gasta cupo.
+    persona: Cifras
+    contexto, colaborador = None, None
+    if guion.canal == "clientes":
+        persona = cifras_del_cliente(repositorio, guion.persona_id, hoy)
+        contexto = crear_ficha(repositorio, guion.persona_id, hoy)
+    else:
+        if talento is None:
+            raise ValueError("Los guiones del canal interno necesitan `talento`")
+        persona = _por_conversacion(talento, guion.persona_id, hoy)
+        colaborador = crear_ficha_colaborador(talento, guion.persona_id, hoy)
     fecha = datetime.now(ZONA).replace(microsecond=0)
     try:
-        session_id, turnos = await correr_caso(guion, conversador, cliente, consultado)
+        corrida = await correr_caso(guion, conversador, persona, consultado)
     except TurnoFallido as fallo:
         raise GrabacionRechazada(str(fallo)) from None
-    if sin_motivo := turnos_sin_motivo(turnos):
+    if sin_motivo := turnos_sin_motivo(corrida.turnos):
         raise GrabacionRechazada(
             f"El motivo del orquestador no se pudo mostrar en los turnos {sin_motivo}: "
             "vuelve a grabar"
@@ -183,28 +258,33 @@ async def grabar(
     grabacion = Grabacion(
         id=guion.id,
         titulo=guion.titulo,
-        canal=CANAL,
+        canal=guion.canal,
         persona_id=guion.persona_id,
         personaje=next(
-            p.nombre for p in PERSONAJES if (p.canal, p.persona_id) == (CANAL, guion.persona_id)
+            p.nombre
+            for p in PERSONAJES
+            if (p.canal, p.persona_id) == (guion.canal, guion.persona_id)
         ),
         fecha_grabacion=fecha,
         modelo="modelo-falso" if config.proveedor == "falso" else config.modelo,
-        contexto=crear_ficha(repositorio, guion.persona_id, hoy),
+        contexto=contexto,
+        colaborador=colaborador,
         turnos=[
             TurnoGrabado(
                 mensaje_usuario=esperado.mensaje,
                 eventos=[
                     EventoGrabado(t_ms=e.t_ms, evento=e.evento, datos=e.datos) for e in eventos
                 ],
-                decision=_decision(esperado, eventos),
+                decision=_decision(corrida.decisiones.get(numero)),
             )
-            for esperado, eventos in zip(guion.turnos, turnos, strict=True)
+            for numero, (esperado, eventos) in enumerate(
+                zip(guion.turnos, corrida.turnos, strict=True), start=1
+            )
         ],
     )
     contenido = _a_json(grabacion)
     if (
-        session_id in contenido.lower()
+        corrida.session_id in contenido.lower()
         or (config.api_key and config.api_key in contenido)
         or _CREDENCIAL.search(contenido)
     ):
@@ -213,7 +293,7 @@ async def grabar(
 
 
 def con_ficha(grabacion: Grabacion, repositorio: RepositorioCuenta) -> Grabacion:
-    """La misma conversación con la ficha de su persona, a la fecha en que se grabó.
+    """La misma conversación con la ficha de su clienta, a la fecha en que se grabó.
 
     `GrabacionRechazada` si la base ya no es la de la grabación: alguna cifra de las respuestas no
     está en ella.
@@ -303,14 +383,15 @@ async def _grabar_todos(
     for aviso in avisos_de_datos(conninfo, fecha):
         print(f"AVISO: {aviso}", file=sys.stderr)
     repositorio = RepositorioCuentaPostgres(conninfo)
+    talento = RepositorioTalentoPostgres(conninfo)
     conversador = Conversador(app, pausa)
-    exigir_lineamientos(conninfo)
+    exigir_lineamientos(conninfo, {g.canal for g in elegidos})
     for guion in elegidos:
         print(f"Grabando {guion.id} ({len(guion.turnos)} turnos)...", flush=True)
         try:
-            with escucha_politicas(app) as consultado:
+            with escucha_consultas(app) as consultado:
                 grabacion = await grabar(
-                    guion, conversador, repositorio, fecha, config, consultado.tomar
+                    guion, conversador, repositorio, fecha, config, consultado.tomar, talento
                 )
         except GrabacionRechazada as error:
             raise GrabacionRechazada(f"No se guardó {guion.id}:\n{error}") from None
@@ -322,6 +403,12 @@ async def _grabar_todos(
 
 def _actualizar_fichas(elegidos: Sequence[Guion], salida: Path) -> None:
     """Primero las calcula todas: si una falla, no queda ninguna a medias."""
+    for guion in elegidos:
+        if guion.canal != "clientes":
+            raise GrabacionRechazada(
+                f"No se actualizó {guion.id}: --solo-ficha es para las grabaciones de clientes; "
+                "esta hay que volver a grabarla completa"
+            )
     repositorio = RepositorioCuentaPostgres(obtener_database_url())
     nuevas = []
     for guion in elegidos:
@@ -366,6 +453,7 @@ def main(argumentos: Sequence[str] | None = None) -> int:
         # Antes de llamar al modelo, para no gastar cupo en algo que no se podrá guardar.
         exigir_destino(args.salida, config)
         leer_indice(args.salida)
+        exigir_vigentes(elegidos, fecha_referencia_desde_entorno())
         asyncio.run(_grabar_todos(elegidos, args.salida, args.pausa, config, orden))
         return 0
     except GrabacionRechazada as error:

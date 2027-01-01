@@ -13,13 +13,13 @@ from quindara.agents.cobranza import agent as cobranza
 from quindara.agents.comun import AgenteChat
 from quindara.agents.estado_cuenta import agent as estado_cuenta
 from quindara.agents.talento_humano import agent as talento_humano
+from quindara.agents.talento_humano.eventos import datos_de
 from quindara.api.acceso import Modo
-from quindara.api.certificados import Conninfo, repositorio_cuenta
+from quindara.api.certificados import Conninfo, repositorio_cuenta, repositorio_talento
 from quindara.api.sesion import SesionDePeticion
 from quindara.tools.atencion import RepositorioAtencionPostgres
 from quindara.tools.cobranza import RepositorioCobranza, RepositorioCobranzaPostgres
 from quindara.tools.cuenta import RepositorioCuenta
-from quindara.tools.talento import RepositorioTalentoPostgres
 
 
 def agente_estado_cuenta(
@@ -77,8 +77,9 @@ def agente_talento_humano(conninfo: Conninfo) -> AgenteChat:
         "ningún agente: si los pide, también va aquí, para explicarle que no se pueden mostrar. "
         "Atiende saludos y agradecimientos.",
         talento_humano.PROMPT,
-        partial(talento_humano.crear_agente, repositorio=RepositorioTalentoPostgres(conninfo)),
+        partial(talento_humano.crear_agente, repositorio=repositorio_talento(conninfo)),
         leer_citas,
+        datos_de,
     )
 
 
@@ -93,8 +94,8 @@ def agentes_del_canal(
     """Registro de agentes por canal. De aquí salen el prompt y las opciones del orquestador."""
     if abierta.sesion.canal == "clientes":
         return (estado_de_cuenta, atencion_al_cliente, de_cobranza)
-    # Solo en local: el canal interno no está abierto en el chat en vivo público.
-    if abierta.sesion.canal == "interno" and modo == "local":
+    # En el chat en vivo público se entra con el mismo código y los mismos topes que en clientes.
+    if abierta.sesion.canal == "interno" and modo != "off":
         return (talento_del_canal,)
     return ()
 

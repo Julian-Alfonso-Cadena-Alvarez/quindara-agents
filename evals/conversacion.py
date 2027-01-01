@@ -11,20 +11,25 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from collections.abc import Callable, MutableMapping
+from collections.abc import Callable, Mapping, MutableMapping
 from dataclasses import dataclass
 from time import perf_counter
 from typing import Any, Literal
 
 from starlette.types import ASGIApp
 
-from quindara.tools.cobranza import EstadoAcuerdo
-
 type Decision = Literal["aprobar", "rechazar"]
+type TipoPendiente = Literal["acuerdo", "vacaciones"]
+
+# Por el `tipo` del evento `pendiente_aprobacion`, la ruta donde se decide.
+_RUTAS: Mapping[str, tuple[TipoPendiente, str]] = {
+    "acuerdo": ("acuerdo", "acuerdos"),
+    "vacaciones": ("vacaciones", "vacaciones"),
+}
 
 
 class ErrorChat(RuntimeError):
-    """`/chat` no respondió un flujo de eventos completo, o no se pudo decidir un acuerdo."""
+    """`/chat` no respondió un flujo de eventos completo, o no se pudo decidir lo pendiente."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +37,16 @@ class EventoMedido:
     t_ms: int  # desde que se envió el mensaje
     evento: str
     datos: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class Decidido:
+    """Lo que respondió la API al aprobar o rechazar."""
+
+    tipo: TipoPendiente
+    id: int
+    estado: str
+    saldo: dict[str, str] | None  # los días de la conversación; solo en vacaciones
 
 
 class Conversador:
@@ -63,17 +78,23 @@ class Conversador:
         finally:
             self._ultimo = perf_counter()
 
-    async def decidir(self, session_id: str, acuerdo_id: int, decision: Decision) -> EstadoAcuerdo:
-        """Aprueba o rechaza un acuerdo como lo hace la página: con la sesión que lo pidió."""
+    async def decidir(self, session_id: str, tipo: str, id: int, decision: Decision) -> Decidido:
+        """Aprueba o rechaza lo pendiente como lo hace la página: con la sesión que lo pidió.
+
+        `tipo` e `id` son los del evento `pendiente_aprobacion`.
+        """
+        if tipo not in _RUTAS:
+            raise ErrorChat(f"no se sabe cómo decidir algo de tipo {tipo}")
+        conocido, recurso = _RUTAS[tipo]
         partes: list[bytes] = []
-        ruta = f"/acuerdos/{acuerdo_id}/aprobar"
+        ruta = f"/{recurso}/{id}/aprobar"
         estado = await _pedir(
             self._app, ruta, {"decision": decision}, partes.append, session_id=session_id
         )
         if estado != 200:
             raise ErrorChat(f"{ruta} respondió {estado}")
-        resultado: EstadoAcuerdo = json.loads(b"".join(partes))["estado"]
-        return resultado
+        datos = json.loads(b"".join(partes))
+        return Decidido(conocido, id, datos["estado"], datos.get("saldo"))
 
 
 async def _conversar(app: ASGIApp, cuerpo: dict[str, Any]) -> list[EventoMedido]:

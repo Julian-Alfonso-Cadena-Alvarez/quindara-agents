@@ -6,10 +6,11 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from functools import partial
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 import pytest
@@ -18,7 +19,9 @@ from fastapi.testclient import TestClient
 from generator.generacion import DatosSinteticos
 from quindara.agents.citas import leer_citas
 from quindara.agents.comun import AgenteChat
+from quindara.agents.estado_cuenta.calculos import formato_pesos
 from quindara.agents.talento_humano.agent import NOMBRE, PROMPT, crear_agente
+from quindara.agents.talento_humano.eventos import datos_de
 from quindara.agents.talento_humano.reglas import (
     SolicitudNoValida,
     contar_dias_habiles,
@@ -35,21 +38,32 @@ from quindara.llm.embeddings import Vector, vector_falso
 from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
 from quindara.sesion import Sesion, SesionRechazada, Turno, kwargs_de_sesion
 from quindara.tools.politicas import SeccionHallada
-from quindara.tools.talento import MesNomina, Solicitud, Vacaciones
+from quindara.tools.talento import (
+    Colaborador,
+    EstadoSolicitud,
+    MesNomina,
+    Solicitud,
+    Vacaciones,
+)
 from tests.unit.test_chat import cuerpo, leer_sse
 
 SECCIONES = leer_carpeta(DIRECTORIO_DOCUMENTOS / "interno")
 LAURA = 1
 HOY = date(2026, 12, 21)  # lunes; la fecha de los datos de `datos_cuenta`
-NOMBRES_ESTADO = {"pendiente": "Pendiente de aprobación", "aprobada": "Aprobada"}
+NOMBRES_ESTADO: dict[EstadoSolicitud, str] = {
+    "pendiente": "Pendiente de aprobación",
+    "aprobada": "Aprobada",
+}
 
 
 class RepositorioFalso:
-    """Los datos del generador, el reglamento real y las solicitudes en memoria."""
+    """Los datos del generador, el reglamento real y las solicitudes en memoria, cada una de la
+    conversación que la pidió."""
 
     def __init__(self, datos: DatosSinteticos) -> None:
         self._datos = datos
         self.solicitudes: list[tuple[int, Solicitud]] = []
+        self._de: dict[int, str] = {}  # la conversación de cada solicitud; `agregar` no le pone
         self.canales: list[str] = []
         self.consultados: set[int] = set()
 
@@ -67,27 +81,67 @@ class RepositorioFalso:
             for s in orden[:limite]
         )
 
-    def vacaciones(self, empleado_id: int) -> Vacaciones:
-        self.consultados.add(empleado_id)
-        [saldo] = [
-            v.dias_disponibles for v in self._datos.vacaciones if v.empleado_id == empleado_id
-        ]
-        return Vacaciones(saldo, tuple(s for e, s in self.solicitudes if e == empleado_id))
+    def vacaciones(self, sesion: Sesion) -> Vacaciones:
+        self.consultados.add(sesion.persona_id)
+        suyas = tuple(
+            s
+            for e, s in self.solicitudes
+            if e == sesion.persona_id and self._de.get(s.id) in (None, sesion.session_id)
+        )
+        aprobados = sum(
+            (s.dias for s in suyas if s.estado == "aprobada" and s.id in self._de), Decimal(0)
+        )
+        return Vacaciones(self._saldo(sesion.persona_id) - aprobados, suyas, aprobados)
 
     def crear_solicitud(
         self,
-        empleado_id: int,
+        sesion: Sesion,
         desde: date,
         hasta: date,
         dias: int,
         validar: Callable[[Vacaciones], None],
     ) -> int:
-        validar(self.vacaciones(empleado_id))
-        self.agregar(empleado_id, desde, hasta, dias)
+        validar(self.vacaciones(sesion))
+        self.agregar(sesion.persona_id, desde, hasta, dias)
+        self._de[len(self.solicitudes)] = sesion.session_id
         return len(self.solicitudes)
 
+    def solicitud(self, sesion: Sesion, solicitud_id: int) -> tuple[Solicitud, Vacaciones]:
+        if self._de.get(solicitud_id) != sesion.session_id:
+            raise LookupError
+        return self.solicitudes[solicitud_id - 1][1], self.vacaciones(sesion)
+
+    def decidir(
+        self,
+        sesion: Sesion,
+        solicitud_id: int,
+        estado: Literal["aprobada", "rechazada"],
+        quien: str,
+    ) -> tuple[Solicitud, Vacaciones] | None:
+        solicitud, _ = self.solicitud(sesion, solicitud_id)
+        if solicitud.estado != "pendiente":
+            return None
+        decidida = replace(solicitud, estado=estado)
+        self.solicitudes[solicitud_id - 1] = (sesion.persona_id, decidida)
+        return self.solicitud(sesion, solicitud_id)
+
+    def colaborador(self, empleado_id: int) -> Colaborador:
+        [cargo] = [e.cargo for e in self._datos.empleados if e.id == empleado_id]
+        return Colaborador(cargo, self._saldo(empleado_id))
+
+    def _saldo(self, empleado_id: int) -> Decimal:
+        [saldo] = [
+            v.dias_disponibles for v in self._datos.vacaciones if v.empleado_id == empleado_id
+        ]
+        return saldo
+
     def agregar(
-        self, empleado_id: int, desde: date, hasta: date, dias: int, estado: str = "pendiente"
+        self,
+        empleado_id: int,
+        desde: date,
+        hasta: date,
+        dias: int,
+        estado: EstadoSolicitud = "pendiente",
     ) -> None:
         numero = len(self.solicitudes) + 1
         nueva = Solicitud(numero, desde, hasta, Decimal(dias), estado, NOMBRES_ESTADO[estado])
@@ -145,7 +199,7 @@ def chat(
     modelos: Callable[..., None], guardados: list[Turno], repositorio_falso: RepositorioFalso
 ) -> Iterator[Chat]:
     crear = partial(crear_agente, repositorio=repositorio_falso, vectorizador=_vectorizar)
-    agente = AgenteChat(NOMBRE, "", PROMPT, crear, leer_citas)
+    agente = AgenteChat(NOMBRE, "", PROMPT, crear, leer_citas, datos_de)
     app.dependency_overrides[agentes_del_canal] = lambda: (agente,)
     app.dependency_overrides[agente_fijo] = lambda: agente
     with TestClient(app) as api:
@@ -209,6 +263,13 @@ def test_saldo_de_doce_dias(chat: Chat, repositorio_falso: RepositorioFalso) -> 
                 "nombre": "saldo_vacaciones",
                 "argumentos_sin_pii": {},
                 "resultado_resumido": "12 días disponibles",
+                "datos": {
+                    "tipo": "saldo_vacaciones",
+                    "disponibles": "12",
+                    "pendientes": "0",
+                    "puede_pedir": "12",
+                    "solicitudes": [],
+                },
             },
         ),
         ("respuesta", {"texto": "Tienes 12 días disponibles."}),
@@ -229,7 +290,17 @@ def test_saldo_con_solicitudes(chat: Chat, repositorio_falso: RepositorioFalso) 
     repositorio_falso.agregar(LAURA, date(2027, 1, 4), date(2027, 1, 8), 5)
     repositorio_falso.agregar(LAURA, date(2027, 3, 1), date(2027, 3, 2), 2, "aprobada")
     repositorio_falso.agregar(2, date(2027, 2, 1), date(2027, 2, 5), 5)
-    chat.preguntar(SALDO, "Listo.")
+    eventos = chat.preguntar(SALDO, "Listo.")
+    assert eventos[1][1]["datos"] == {
+        "tipo": "saldo_vacaciones",
+        "disponibles": "12",
+        "pendientes": "5",
+        "puede_pedir": "7",
+        "solicitudes": [
+            {"numero": 1, "estado": "Pendiente de aprobación"},
+            {"numero": 2, "estado": "Aprobada"},
+        ],
+    }
     resultado = chat.resultado()
     assert resultado["dias_disponibles"] == "12"
     assert resultado["dias_en_solicitudes_pendientes"] == "5"
@@ -255,6 +326,14 @@ def test_solicitud_queda_pendiente(chat: Chat, repositorio_falso: RepositorioFal
                 "nombre": "solicitar_vacaciones",
                 "argumentos_sin_pii": {"desde": "2027-01-04", "hasta": "2027-01-08"},
                 "resultado_resumido": "Solicitud 1 pendiente de aprobación",
+                "datos": {
+                    "tipo": "solicitud_vacaciones",
+                    "numero": 1,
+                    "desde": "2027-01-04",
+                    "hasta": "2027-01-08",
+                    "dias_habiles": "5",
+                    "estado": "Pendiente de aprobación",
+                },
             },
         ),
         ("pendiente_aprobacion", {"tipo": "vacaciones", "id": 1}),
@@ -295,6 +374,7 @@ def test_solicitud_que_no_se_crea(
     eventos = chat.preguntar(_solicitar(desde, hasta), "No se pudo.")
     assert [e for e, _ in eventos] == ["agente_activo", "herramienta", "respuesta"]
     assert eventos[1][1]["resultado_resumido"] == "No se creó la solicitud"
+    assert "datos" not in eventos[1][1]
     resultado = chat.resultado()
     assert resultado["creada"] is False
     assert motivo in resultado["mensaje"]
@@ -350,25 +430,61 @@ def test_desprendible_de_un_mes(chat: Chat, mes: str) -> None:
 def test_mes_sin_desprendible(chat: Chat, mes: str) -> None:
     eventos = chat.preguntar(LlamadaHerramienta("desprendible_nomina", {"mes": mes}), "No está.")
     assert eventos[1][1]["resultado_resumido"] == "Desprendible no encontrado"
+    assert "datos" not in eventos[1][1]
     resultado = chat.resultado()
     assert "de 2025-12 a 2026-11" in resultado["mensaje"]
     assert "$" not in str(resultado)
 
 
-def test_la_nomina_no_llega_a_los_registros_ni_a_los_eventos(
+def test_la_nomina_va_en_su_evento_y_nunca_en_los_registros(
     chat: Chat, datos_cuenta: DatosSinteticos, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """Los recibe la persona de la sesión, que ya los ve en la respuesta; los registros, no."""
     caplog.set_level(logging.INFO)
     fila = [n for n in datos_cuenta.nomina if n.empleado_id == LAURA][-1]
+    neto = fila.devengado - fila.deducciones
     eventos = chat.preguntar(
         LlamadaHerramienta("desprendible_nomina"), "Aquí está.", mensaje="¿Cuál es mi salario?"
     )
+    [(_, herramienta)] = [e for e in eventos if e[0] == "herramienta"]
+    datos = herramienta.pop("datos")
+    assert datos == {
+        "tipo": "desprendible",
+        "mes": "2026-11",
+        "devengado": formato_pesos(fila.devengado),
+        "deducciones": formato_pesos(fila.deducciones),
+        "neto": formato_pesos(neto),
+    }
     registros = "\n".join(r.getMessage() for r in caplog.records)
     assert "herramienta=desprendible_nomina" in registros
-    for valor in (fila.devengado, fila.deducciones, fila.devengado - fila.deducciones):
-        for escrito in (str(valor), str(int(valor)), f"{int(valor):,}".replace(",", ".")):
+    for valor in (fila.devengado, fila.deducciones, neto):
+        pesos = f"{int(valor):,}".replace(",", ".")
+        for escrito in (str(valor), str(int(valor)), pesos):
             assert escrito not in registros
-            assert escrito not in str(eventos)
+            assert escrito not in str(eventos)  # ya sin `datos`, tampoco en `resultado_resumido`
+
+
+@pytest.mark.parametrize(
+    "llamada",
+    [
+        LlamadaHerramienta("buscar_politicas_rrhh", {"consulta": "vacaciones"}),
+        LlamadaHerramienta("desprendible_nomina"),  # la base falla
+    ],
+    ids=["reglamento", "herramienta_que_fallo"],
+)
+def test_sin_datos_en_el_evento(
+    chat: Chat,
+    repositorio_falso: RepositorioFalso,
+    monkeypatch: pytest.MonkeyPatch,
+    llamada: LlamadaHerramienta,
+) -> None:
+    def fallar(empleado_id: int) -> tuple[MesNomina, ...]:
+        raise RuntimeError("sin base")
+
+    monkeypatch.setattr(repositorio_falso, "nomina", fallar)
+    eventos = chat.preguntar(llamada, "Listo.")
+    [(_, herramienta)] = [e for e in eventos if e[0] == "herramienta"]
+    assert "datos" not in herramienta
 
 
 # --- Reglamento ---

@@ -338,3 +338,18 @@ def test_eventos_de_una_consulta(red: Red, modelos: Callable[..., None]) -> None
     assert eventos[3] == ("consulta_agente", consulta | {"respuesta_resumida": "Sí.", "salto": 2})
     assert eventos[-1] == ("respuesta", {"texto": "Ya."})
     assert [e for e, _ in eventos[4:-1]] == ["herramienta"]
+
+
+def test_el_consultado_no_manda_datos(red: Red, modelos: Callable[..., None]) -> None:
+    """`datos` son de quien atiende; lo que usa un agente consultado no los lleva."""
+    agentes = tuple(replace(a, leer_datos=lambda nombre, _: {"de": nombre}) for a in red.agentes)
+    app.dependency_overrides[agentes_del_canal] = lambda: agentes
+    app.dependency_overrides[agente_fijo] = lambda: agentes[2]
+    modelos([A_ESTADO, MIRAR, "Nada vencido.", MIRAR, "Ya."])
+    with TestClient(app) as api:
+        eventos = leer_sse(api.post("/chat", json=cuerpo("Hola", persona_id=2)).text)
+    herramientas = [d for e, d in eventos if e == "herramienta"]
+    assert [(d["agente"], d.get("datos")) for d in herramientas] == [
+        ("estado_cuenta", None),
+        ("cobranza", {"de": "mirar"}),
+    ]

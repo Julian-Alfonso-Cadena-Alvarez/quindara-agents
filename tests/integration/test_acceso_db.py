@@ -190,6 +190,31 @@ def test_ficha(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
     assert revisar_codigo(base, codigo).codigo == MENSAJES_POR_CODIGO  # no gasta mensajes
 
 
+def test_ficha_de_la_colaboradora(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LIVE_MODE", "on")
+    monkeypatch.setenv("FECHA_REFERENCIA", AYER.isoformat())
+    limite = LimiteDeFallos()
+    monkeypatch.setitem(app.dependency_overrides, obtener_database_url, lambda: base)
+    monkeypatch.setitem(app.dependency_overrides, limite_de_fallos, lambda: limite)
+    codigo, _ = crear_codigo(base, "Acme")
+    [cargo] = [e.cargo for e in generar(AYER).empleados if e.id == 1]
+    with TestClient(app) as api:
+
+        def pedir(persona: int, **canal: str) -> httpx2.Response:
+            return api.post("/ficha", json={"persona_id": persona, "codigo_acceso": codigo} | canal)
+
+        laura = pedir(1, canal="interno")
+        assert (laura.status_code, laura.json()) == (
+            200,
+            {"fecha_datos": "2026-06-14", "cargo": cargo, "dias_disponibles": "12"},
+        )
+        mariana = pedir(1)  # sin canal, la de clientes
+        assert mariana.json() == pedir(1, canal="clientes").json()
+        assert (mariana.json()["dias_mora"], "cargo" in mariana.json()) == (0, False)
+        assert pedir(2, canal="interno").status_code == 404  # empleado que no es de la demo
+    assert revisar_codigo(base, codigo).codigo == MENSAJES_POR_CODIGO
+
+
 def test_datos_del_dia(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
     hoy = AYER + timedelta(days=1)
     monkeypatch.setenv("FECHA_REFERENCIA", hoy.isoformat())

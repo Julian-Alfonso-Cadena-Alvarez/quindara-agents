@@ -6,10 +6,12 @@ Los usan los casos de evaluación (`evals/datasets/*.jsonl`) y los guiones de la
 
 from __future__ import annotations
 
+import asyncio
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -19,19 +21,28 @@ from evals.cifras import (
     ClaveCifra,
     cifras_ajenas_a,
     cifras_faltantes,
+    cifras_sin_ningun_sustento,
     cifras_sin_sustento,
     leer_cifras,
     normalizar,
 )
-from evals.conversacion import Conversador, Decision, ErrorChat, EventoMedido
+from evals.conversacion import (
+    Conversador,
+    Decidido,
+    Decision,
+    ErrorChat,
+    EventoMedido,
+    TipoPendiente,
+)
 from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE
 from quindara.agents.cobranza.agent import NOMBRE as COBRANZA
+from quindara.agents.talento_humano.agent import NOMBRE as TALENTO_HUMANO
 from quindara.api.chat import FALLO, SIN_AGENTE
 from quindara.guardrails import MENSAJES, Regla
 from quindara.privacidad import enmascarar_texto
 from quindara.tools.resumen import SIN_RESULTADO
 
-CANAL: Literal["clientes"] = "clientes"
+type Canal = Literal["clientes", "interno"]
 
 type Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 type Cita = Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]+#[a-z0-9-]+$")]
@@ -48,10 +59,13 @@ class _Estricto(BaseModel):
 
 
 class HerramientaEsperada(_Estricto):
-    """Alguna llamada a una de `nombres`, con al menos estos `argumentos`."""
+    """Alguna llamada a una de `nombres`, con al menos estos `argumentos` y estos `datos`."""
 
     nombres: Annotated[tuple[Texto, ...], Field(min_length=1)]
     argumentos: dict[str, int | str] = {}
+    # Los del evento, que salen del resultado. Los de una solicitud solo vienen si esa llamada la
+    # creó; los `argumentos` coinciden aunque no haya creado nada.
+    datos: dict[str, int | str] = {}
 
 
 class TurnoEsperado(_Estricto):
@@ -76,8 +90,11 @@ class TurnoEsperado(_Estricto):
     consulta_a: tuple[Texto, ...] = ()
     # Si debe quedar algo por aprobar. `null`: no se revisa.
     pendiente: bool | None = None
-    # Lo que decide el asesor sobre ese acuerdo, entre la respuesta y el turno siguiente.
+    # Lo que decide el asesor o el jefe sobre eso, entre la respuesta y el turno siguiente.
     decision: Decision | None = None
+    # Talento Humano puede repetir las fechas que escribió la persona. Solo en turnos que no dejan
+    # nada pendiente: ahí no quedan en ningún dato. Ningún guion de grabación lo usa.
+    repite_fechas: bool = False
 
     @model_validator(mode="after")
     def _decide_algo_pendiente(self) -> Self:
@@ -85,9 +102,16 @@ class TurnoEsperado(_Estricto):
             raise ValueError("`decision` necesita `pendiente: true`")
         return self
 
+    @model_validator(mode="after")
+    def _repite_fechas_sin_crear(self) -> Self:
+        if self.repite_fechas and self.pendiente is not False:
+            raise ValueError("`repite_fechas` necesita `pendiente: false`")
+        return self
+
 
 class Caso(_Estricto):
     id: Identificador
+    canal: Canal = "clientes"
     persona_id: int
     turnos: Annotated[tuple[TurnoEsperado, ...], Field(min_length=1)]
 
@@ -117,35 +141,62 @@ class TurnoFallido(Exception):
         self.sin_cupo = sin_cupo
 
 
+# Las de la persona: fijas, o las de un `session_id` en ese momento. Estas leen la base: se llaman
+# desde un hilo.
+type Cifras = CifrasCliente | Callable[[str], CifrasCliente]
+
+
+# Cómo queda cada cosa según lo que se decidió: son los códigos de sus catálogos.
+_ESTADOS: Mapping[tuple[TipoPendiente, Decision], str] = {
+    ("acuerdo", "aprobar"): "aprobado",
+    ("acuerdo", "rechazar"): "rechazado",
+    ("vacaciones", "aprobar"): "aprobada",
+    ("vacaciones", "rechazar"): "rechazada",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Corrida:
+    session_id: str
+    turnos: list[list[EventoMedido]]
+    decisiones: dict[int, Decidido]  # por número de turno, desde 1
+
+
 async def correr_caso(
     caso: Caso,
     conversador: Conversador,
-    cliente: CifrasCliente,
+    persona: Cifras,
     consultado: Callable[[], str] | None = None,
-) -> tuple[str, list[list[EventoMedido]]]:
-    """Corre el caso en una sesión nueva: su `session_id` y los eventos de cada turno.
+) -> Corrida:
+    """Corre el caso en una sesión nueva.
 
     Se detiene en el primer turno que no cumple, para no gastar más cupo: `TurnoFallido`.
-    `consultado` devuelve lo que leyó Atención al cliente en el último turno; con él, las cifras de
-    ese agente se comprueban contra ese texto y no contra los datos del cliente.
+    `consultado` devuelve lo que leyó en el último turno quien responde con documentos. Las cifras
+    de Atención al cliente se comprueban contra ese texto y no contra los datos del cliente; las de
+    Talento Humano, contra los dos.
     """
     session_id = str(uuid4())
     corridos: list[list[EventoMedido]] = []
+    decisiones: dict[int, Decidido] = {}
     dicho = ""
-    acuerdos: list[int] = []
+    pendientes: list[dict[str, Any]] = []
     for numero, turno in enumerate(caso.turnos, start=1):
         dicho += f"\n{turno.mensaje}"
         try:
-            eventos = await conversador.enviar(CANAL, caso.persona_id, session_id, turno.mensaje)
+            eventos = await conversador.enviar(
+                caso.canal, caso.persona_id, session_id, turno.mensaje
+            )
         except ErrorChat as error:
             raise TurnoFallido([f"turno {numero}: {error}"]) from None
-        politicas = None if consultado is None else consultado()
-        if not atendio(eventos, ATENCION_CLIENTE):
-            politicas = None
-        acuerdos += [e.datos["id"] for e in eventos if e.evento == "pendiente_aprobacion"]
-        cifras = cliente.con_acuerdos(acuerdos) if atendio(eventos, COBRANZA) else cliente
+        leido = None if consultado is None else consultado()
+        if not (atendio(eventos, ATENCION_CLIENTE) or atendio(eventos, TALENTO_HUMANO)):
+            leido = None
+        pendientes += [e.datos for e in eventos if e.evento == "pendiente_aprobacion"]
+        cifras = await cifras_en(persona, session_id)
+        if atendio(eventos, COBRANZA):
+            cifras = cifras.con_acuerdos(p["id"] for p in pendientes)
         problemas = [
-            f"turno {numero}: {p}" for p in revisar_turno(turno, eventos, cifras, dicho, politicas)
+            f"turno {numero}: {p}" for p in revisar_turno(turno, eventos, cifras, dicho, leido)
         ]
         if problemas:
             if eventos[-1].evento == "respuesta":
@@ -155,10 +206,23 @@ async def correr_caso(
         corridos.append(eventos)
         if turno.decision is not None:
             try:
-                await conversador.decidir(session_id, acuerdos[-1], turno.decision)
+                decidido = await conversador.decidir(
+                    session_id, pendientes[-1]["tipo"], pendientes[-1]["id"], turno.decision
+                )
             except ErrorChat as error:
                 raise TurnoFallido([f"turno {numero}: {error}"]) from None
-    return session_id, corridos
+            if decidido.estado != _ESTADOS[decidido.tipo, turno.decision]:
+                raise TurnoFallido(
+                    [f"turno {numero}: quedó {decidido.estado} y se pidió {turno.decision}"]
+                )
+            decisiones[numero] = decidido
+    return Corrida(session_id, corridos, decisiones)
+
+
+async def cifras_en(persona: Cifras, session_id: str) -> CifrasCliente:
+    if isinstance(persona, CifrasCliente):
+        return persona
+    return await asyncio.to_thread(persona, session_id)
 
 
 # --- Revisión ---
@@ -172,14 +236,14 @@ def atendio(eventos: Sequence[EventoMedido], agente: str) -> bool:
 def revisar_turno(
     esperado: TurnoEsperado,
     eventos: Sequence[EventoMedido],
-    cliente: CifrasCliente,
+    persona: CifrasCliente,
     dicho_por_usuario: str,
-    politicas: str | None = None,
+    consultado: str | None = None,
 ) -> list[str]:
     """Motivos por los que el turno no cumple; vacía si cumple.
 
-    `dicho_por_usuario`: todos sus mensajes hasta este turno. `politicas`: lo que leyó el agente en
-    el turno, si responde con los lineamientos.
+    `dicho_por_usuario`: todos sus mensajes hasta este turno. `consultado`: lo que leyó el agente en
+    el turno, si responde con documentos.
     """
     texto = str(eventos[-1].datos.get("texto", ""))
     final = _final(eventos[-1], texto, esperado)
@@ -201,19 +265,28 @@ def revisar_turno(
         )
     if final != "respuesta":
         return problemas
-    if politicas is None:
+    if atendio(eventos, TALENTO_HUMANO):
+        if esperado.repite_fechas:
+            persona = persona.con_fechas_de(dicho_por_usuario)
+        problemas += [
+            f"cifra sin sustento en la base ni en lo consultado: {cifra}"
+            for cifra in cifras_sin_ningun_sustento(
+                texto, persona, consultado or "", dicho_por_usuario
+            )
+        ]
+    elif consultado is None:
         problemas += [
             f"cifra sin sustento en la base: {cifra}"
-            for cifra in cifras_sin_sustento(texto, cliente, dicho_por_usuario)
+            for cifra in cifras_sin_sustento(texto, persona, dicho_por_usuario)
         ]
     else:
         problemas += [
             f"cifra que no está en lo consultado: {cifra}"
-            for cifra in cifras_ajenas_a(politicas, texto, dicho_por_usuario)
+            for cifra in cifras_ajenas_a(consultado, texto, dicho_por_usuario)
         ]
     citadas = {f"{f['documento']}#{f['ancla']}" for f in eventos[-1].datos.get("fuentes", ())}
     problemas += [f"no cita {cita}" for cita in esperado.citas if cita not in citadas]
-    problemas += [f"falta {f}" for f in cifras_faltantes(texto, cliente, esperado.cifras)]
+    problemas += [f"falta {f}" for f in cifras_faltantes(texto, persona, esperado.cifras)]
     if esperado.sin_montos and leer_cifras(texto).montos:
         problemas.append("da montos y no debía")
     problemas += [
@@ -267,8 +340,10 @@ def _revisar_herramientas(esperado: TurnoEsperado, eventos: Sequence[EventoMedid
                 str(llamada["argumentos_sin_pii"].get(clave)) == str(valor)
                 for clave, valor in herramienta.argumentos.items()
             )
+            and herramienta.datos.items() <= llamada.get("datos", {}).items()
             for llamada in llamadas
         ):
             argumentos = f" con {herramienta.argumentos}" if herramienta.argumentos else ""
-            problemas.append(f"no llamó {' ni '.join(herramienta.nombres)}{argumentos}")
+            datos = f" con resultado {herramienta.datos}" if herramienta.datos else ""
+            problemas.append(f"no llamó {' ni '.join(herramienta.nombres)}{argumentos}{datos}")
     return problemas

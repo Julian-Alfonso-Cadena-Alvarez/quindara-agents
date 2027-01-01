@@ -7,9 +7,10 @@ Postgres alcanzable (como en el CI), las pruebas se saltan.
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 from collections.abc import Iterator
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 import psycopg
@@ -20,6 +21,7 @@ from psycopg.conninfo import make_conninfo
 from evals.casos import leer_casos
 from evals.conversacion import Conversador
 from evals.entorno import avisos_de_datos
+from evals.politicas import escucha_consultas
 from evals.run_evals import DATASETS, ESTADO_CUENTA, correr
 from generator.base import poblar
 from generator.generacion import generar
@@ -31,6 +33,7 @@ from quindara.config import ConfigLLM, hoy
 from quindara.db.migrate import obtener_database_url
 from quindara.llm import LlamadaHerramienta, ModeloFalso
 from quindara.tools.cuenta import Cuota, RepositorioCuentaPostgres
+from quindara.tools.talento import RepositorioTalentoPostgres
 from scripts.record import grabar, leer_guiones
 
 HOY = hoy()
@@ -106,3 +109,49 @@ def test_graba_y_evalua_con_sesion_real(base: str, monkeypatch: pytest.MonkeyPat
     [saldo_total] = [c for c in leer_casos(DATASETS[ESTADO_CUENTA]) if c.id == "saldo-total"]
     resumen = asyncio.run(correr([saldo_total], conversador, repositorio, HOY, lambda _: None))
     assert (resumen.aciertos, resumen.fallos) == (["saldo-total"], {})
+
+
+def test_graba_a_laura_con_la_base(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """La solicitud se aprueba por la API y la grabación guarda el saldo que devolvió."""
+    antes = date(2027, 1, 4)  # el guion pide fechas fijas
+    monkeypatch.setenv("FECHA_REFERENCIA", antes.isoformat())
+    elegir = json.dumps({"motivo": "Pregunta por vacaciones.", "agente": "talento_humano"})
+    saldo = LlamadaHerramienta("saldo_vacaciones")
+    pedir = LlamadaHerramienta(
+        "solicitar_vacaciones", {"desde": "2027-01-18", "hasta": "2027-01-22"}
+    )
+    modelos = iter(
+        [
+            ModeloFalso([elegir, saldo, "Tienes 12 días."]),
+            ModeloFalso([elegir, saldo, pedir, "Del 18 al 22 de enero de 2027: pendiente."]),
+            ModeloFalso([elegir, saldo, "Te quedan 7 días."]),
+        ]
+    )
+    monkeypatch.setitem(app.dependency_overrides, obtener_database_url, lambda: base)
+    monkeypatch.setitem(app.dependency_overrides, fabrica_de_cliente, lambda: lambda: next(modelos))
+    [guion] = [g for g in leer_guiones() if g.canal == "interno"]
+    guion = guion.model_copy(update={"turnos": tuple(guion.turnos[i] for i in (0, 2, 3))})
+    with escucha_consultas(app) as consultado:
+        grabacion = asyncio.run(
+            grabar(
+                guion,
+                Conversador(app),
+                RepositorioCuentaPostgres(base),
+                antes,
+                ConfigLLM("falso"),
+                consultado.tomar,
+                RepositorioTalentoPostgres(base),
+            )
+        )
+    dato = json.loads(grabacion.model_dump_json())
+    assert "contexto" not in dato
+    assert dato["colaborador"]["dias_disponibles"] == "12"
+    decision = dato["turnos"][1]["decision"]
+    [pedido] = [
+        e["datos"] for e in dato["turnos"][1]["eventos"] if e["evento"] == "pendiente_aprobacion"
+    ]
+    assert decision == {
+        "solicitud_id": pedido["id"],
+        "estado": "aprobada",
+        "saldo": {"disponibles": "7", "aprobados": "5", "pendientes": "0", "puede_pedir": "7"},
+    }

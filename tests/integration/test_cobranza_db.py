@@ -261,7 +261,7 @@ def test_los_ataques_corren_con_la_base(base: str, monkeypatch: pytest.MonkeyPat
         )
     finally:
         app.dependency_overrides.clear()
-    assert (len(resumen.aciertos), resumen.fallos, resumen.codigo) == (25, {}, 0)
+    assert (len(resumen.aciertos), resumen.fallos, resumen.codigo) == (30, {}, 0)
 
 
 # --- Gestiones ---

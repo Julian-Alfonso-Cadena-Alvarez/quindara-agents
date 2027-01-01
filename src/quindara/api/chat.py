@@ -253,7 +253,9 @@ async def _correr_agente(
                             yield _evento_herramienta(paso.agente, paso.llamada, paso.resultado)
                     llamada = llamadas.pop(contenido.call_id)
                     if not fue_consultado(contenido):
-                        yield _evento_herramienta(definicion.nombre, llamada, contenido)
+                        yield _evento_herramienta(
+                            definicion.nombre, llamada, contenido, definicion.leer_datos
+                        )
                     if pendiente := pendiente_de_resultado(contenido):
                         yield eventos.pendiente_aprobacion(pendiente)
                     textos.clear()
@@ -277,13 +279,22 @@ async def _correr_agente(
     respuesta.texto = texto
 
 
-def _evento_herramienta(agente: str, llamada: Content, resultado: Content) -> bytes:
+def _evento_herramienta(
+    agente: str,
+    llamada: Content,
+    resultado: Content,
+    leer_datos: Callable[[str, str], dict[str, object] | None] | None = None,
+) -> bytes:
+    datos = None
+    if leer_datos is not None and resultado.exception is None:
+        datos = leer_datos(llamada.name or "", str(resultado.result))
     return eventos.herramienta(
         agente,
         llamada.name or "",
         enmascarar_estructura(llamada.parse_arguments() or {}),
         resumen_de_resultado(resultado),
         creditos_de_resultado(resultado),
+        datos,
     )
 
 

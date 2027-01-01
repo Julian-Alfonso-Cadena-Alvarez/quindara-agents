@@ -52,6 +52,9 @@ class AgenteChat:
     # Recibe el texto del modelo y los resultados de sus herramientas en ese turno; devuelve el
     # texto sin marcas y las fuentes citadas. Sin él, la respuesta sale tal cual.
     leer_citas: Callable[[str, Sequence[str]], tuple[str, list[Fuente]]] | None = None
+    # Recibe el nombre y el resultado de una herramienta suya; devuelve los `datos` de su evento, o
+    # `None`. Sin él, y siempre que otro agente lo consulta, los eventos no llevan datos.
+    leer_datos: Callable[[str, str], dict[str, object] | None] | None = None
 
 
 @dataclass(slots=True)

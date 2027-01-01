@@ -65,6 +65,25 @@ def test_muchos_codigos_equivocados(monkeypatch: pytest.MonkeyPatch, api: TestCl
     assert len(revisados) == MAX_FALLOS
 
 
+def test_ficha_interna_sin_codigo(monkeypatch: pytest.MonkeyPatch, api: TestClient) -> None:
+    """El canal interno pide el mismo código y cuenta en el mismo límite."""
+    monkeypatch.setenv("LIVE_MODE", "on")
+
+    def revisar(*_: str) -> Restantes:
+        raise SinAcceso("codigo_invalido")
+
+    monkeypatch.setattr(api_acceso, "revisar_codigo", revisar)
+    cuerpo = {"persona_id": 1, "canal": "interno"}
+    for _ in range(MAX_FALLOS):
+        negada = api.post("/ficha", json=cuerpo)
+        assert (negada.status_code, negada.json()) == (403, {"motivo": "codigo_invalido"})
+    assert api.post("/ficha", json=cuerpo).status_code == 429
+
+
+def test_ficha_de_un_canal_desconocido(api: TestClient) -> None:
+    assert api.post("/ficha", json={"persona_id": 1, "canal": "otro"}).status_code == 422
+
+
 def test_el_limite_vence_y_es_por_direccion() -> None:
     ahora = 0.0
     limite = LimiteDeFallos(lambda: ahora)

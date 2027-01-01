@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import median
@@ -17,7 +17,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
-from evals.casos import CANAL, Identificador, Texto
+from evals.casos import Canal, Identificador, Texto
 from quindara.agents.comun import AgenteChat
 from quindara.api.agentes import (
     agente_atencion_cliente,
@@ -42,6 +42,7 @@ class Pregunta(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     id: Identificador
+    canal: Canal = "clientes"
     mensaje: Texto
     esperado: str | None  # código del agente; `null`: ninguno
     previos: tuple[Turno, ...] = ()
@@ -72,22 +73,26 @@ def leer_preguntas(ruta: Path) -> list[Pregunta]:
     return preguntas
 
 
-def agentes_de_clientes(conninfo: str) -> tuple[AgenteChat, ...]:
+def agentes_por_canal(conninfo: str) -> dict[Canal, tuple[AgenteChat, ...]]:
     """Los del registro. No consultan la base: aquí solo se usan su nombre y su descripción."""
     cuenta = RepositorioCuentaPostgres(conninfo)
-    return agentes_del_canal(
-        SesionAbierta(Sesion(CANAL, 1, str(uuid4())), ()),
-        agente_estado_cuenta(cuenta),
-        agente_atencion_cliente(conninfo),
-        agente_cobranza(cuenta, RepositorioCobranzaPostgres(conninfo)),
-        agente_talento_humano(conninfo),
-        "local",
-    )
+
+    def agentes(canal: Canal) -> tuple[AgenteChat, ...]:
+        return agentes_del_canal(
+            SesionAbierta(Sesion(canal, 1, str(uuid4())), ()),
+            agente_estado_cuenta(cuenta),
+            agente_atencion_cliente(conninfo),
+            agente_cobranza(cuenta, RepositorioCobranzaPostgres(conninfo)),
+            agente_talento_humano(conninfo),
+            "local",
+        )
+
+    return {"clientes": agentes("clientes"), "interno": agentes("interno")}
 
 
 async def correr_preguntas(
     preguntas: Sequence[Pregunta],
-    agentes: Sequence[AgenteChat],
+    agentes: Mapping[Canal, Sequence[AgenteChat]],
     fabrica: Callable[[], ClienteChat],
     pausa_s: float = 0,
     informar: Callable[[str], None] = print,
@@ -101,7 +106,9 @@ async def correr_preguntas(
         cliente = fabrica()  # uno por pregunta, como en `/chat`: el tiempo incluye la conexión
         inicio = perf_counter()
         try:
-            decision = await elegir(cliente, agentes, pregunta.mensaje, pregunta.previos)
+            decision = await elegir(
+                cliente, agentes[pregunta.canal], pregunta.mensaje, pregunta.previos
+            )
         except Exception as error:
             if es_falta_de_cupo(error):
                 resumen.sin_correr = [p.id for p in preguntas[i:]]
@@ -119,7 +126,9 @@ async def correr_preguntas(
         informar(f"{estado}     {pregunta.id}: {elegido}. {motivo}")
         if elegido != esperado:
             informar(f"          esperado: {esperado}; mensaje: {pregunta.mensaje}")
-    _informar_totales(resumen, [*(a.nombre for a in agentes), NINGUNO], informar)
+    canales = {p.canal for p in preguntas}
+    nombres = [a.nombre for canal in agentes if canal in canales for a in agentes[canal]]
+    _informar_totales(resumen, [*nombres, NINGUNO], informar)
     return resumen
 
 

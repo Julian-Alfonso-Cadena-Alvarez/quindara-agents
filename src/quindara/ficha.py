@@ -1,8 +1,9 @@
-"""Ficha de una persona de la demo: sus créditos y pagos, con los cálculos que usa el agente.
+"""Ficha de una persona de la demo, con los cálculos que usa el agente.
 
-`record.py` la guarda en el campo `contexto` de cada grabación y `POST /ficha` la da en vivo. Así,
-quien mira puede comparar las cifras de la conversación. Los valores van como texto, igual que los
-recibe el modelo.
+De una clienta, sus créditos y pagos; `record.py` la guarda en el campo `contexto` de cada
+grabación. De la colaboradora, su cargo y sus días de vacaciones. `POST /ficha` da las dos en vivo.
+Así, quien mira puede comparar las cifras de la conversación. Los valores van como texto, igual que
+los recibe el modelo.
 """
 
 from __future__ import annotations
@@ -19,7 +20,9 @@ from quindara.agents.estado_cuenta.calculos import (
     situacion,
     sumar,
 )
+from quindara.agents.talento_humano.reglas import formato_dias
 from quindara.tools.cuenta import RepositorioCuenta
+from quindara.tools.talento import RepositorioTalento
 
 ULTIMOS_PAGOS = 3
 
@@ -61,6 +64,24 @@ class Ficha(BaseModel):
     dias_mora: int  # los del crédito más atrasado
     creditos: list[CreditoFicha]
     ultimos_pagos: list[PagoFicha]
+
+
+class FichaColaborador(BaseModel):
+    fecha_datos: date
+    cargo: str
+    dias_disponibles: str  # los de la base: lo aprobado en una conversación no entra aquí
+
+
+def crear_ficha_colaborador(
+    repositorio: RepositorioTalento, empleado_id: int, fecha: date
+) -> FichaColaborador:
+    """Lee la base. `LookupError` si no existe."""
+    colaborador = repositorio.colaborador(empleado_id)
+    return FichaColaborador(
+        fecha_datos=fecha,
+        cargo=colaborador.cargo,
+        dias_disponibles=formato_dias(colaborador.dias_disponibles),
+    )
 
 
 def crear_ficha(repositorio: RepositorioCuenta, cliente_id: int, fecha: date) -> Ficha:

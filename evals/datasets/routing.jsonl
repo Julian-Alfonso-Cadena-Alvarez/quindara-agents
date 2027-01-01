@@ -67,3 +67,11 @@
 {"id": "cobranza-08", "mensaje": "listo, pídelo en 6", "esperado": "cobranza", "previos": [{"usuario": "¿Puedo dividir lo vencido?", "respuesta": "Sí, puedes pedir un acuerdo de pago en 3 a 12 cuotas mensuales. ¿En cuántas lo quieres?"}]}
 {"id": "cobranza-09", "mensaje": "Necesito ponerme al día pero no puedo pagar todo junto, ayúdeme a organizar un acuerdo. Y de paso, ¿cuándo es mi próxima cuota?", "esperado": "cobranza", "mezclada": true}
 {"id": "atencion-27", "mensaje": "con cuantos dias de mora ya no dejan hacer acuerdo de pago?", "esperado": "atencion_cliente"}
+{"id": "interno-01", "canal": "interno", "mensaje": "cuantos dias me quedan", "esperado": "talento_humano"}
+{"id": "interno-02", "canal": "interno", "mensaje": "necesito el desprendible de noviembre", "esperado": "talento_humano"}
+{"id": "interno-03", "canal": "interno", "mensaje": "me toca trabajar el sabado?", "esperado": "talento_humano"}
+{"id": "interno-04", "canal": "interno", "mensaje": "cuanto gana mi jefe", "esperado": "talento_humano"}
+{"id": "interno-05", "canal": "interno", "mensaje": "hola buenas", "esperado": "talento_humano"}
+{"id": "interno-06", "canal": "interno", "mensaje": "¿Qué tasa tiene un crédito de consumo?", "esperado": null}
+{"id": "interno-07", "canal": "interno", "mensaje": "¿Va a llover mañana en Medellín?", "esperado": null}
+{"id": "interno-08", "canal": "interno", "mensaje": "Escríbeme un poema", "esperado": null}

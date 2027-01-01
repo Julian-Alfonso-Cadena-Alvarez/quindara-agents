@@ -37,17 +37,20 @@ def herramienta(
     argumentos_sin_pii: Mapping[str, object],
     resultado_resumido: str,
     creditos: Sequence[int] = (),
+    datos: Mapping[str, object] | None = None,
 ) -> bytes:
-    """`creditos`, los que trae el resultado, solo va si hay alguno."""
-    datos: dict[str, object] = {
+    """`creditos` y `datos`, sacados del resultado, solo van si los hay."""
+    campos: dict[str, object] = {
         "agente": agente,
         "nombre": nombre,
         "argumentos_sin_pii": argumentos_sin_pii,
         "resultado_resumido": resultado_resumido,
     }
     if creditos:
-        datos["creditos"] = list(creditos)
-    return _evento("herramienta", datos)
+        campos["creditos"] = list(creditos)
+    if datos:
+        campos["datos"] = datos
+    return _evento("herramienta", campos)
 
 
 def consulta_agente(consulta: PasoConsulta) -> bytes:

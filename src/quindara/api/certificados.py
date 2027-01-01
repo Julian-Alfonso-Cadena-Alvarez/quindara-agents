@@ -17,6 +17,7 @@ from quindara.config import fecha_referencia_desde_entorno
 from quindara.db.migrate import obtener_database_url
 from quindara.sesion import Sesion, SesionRechazada, buscar_sesion, normalizar_session_id
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres
+from quindara.tools.talento import RepositorioTalento, RepositorioTalentoPostgres
 
 router = APIRouter()
 
@@ -27,15 +28,31 @@ def repositorio_cuenta(conninfo: Conninfo) -> RepositorioCuenta:
     return RepositorioCuentaPostgres(conninfo)
 
 
+def repositorio_talento(conninfo: Conninfo) -> RepositorioTalento:
+    return RepositorioTalentoPostgres(conninfo)
+
+
 # `def` y no `async def`, aquí y en la ruta: psycopg bloquea y FastAPI las corre en un hilo aparte.
 def sesion_de_cabecera(
     x_session_id: Annotated[str, Header(), AfterValidator(normalizar_session_id)],
     conninfo: Conninfo,
 ) -> Sesion:
     """Sesión ya abierta en el canal de clientes. 403 con el mismo cuerpo para todo rechazo."""
+    return _sesion_del_canal("clientes", x_session_id, conninfo)
+
+
+def sesion_interna_de_cabecera(
+    x_session_id: Annotated[str, Header(), AfterValidator(normalizar_session_id)],
+    conninfo: Conninfo,
+) -> Sesion:
+    """Como `sesion_de_cabecera`, en el canal interno."""
+    return _sesion_del_canal("interno", x_session_id, conninfo)
+
+
+def _sesion_del_canal(canal: str, session_id: str, conninfo: str) -> Sesion:
     try:
-        sesion = buscar_sesion(conninfo, x_session_id)
-        if sesion.canal != "clientes":
+        sesion = buscar_sesion(conninfo, session_id)
+        if sesion.canal != canal:
             raise SesionRechazada
     except SesionRechazada as error:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from None

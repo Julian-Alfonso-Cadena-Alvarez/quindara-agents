@@ -102,7 +102,7 @@ def crear_herramientas(
     @tool(result_parser=a_json)
     def saldo_vacaciones(ctx: FunctionInvocationContext) -> SaldoVacaciones:
         """Días de vacaciones de la persona, sus solicitudes y la fecha de hoy."""
-        vacaciones = repositorio.vacaciones(sesion_de_empleado(ctx).persona_id)
+        vacaciones = repositorio.vacaciones(sesion_de_empleado(ctx))
         disponibles = formato_dias(vacaciones.dias_disponibles)
         return SaldoVacaciones(
             resumen="1 día disponible" if disponibles == "1" else f"{disponibles} días disponibles",
@@ -130,7 +130,7 @@ def crear_herramientas(
     ) -> SolicitudCreada | SolicitudNoCreada:
         """Crea una solicitud de vacaciones, que queda pendiente hasta que una persona la revise.
         Solo si la persona pidió crearla y dijo las dos fechas. Calcula los días hábiles."""
-        empleado_id = sesion_de_empleado(ctx).persona_id
+        sesion = sesion_de_empleado(ctx)
         with una_a_la_vez:
             if creadas:
                 return SolicitudNoCreada(
@@ -140,7 +140,7 @@ def crear_herramientas(
                 inicio, fin = leer_fecha(desde), leer_fecha(hasta)
                 dias = dias_de_la_solicitud(inicio, fin, hoy())
                 numero = repositorio.crear_solicitud(
-                    empleado_id,
+                    sesion,
                     inicio,
                     fin,
                     dias,

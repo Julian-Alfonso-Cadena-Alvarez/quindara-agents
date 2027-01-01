@@ -13,7 +13,13 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from evals.enrutamiento import ERROR, agentes_de_clientes, correr_preguntas, leer_preguntas
+from evals.enrutamiento import (
+    ERROR,
+    Pregunta,
+    agentes_por_canal,
+    correr_preguntas,
+    leer_preguntas,
+)
 from evals.run_evals import AJUSTE, ORQUESTADOR, RUTAS
 from quindara.agents.atencion_cliente import agent as atencion
 from quindara.agents.estado_cuenta import agent as estado
@@ -29,7 +35,8 @@ from quindara.sesion import Turno
 from tests.unit.test_agente_atencion_cliente import RepositorioFalso, _vectorizar
 from tests.unit.test_chat import cuerpo, leer_sse
 
-AGENTES = agentes_de_clientes("sin-base")
+POR_CANAL = agentes_por_canal("sin-base")
+AGENTES = POR_CANAL["clientes"]
 ESTADO, ATENCION, COBRANZA = (a.nombre for a in AGENTES)
 MOTIVO = "Pregunta por el saldo de sus créditos."
 type Modelos = Callable[..., None]
@@ -250,7 +257,7 @@ def test_motivo_ausente_enmascarado_o_con_saltos(conversacion: Conversacion) -> 
 
 
 def test_preguntas() -> None:
-    preguntas = leer_preguntas(RUTAS[ORQUESTADOR])
+    preguntas = [p for p in leer_preguntas(RUTAS[ORQUESTADOR]) if p.canal == "clientes"]
     ajuste = leer_preguntas(RUTAS[AJUSTE])
     esperados = [p.esperado for p in preguntas]
     assert [esperados.count(e) for e in (ESTADO, ATENCION, COBRANZA, None)] == [23, 23, 9, 14]
@@ -265,12 +272,26 @@ def test_preguntas() -> None:
         assert pregunta.mensaje.lower() not in prompt
 
 
-def _medir(turnos: Sequence[ModeloFalso]) -> tuple[Any, str]:
-    preguntas = leer_preguntas(RUTAS[ORQUESTADOR])[: len(turnos)]
+INTERNAS = [p for p in leer_preguntas(RUTAS[ORQUESTADOR]) if p.canal == "interno"]
+
+
+def test_preguntas_del_canal_interno() -> None:
+    [talento] = POR_CANAL["interno"]
+    assert [p.esperado for p in INTERNAS] == [talento.nombre] * 5 + [None] * 3
+    prompt = crear_prompt([talento]).lower()
+    for pregunta in INTERNAS:
+        assert revisar_entrada(pregunta.mensaje).permitido
+        assert pregunta.mensaje.lower() not in prompt
+
+
+def _medir(
+    turnos: Sequence[ModeloFalso], todas: Sequence[Pregunta] | None = None
+) -> tuple[Any, str]:
+    preguntas = (todas or leer_preguntas(RUTAS[ORQUESTADOR]))[: len(turnos)]
     pendientes = iter(turnos)
     lineas: list[str] = []
     resumen = asyncio.run(
-        correr_preguntas(preguntas, AGENTES, lambda: next(pendientes), informar=lineas.append)
+        correr_preguntas(preguntas, POR_CANAL, lambda: next(pendientes), informar=lineas.append)
     )
     return resumen, "\n".join(lineas)
 
@@ -283,6 +304,19 @@ def test_medicion() -> None:
     assert f"FALLA     estado-02: atencion_cliente. {MOTIVO}" in salida
     assert "esperado: estado_cuenta; mensaje: cuando me toca pagar" in salida
     assert "1 de 3 bien (33.3%)" in salida
+    assert "talento_humano" not in salida  # ninguna de las tres es del canal interno
+
+
+def test_medicion_por_canal() -> None:
+    """Cada pregunta se hace con los agentes de su canal."""
+    modelos = [ModeloFalso([decision("talento_humano")]), ModeloFalso([decision(ESTADO)])]
+    resumen, salida = _medir(modelos, INTERNAS)
+    assert resumen.aciertos == 1
+    assert resumen.matriz["talento_humano", ERROR] == 1  # en ese canal no existe
+    assert ESTADO not in salida
+    instrucciones = modelos[0].peticiones[0].mensajes[0].text
+    assert "`talento_humano`" in instrucciones
+    assert f"`{ESTADO}`" not in instrucciones
 
 
 def test_medicion_sin_cupo() -> None:

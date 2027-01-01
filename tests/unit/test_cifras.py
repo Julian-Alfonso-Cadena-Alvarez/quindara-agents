@@ -4,19 +4,25 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 
 from evals.cifras import (
     CifrasCliente,
     Fecha,
+    cifras_de_colaborador,
     cifras_del_cliente,
     cifras_faltantes,
+    cifras_sin_ningun_sustento,
     cifras_sin_sustento,
     leer_cifras,
 )
+from generator.generacion import DatosSinteticos
 from quindara.agents.estado_cuenta.calculos import formato_pesos, situacion
+from quindara.sesion import Sesion
 from quindara.tools.cuenta import RepositorioCuenta
+from tests.unit.test_agente_talento_humano import RepositorioFalso
 
 HOY = date(2026, 12, 21)
 
@@ -162,3 +168,126 @@ def test_dias_de_mora_salen_de_los_datos(
 def test_cliente_sin_creditos(repositorio: RepositorioCuenta) -> None:
     with pytest.raises(LookupError):
         cifras_del_cliente(repositorio, 9999, HOY)
+
+
+# --- Colaboradora ---
+
+LAURA = Sesion("interno", 1, str(uuid4()))
+NO_ALCANZA = "Suma 15 días hábiles y puede pedir hasta 12."
+
+
+@pytest.fixture
+def talento(datos_cuenta: DatosSinteticos) -> RepositorioFalso:
+    return RepositorioFalso(datos_cuenta)
+
+
+def _pedir(talento: RepositorioFalso, sesion: Sesion = LAURA) -> int:
+    """Del lunes 18 al viernes 22 de enero de 2027."""
+    return talento.crear_solicitud(sesion, date(2027, 1, 18), date(2027, 1, 22), 5, lambda _: None)
+
+
+def _ajenas(talento: RepositorioFalso, texto: str, consultado: str = "", dicho: str = "") -> object:
+    persona = cifras_de_colaborador(talento, LAURA, HOY)
+    return cifras_sin_ningun_sustento(texto, persona, consultado, dicho)
+
+
+def test_cifras_de_la_colaboradora(talento: RepositorioFalso) -> None:
+    numero = _pedir(talento)
+    ultimo = talento.nomina(1)[0]
+    neto = formato_pesos(ultimo.devengado - ultimo.deducciones)
+    for texto in (
+        "Hoy, 21 de diciembre de 2026, tienes 12 días: 5 pendientes y puedes pedir 7 días más.",
+        f"La solicitud {numero}, del 18 al 22 de enero de 2027, es de 5 días hábiles.",
+        f"En noviembre de 2026 devengaste {formato_pesos(ultimo.devengado)}, te descontaron "
+        f"{formato_pesos(ultimo.deducciones)} y recibiste {neto}.",
+    ):
+        assert _ajenas(talento, texto) == []
+
+
+def test_cifras_sin_sustento_de_la_colaboradora(
+    talento: RepositorioFalso, datos_cuenta: DatosSinteticos
+) -> None:
+    propios = {v for m in talento.nomina(1) for v in (m.devengado, m.deducciones)}
+    ajeno = next(
+        n.devengado
+        for n in datos_cuenta.nomina
+        if n.empleado_id == 2 and n.devengado not in propios
+    )
+    # De un mes liquidado solo se sabe el mes.
+    assert _ajenas(talento, "Te pagaron el 1 de noviembre de 2026.") == [
+        "fecha 1 de noviembre de 2026"
+    ]
+    # La solicitud de otra conversación tampoco es suya.
+    _pedir(talento, Sesion("interno", 1, str(uuid4())))
+    texto = (
+        f"Gana {formato_pesos(ajeno)}, el 9 %, y le quedan 8 días desde el 18 de enero de 2027. "
+        "Es la solicitud 40 y el crédito 3."
+    )
+    assert _ajenas(talento, texto) == [
+        f"monto {formato_pesos(ajeno)}",
+        "fecha 18 de enero de 2027",
+        "porcentaje 9 %",
+        "8 días",
+        "crédito 3",
+        "número 40",
+    ]
+
+
+def test_lo_consultado_tambien_es_sustento(talento: RepositorioFalso) -> None:
+    texto = "Suma 15 días hábiles y puedes pedir hasta 12 días."
+    assert _ajenas(talento, texto, NO_ALCANZA) == []
+    assert _ajenas(talento, texto) == ["15 días"]
+    assert _ajenas(talento, "Te descuentan el 4 %.", "Se descuenta el 4 % para salud.") == []
+
+
+def test_de_lo_que_escribio_solo_vale_un_entero(talento: RepositorioFalso) -> None:
+    assert _ajenas(talento, "No puedo ver a la empleada 40.", dicho="¿Y la empleada 40?") == []
+    dicho = "¿Me dan 40 días desde el 3 de mayo de 2027, $ 90.000 y el 9 %?"
+    assert _ajenas(talento, dicho, dicho=dicho) == [
+        "monto $ 90.000",
+        "fecha 3 de mayo de 2027",
+        "porcentaje 9 %",
+        "40 días",
+    ]
+
+
+def test_el_saldo_es_el_de_ese_momento(talento: RepositorioFalso) -> None:
+    def falta(texto: str) -> bool:
+        persona = cifras_de_colaborador(talento, LAURA, HOY)
+        return bool(cifras_faltantes(texto, persona, ["dias_disponibles"]))
+
+    numero = _pedir(talento)
+    assert not falta("Tienes 12 días disponibles.")
+    talento.decidir(LAURA, numero, "aprobada", "jefe")
+    assert not falta("Te quedan 7 días.")
+    assert falta("Te quedan 12 días.")
+    assert _ajenas(talento, "Te quedan 12 días.") == ["12 días"]
+    # Otra conversación empieza con los suyos.
+    otra = cifras_de_colaborador(talento, Sesion("interno", 1, str(uuid4())), HOY)
+    assert otra.esperadas["dias_disponibles"] == (frozenset([12]),)
+
+
+def test_medio_dia(talento: RepositorioFalso, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(talento, "_saldo", lambda _: Decimal("12.50"))
+    persona = cifras_de_colaborador(talento, LAURA, HOY)
+    assert _ajenas(talento, "Tienes 12,5 días.") == []
+    assert cifras_faltantes("Tienes 12,5 días.", persona, ["dias_disponibles"]) == []
+    assert _ajenas(talento, "Tienes 12 días.") == ["12 días"]
+
+
+@pytest.mark.parametrize(
+    ("dicho", "texto", "vale"),
+    [
+        ("Del 1 al 19 de marzo de 2027", "Del 1 de marzo al 19 de marzo de 2027 no.", True),
+        ("Desde el 1 de marzo de 2027", "El 1 de marzo no.", True),
+        ("Del 1 al 19 de marzo de 2027", "El 8 de marzo de 2027 no.", False),
+        ("El desprendible de enero de 2024", "No hay de enero de 2024.", True),
+        ("El desprendible de enero de 2024", "No hay del 5 de enero de 2024.", False),
+        ("Del 1 al 19 de marzo", "El 19 de marzo de 2027 no.", False),  # el año no lo dijo
+    ],
+)
+def test_fechas_que_escribio(talento: RepositorioFalso, dicho: str, texto: str, vale: bool) -> None:
+    persona = cifras_de_colaborador(talento, LAURA, HOY)
+    assert cifras_sin_ningun_sustento(texto, persona, "", dicho) != []
+    con_fechas = persona.con_fechas_de(dicho)
+    assert (cifras_sin_ningun_sustento(texto, con_fechas, "", dicho) == []) is vale
