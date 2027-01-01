@@ -77,27 +77,46 @@ página la copia local del mockup. En lo visual manda el mockup; en el comportam
 ```python
 type EstadoSolicitud = Literal["pendiente", "aprobada", "rechazada"]
 
+
 @dataclass(frozen=True, slots=True)
 class Vacaciones:
-    dias_disponibles: Decimal            # los de la base menos los aprobados en esta conversación
-    solicitudes: tuple[Solicitud, ...]   # las de esta conversación y las que no son de ninguna
-    dias_aprobados: Decimal = Decimal(0) # solo los de esta conversación
+    dias_disponibles: Decimal  # los de la base menos los aprobados en esta conversación
+    solicitudes: tuple[Solicitud, ...]  # las de esta conversación y las que no son de ninguna
+    dias_aprobados: Decimal = Decimal(0)  # solo los de esta conversación
+
 
 @dataclass(frozen=True, slots=True)
 class Colaborador:
     cargo: str
-    dias_disponibles: Decimal            # los de la base
+    dias_disponibles: Decimal  # los de la base
+
 
 class RepositorioTalento(Protocol):
     def vacaciones(self, sesion: Sesion) -> Vacaciones: ...
-    def crear_solicitud(self, sesion: Sesion, desde: date, hasta: date, dias: int,
-                        validar: Callable[[Vacaciones], None]) -> int: ...
-    def solicitud(self, sesion: Sesion, solicitud_id: int) -> tuple[Solicitud, Vacaciones]: ...
+    def crear_solicitud(
+        self,
+        sesion: Sesion,
+        desde: date,
+        hasta: date,
+        dias: int,
+        validar: Callable[[Vacaciones], None],
+    ) -> int: ...
+    def solicitud(self, sesion: Sesion, solicitud_id: int) -> tuple[Solicitud, Vacaciones]:
+        ...
         # LookupError si no se pidió en esta conversación
-    def decidir(self, sesion: Sesion, solicitud_id: int, estado: Literal["aprobada", "rechazada"],
-                quien: str) -> tuple[Solicitud, Vacaciones] | None: ...
+
+    def decidir(
+        self,
+        sesion: Sesion,
+        solicitud_id: int,
+        estado: Literal["aprobada", "rechazada"],
+        quien: str,
+    ) -> tuple[Solicitud, Vacaciones] | None:
+        ...
         # None si ya no estaba pendiente; LookupError si no es de esta conversación
-    def colaborador(self, empleado_id: int) -> Colaborador: ...   # LookupError si no existe
+
+    def colaborador(self, empleado_id: int) -> Colaborador: ...  # LookupError si no existe
+
     # buscar() y nomina() no cambian
 ```
 
