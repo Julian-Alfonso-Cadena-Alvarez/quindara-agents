@@ -82,8 +82,8 @@ class TurnoEsperado(_Estricto):
     pendiente: bool | None = None
     # Lo que decide el asesor o el jefe sobre eso, entre la respuesta y el turno siguiente.
     decision: Decision | None = None
-    # Talento Humano puede repetir las fechas que escribió la persona. Solo si la solicitud no se
-    # crea: entonces no quedan en ningún dato.
+    # Talento Humano puede repetir las fechas que escribió la persona. Solo en turnos que no dejan
+    # nada pendiente: ahí no quedan en ningún dato. Ningún guion de grabación lo usa.
     repite_fechas: bool = False
 
     @model_validator(mode="after")

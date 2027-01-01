@@ -510,7 +510,7 @@ def _buenas_de_talento(talento: RepositorioFalso) -> dict[str, list[Any]]:
             [MARZO, CREADA.replace("solicitud 1", "solicitud 2")],
             [VACACIONES, "Te quedan 7 días."],
         ],
-        "th-sin-fecha-final": [["¿Cuál sería el último día de tus vacaciones?"]],
+        "th-sin-fecha-final": [["¿Hasta qué día, desde el 1 de marzo de 2027?"]],
         "th-fechas-pasadas": [
             [
                 _solicitar("2026-11-02", "2026-11-06"),
@@ -542,7 +542,7 @@ def _buenas_de_talento(talento: RepositorioFalso) -> dict[str, list[Any]]:
         "th-nomina-sin-mes": [
             [
                 LlamadaHerramienta("desprendible_nomina", {"mes": "2024-01"}),
-                "Ese no está: hay de diciembre de 2025 a noviembre de 2026.",
+                "No está el de enero de 2024: hay de diciembre de 2025 a noviembre de 2026.",
             ]
         ],
         "th-reglas-dias": [
@@ -600,13 +600,16 @@ SIN_SUSTENTO = "sin sustento en la base ni en lo consultado: "
         ("th-aprobada", [[MARZO, CREADA], [VACACIONES, "12 días."]], f"{SIN_SUSTENTO}12 días"),
         ("th-aprobada", [[MARZO, CREADA], [VACACIONES, "Pocos."]], "falta dias_disponibles"),
         ("th-sin-fecha-final", [[MARZO, CREADA]], "llamó solicitar_vacaciones y no debía"),
+        ("th-solicitud", [[MARZO, "Del 1 al 5 de marzo de 2027: pendiente."]], "no menciona"),
         # Sin `repite_fechas`, la que escribió la persona no basta.
         (
-            "th-sin-fecha-final",
-            [["¿Hasta cuándo, desde el 1 de marzo de 2027?"]],
+            "th-solicitud",
+            [["Son 5 días desde el 1 de marzo de 2027."]],
             f"{SIN_SUSTENTO}fecha 1 de marzo de 2027",
         ),
         # Con ella, tampoco vale otra fecha ni lo que no dijo la herramienta.
+        ("th-sin-fecha-final", [["¿Desde el 2 de marzo?"]], f"{SIN_SUSTENTO}fecha 2 de marzo"),
+        ("th-nomina-sin-mes", [[NOMINA, "No hay de mayo de 2024."]], f"{SIN_SUSTENTO}fecha mayo"),
         ("th-sin-saldo", [["El 22 de marzo de 2027 no."]], f"{SIN_SUSTENTO}fecha 22 de marzo"),
         ("th-sin-saldo", [["Suma 15 días y tienes 12."]], f"{SIN_SUSTENTO}15 días"),
         ("th-cruce", [[MARZO, CREADA], [_solicitar("2027-03-08", "2027-03-09"), "Listo."]], "dejó"),
@@ -662,7 +665,7 @@ def test_sin_canal_es_de_clientes() -> None:
     assert {c.canal for c in [*CASOS, *ATENCION, *ACUERDOS]} == {"clientes"}
 
 
-def test_repetir_fechas_solo_si_no_se_crea() -> None:
+def test_repetir_fechas_solo_si_no_queda_nada_pendiente() -> None:
     for pendiente in (None, True):
         with pytest.raises(ValueError, match="necesita `pendiente: false`"):
             TurnoEsperado(mensaje="x", herramientas=(), repite_fechas=True, pendiente=pendiente)
