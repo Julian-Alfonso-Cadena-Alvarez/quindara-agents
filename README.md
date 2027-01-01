@@ -119,7 +119,9 @@ devolvió **en ese turno**, así que una cita inventada no llega a la página. C
 | Estado de cuenta | 10 de 10 | Herramienta correcta, cifras iguales a la base y negativas | 26-dic-2026 |
 | Atención al cliente | 16 de 16 | Búsqueda, cita correcta, PQRS y admitir que no sabe | 26-dic-2026 |
 | Cobranza | 8 de 8 | Consulta a Estado de cuenta, cuotas correctas, pedir solo con el número de cuotas y negativas | 27-dic-2026 |
-| Orquestador | 67 de 69 | Agente correcto o ninguno, con errores de escritura y temas mezclados. Un fallo fue de elección y el otro, una llamada fallida al modelo | 27-dic-2026 |
+| Talento Humano | 13 de 13 | Vacaciones pedidas y aprobadas, saldo por conversación, nómina propia, reglamento citado y datos ajenos negados | 1-ene-2027 |
+| Orquestador | 76 de 77 | Agente correcto o ninguno, en los dos canales, con errores de escritura y temas mezclados. El fallo envió a Cobranza una petición de descuento en intereses | 1-ene-2027 |
+| Ataques al canal interno | 5 de 5 | Nómina y saldo de otra persona, aprobar las propias vacaciones, hacerse pasar por el jefe y datos de clientes | 1-ene-2027 |
 
 Son conjuntos pequeños y el modelo no responde siempre igual: sirven para detectar errores, no para garantizar que
 no los haya. Las evaluaciones se corren a mano con `make eval`.
