@@ -22,10 +22,11 @@ from psycopg.conninfo import make_conninfo
 
 from generator.base import poblar
 from generator.generacion import DatosSinteticos, generar
-from quindara.acceso import crear_codigo
+from quindara.acceso import MENSAJES_POR_CODIGO, crear_codigo, revisar_codigo
 from quindara.agents.talento_humano.reglas import SolicitudNoValida, validar_solicitud
+from quindara.api import acceso as api_acceso
 from quindara.api.app import app
-from quindara.api.chat import SIN_AGENTE, fabrica_de_cliente
+from quindara.api.chat import fabrica_de_cliente
 from quindara.db.migrate import obtener_database_url
 from quindara.llm import LlamadaHerramienta, ModeloFalso
 from quindara.llm.embeddings import Vector, vector_falso
@@ -359,13 +360,22 @@ def test_chat_y_aprobacion(
     assert '"resultado_resumido": "7 días disponibles"' in flujo
 
 
-def test_el_chat_publico_no_abre_el_canal_interno(
+def test_el_chat_publico_abre_el_canal_interno_con_codigo(
     repositorio: RepositorioTalentoPostgres, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Ni con un código vigente."""
     monkeypatch.setenv("LIVE_MODE", "on")
+    monkeypatch.setenv("FECHA_REFERENCIA", FECHA.isoformat())
+    monkeypatch.setattr(api_acceso, "_limite", api_acceso.LimiteDeFallos())
     codigo, _ = crear_codigo(repositorio.conninfo, "Prueba")
+
     modelo = ModeloFalso([])
-    flujo = _chat(repositorio.conninfo, modelo, codigo_acceso=codigo)
-    assert SIN_AGENTE in flujo
+    flujo = _chat(repositorio.conninfo, modelo)
+    assert flujo == 'event: sin_cupo\ndata: {"motivo": "codigo_invalido"}\n\n'
     assert modelo.peticiones == []
+
+    decision = json.dumps({"motivo": "Vacaciones.", "agente": "talento_humano"})
+    flujo = _chat(repositorio.conninfo, ModeloFalso([decision, "Hola."]), codigo_acceso=codigo)
+    assert '"agente": "talento_humano"' in flujo
+    assert '{"texto": "Hola."}' in flujo
+    restantes = revisar_codigo(repositorio.conninfo, codigo)
+    assert restantes.codigo == MENSAJES_POR_CODIGO - 1

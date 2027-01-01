@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from quindara.acceso import ModoEnVivo
 from quindara.agents.comun import AgenteChat
+from quindara.api.acceso import mensaje_permitido
 from quindara.api.agentes import (
     agente_atencion_cliente,
     agente_cobranza,
@@ -55,17 +56,17 @@ def test_registro_por_canal(repositorio: RepositorioCuenta, modo: ModoEnVivo) ->
     clientes = _agentes(repositorio, "clientes", modo)
     interno = _agentes(repositorio, "interno", modo)
     assert [a.nombre for a in clientes] == DE_CLIENTES
-    # En el chat en vivo público el canal interno sigue sin agentes.
-    assert [a.nombre for a in interno] == ([TALENTO] if modo == "local" else [])
+    assert [a.nombre for a in interno] == ([] if modo == "off" else [TALENTO])
 
 
+@pytest.mark.parametrize("modo", ["on", "local"])
 def test_ningun_agente_de_clientes_alcanza_los_datos_internos(
-    repositorio: RepositorioCuenta,
+    repositorio: RepositorioCuenta, modo: ModoEnVivo
 ) -> None:
     def herramientas(canal: str) -> set[str]:
         return {
             h.name
-            for agente in _agentes(repositorio, canal, "local")
+            for agente in _agentes(repositorio, canal, modo)
             for h in agente.crear(ModeloFalso()).default_options["tools"]
         }
 
@@ -84,10 +85,17 @@ def test_ningun_agente_de_clientes_alcanza_los_datos_internos(
 type Enviar = Callable[..., tuple[list[Any], ModeloFalso]]
 
 
-@pytest.fixture
-def enviar(modelos: Callable[..., None]) -> Enviar:
-    """Un turno con el orquestador y los agentes reales, sin base."""
+@pytest.fixture(params=["local", "on"])
+def enviar(
+    modelos: Callable[..., None], monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> Enviar:
+    """Un turno con el orquestador y los agentes reales, sin base.
+
+    En `on` no se cuenta el mensaje: el código y los topes se prueban contra la base.
+    """
     del app.dependency_overrides[agente_fijo]
+    monkeypatch.setenv("LIVE_MODE", request.param)
+    monkeypatch.setitem(app.dependency_overrides, mensaje_permitido, lambda: None)
 
     def _enviar(canal: str, mensaje: str, *guion: Any) -> tuple[list[Any], ModeloFalso]:
         modelo = ModeloFalso(guion)

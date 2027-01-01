@@ -14,8 +14,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from quindara.api import certificados
-from quindara.api.agentes import repositorio_talento
 from quindara.api.app import app
+from quindara.api.certificados import repositorio_talento
 from quindara.db.migrate import obtener_database_url
 from quindara.sesion import Sesion, SesionRechazada
 from quindara.tools.talento import Solicitud, Vacaciones

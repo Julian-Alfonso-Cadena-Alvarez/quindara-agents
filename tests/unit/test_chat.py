@@ -286,7 +286,7 @@ def test_fuga_del_prompt_real_bloqueada(escenario: Escenario) -> None:
 
 
 def test_canal_interno_sin_agente(escenario: Escenario) -> None:
-    app.dependency_overrides[agentes_del_canal] = lambda: ()  # como en el chat en vivo público
+    app.dependency_overrides[agentes_del_canal] = lambda: ()  # un canal sin agentes
     modelo = escenario.modelo("No debe salir.")
     eventos = escenario.eventos("¿Cuántas vacaciones tengo?", canal="interno", persona_id=1)
     assert eventos == [("respuesta", {"texto": SIN_AGENTE})]

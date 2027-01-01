@@ -17,6 +17,7 @@ from quindara.config import fecha_referencia_desde_entorno
 from quindara.db.migrate import obtener_database_url
 from quindara.sesion import Sesion, SesionRechazada, buscar_sesion, normalizar_session_id
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres
+from quindara.tools.talento import RepositorioTalento, RepositorioTalentoPostgres
 
 router = APIRouter()
 
@@ -25,6 +26,10 @@ Conninfo = Annotated[str, Depends(obtener_database_url)]
 
 def repositorio_cuenta(conninfo: Conninfo) -> RepositorioCuenta:
     return RepositorioCuentaPostgres(conninfo)
+
+
+def repositorio_talento(conninfo: Conninfo) -> RepositorioTalento:
+    return RepositorioTalentoPostgres(conninfo)
 
 
 # `def` y no `async def`, aquí y en la ruta: psycopg bloquea y FastAPI las corre en un hilo aparte.

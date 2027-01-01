@@ -19,8 +19,7 @@ from quindara.agents.talento_humano.reglas import (
     dias_que_puede_pedir,
     formato_dias,
 )
-from quindara.api.agentes import repositorio_talento
-from quindara.api.certificados import sesion_interna_de_cabecera
+from quindara.api.certificados import repositorio_talento, sesion_interna_de_cabecera
 from quindara.sesion import Sesion
 from quindara.tools.talento import EstadoSolicitud, RepositorioTalento, Solicitud, Vacaciones
 
