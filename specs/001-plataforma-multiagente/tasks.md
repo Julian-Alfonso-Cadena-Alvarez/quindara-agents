@@ -71,6 +71,15 @@ description: "Tareas de la plataforma multi-agente de Quindara"
 - [X] T036 [US5] Datos de empleados, vacaciones y nómina
 - [X] T037 [US5] Agente con `saldo_vacaciones`, `solicitar_vacaciones`, `desprendible_nomina`, RAG de reglamento
 - [X] T038 [US5] Filtro de agentes por canal y prueba de que no aparece en clientes
+- [X] T045 [US5] Vacaciones por conversación: solicitudes y saldo atados a la sesión (migración 010)
+- [X] T046 [US5] `GET /vacaciones/{id}` y `POST /vacaciones/{id}/aprobar`
+- [X] T047 [US5] Canal interno abierto con código y ficha de la colaboradora
+- [X] T048 [US5] Campo `datos` en el evento `herramienta` de Talento Humano
+- [X] T049 [US5] Evaluación del canal interno: agente, orquestador y ataques
+- [X] T050 [US5] Grabadora para el canal interno y guion de Laura
+- [ ] T051 [US5] Página: canal Colaboradores y el detrás de sus respuestas
+- [ ] T052 [US5] Página: aprobar las vacaciones como jefe
+- [ ] T053 [US5] Página: inicio y reglamento interno en Lineamientos
 
 ## Phase 8: User Story 6 - Calidad visible (P6)
 

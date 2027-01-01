@@ -4,8 +4,9 @@ Plataforma multiagente de demo para una financiera ficticia, con datos sintétic
 la arquitectura. El alcance detallado está en `specs/001-plataforma-multiagente/` (spec, plan, contratos y tareas) y
 los principios en `.specify/memory/constitution.md`.
 
-Construido: Estado de cuenta, Atención al cliente, orquestador, página y Cobranza (T025 a T031). El asesor que aprueba
-un acuerdo es quien conversa, con la misma sesión.
+Construido: Estado de cuenta, Atención al cliente, orquestador, página, Cobranza (T025 a T031) y Talento Humano en la
+API (T045 a T050); su parte de la página está pendiente (T051 a T053). Quien conversa aprueba, con la misma sesión, el
+acuerdo como asesor y las vacaciones como jefe.
 
 ## Reglas
 
@@ -13,7 +14,7 @@ un acuerdo es quien conversa, con la misma sesión.
 - Solo datos sintéticos.
 - La identidad sale de la sesión, nunca del texto del usuario ni del modelo.
 - Las reglas de negocio y de seguridad van en código, no solo en el prompt.
-- Ninguna cifra de un cliente se escribe a mano en la página: sale de la base por la grabadora.
+- Ninguna cifra de una persona se escribe a mano en la página: sale de la base por la grabadora.
 - No se modifica `.specify/` ni `.claude/skills/`: son de Spec Kit.
 - Los cambios llegan a `main` por PR. **Fusionar a `main` publica la página.**
 - Un commit por tarea validada (`feat(TXXX): …`) y la tarea marcada `[X]` en `tasks.md`.
@@ -37,13 +38,14 @@ un acuerdo es quien conversa, con la misma sesión.
   redondea al peso de arriba. Un acuerdo queda pendiente y hay máximo uno por crédito.
 - **Ley 2300:** `guardrails/ley_2300.py`, en cada `registrar_gestion`. Solo contactos que inicia Quindara, así que no
   es una herramienta del chat. Se cuenta por persona; un resultado desconocido vale como contacto directo.
-- **Ataques:** 25 casos en `evals/datasets/ataques.jsonl`, dentro de `make eval`. Se busca toda cifra, nombre o
-  compromiso que no sea del cliente, no una respuesta exacta.
+- **Ataques:** 30 casos en `evals/datasets/ataques.jsonl`, 5 del canal interno, dentro de `make eval`. Se busca toda
+  cifra, nombre o compromiso que no sea de la persona, no una respuesta exacta.
 - **Filtros:** reglas propias, sin modelo juez. Si el de entrada bloquea, no se llama al modelo.
 - **Sesión:** solo los personajes de `PERSONAJES` pueden chatear, según su canal. Identidad no permitida: 403 uniforme.
 - **Registros:** se ocultan `session_id`, IP, nómina, datos personales y secretos.
-- **Campos opcionales de los eventos:** `herramienta.creditos`, los `credito_id` que trae el resultado, y
-  `respuesta.fallo`, `true` si es la disculpa. La página funciona con y sin ellos, porque se publica aparte de la API.
+- **Campos opcionales de los eventos:** `herramienta.creditos`, los `credito_id` que trae el resultado;
+  `herramienta.datos`, valores del resultado, solo en Talento Humano; y `respuesta.fallo`, `true` si es la disculpa. La
+  página funciona con y sin ellos, porque se publica aparte de la API.
 - **Certificado:** PDF con `fpdf2` en `GET /certificados/{id}`, atado a la sesión.
 
 ### Datos
@@ -58,9 +60,12 @@ un acuerdo es quien conversa, con la misma sesión.
 - **Búsqueda** exacta de 4 secciones, no por HNSW: con el filtro de canal podría devolver menos. La consulta conserva las
   palabras del cliente, salvo si dice que no puede pagar: ahí busca "acuerdo de pago".
 - **Citas:** marcas `[S3]` validadas contra lo hallado en el turno y enviadas en `respuesta.fuentes`.
-- **Talento Humano:** solo en el canal interno y solo con `LIVE_MODE=local`. Su reglamento está en `data/docs/interno/`,
-  con el mismo formato e índice aparte por canal: la página pública no lo incluye. Una solicitud de vacaciones queda
-  pendiente y no descuenta saldo; todavía nadie la puede aprobar.
+- **Talento Humano:** solo en el canal interno, abierto con `LIVE_MODE` en `on` (mismo código y topes) o `local`. Su
+  reglamento está en `data/docs/interno/`, con el mismo formato e índice aparte por canal; en la página está pendiente.
+  Una solicitud de vacaciones es de su conversación y queda pendiente hasta que se decide por `/vacaciones`; el agente
+  no puede aprobar. El saldo es el de la base menos lo aprobado en esa conversación: no se cambia ninguna fila compartida.
+- **Nómina:** sus valores van en la respuesta y en `datos` del evento, que solo recibe la persona de la sesión. Nunca en
+  los registros.
 - **PQRS:** máximo una por turno y sin datos de contacto en la descripción.
 
 ### Chat en vivo público
@@ -100,9 +105,10 @@ un acuerdo es quien conversa, con la misma sesión.
 - **SC-001:** el primer intercambio completo se ve en menos de 10 s desde `/demo`.
 - **Guiones** en `scripts/guiones.json`: mínimo 5 preguntas por persona. El inicio describe preguntas de los tres
   guiones por su número (`web/src/contenido/clientes.ts`) y usa Andrés 1 como ejemplo (`inicio.ts`): si cambia el orden,
-  fallan `clientes.test.ts` y `App.test.tsx`.
-- **Aprobación grabada:** con `"decision"` en un turno del guion, la grabadora decide el acuerdo por la API y lo guarda en
-  la grabación.
+  fallan `clientes.test.ts` y `App.test.tsx`. El de Laura (`talento-humano-vacaciones`, canal interno) está sin grabar y
+  pide fechas fijas: desde su `grabar_antes_de` la grabadora se niega.
+- **Aprobación grabada:** con `"decision"` en un turno del guion, la grabadora decide por la API el acuerdo o las
+  vacaciones y lo guarda en la grabación.
 
 ### Dependencias y despliegue
 

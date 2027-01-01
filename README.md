@@ -35,7 +35,7 @@ chatear en vivo; si no hay cupo, la página lo avisa y sigue con las grabaciones
 | Cobranza | Simula acuerdos de pago y los pide; en el chat en vivo, quien conversa los aprueba como asesor | ✅ Listo |
 | Consultas entre agentes | Un agente le pide datos al dueño, con permisos y máximo 2 saltos | ✅ Listo |
 | Modo en vivo público | Código de acceso, topes de uso, interruptor y activación automática. API en Render y base en Neon | ✅ Listo |
-| Talento Humano | Vacaciones, nómina y reglamento en un canal interno separado | 🔧 En la API local; falta quién aprueba y la página |
+| Talento Humano | Vacaciones, nómina y reglamento en un canal interno separado | 🔧 En la API, con código de acceso; falta la página |
 | Observabilidad y MCP | Trazas con OpenTelemetry y las herramientas expuestas como servidor MCP | 🔜 Planeado |
 
 El detalle está en la [lista de tareas](specs/001-plataforma-multiagente/tasks.md).
@@ -87,7 +87,7 @@ Todo corre en un solo proceso de API y un solo Postgres.
 | [Estado de cuenta](src/quindara/agents/estado_cuenta/) | `consultar_creditos`, `consultar_pagos`, `proximo_pago`, `generar_certificado_pdf` | Tablas de créditos, cuotas y pagos |
 | [Atención al cliente](src/quindara/agents/atencion_cliente/) | `buscar_politicas`, `crear_pqrs` | [Lineamientos](data/docs/clientes/) en Markdown y tabla de PQRS |
 | [Cobranza](src/quindara/agents/cobranza/) | `consultar_mora`, `simular_acuerdo`, `proponer_acuerdo`, `consultar_estado_cuenta` | Créditos, acuerdos y política de cobranza |
-| [Talento Humano](src/quindara/agents/talento_humano/) (solo en local) | `saldo_vacaciones`, `solicitar_vacaciones`, `desprendible_nomina`, `buscar_politicas_rrhh` | Empleados, vacaciones, nómina y [reglamento](data/docs/interno/) |
+| [Talento Humano](src/quindara/agents/talento_humano/) (canal interno; sin página aún) | `saldo_vacaciones`, `solicitar_vacaciones`, `desprendible_nomina`, `buscar_politicas_rrhh` | Empleados, vacaciones, nómina y [reglamento](data/docs/interno/) |
 
 ### RAG con citas comprobadas
 
@@ -99,8 +99,9 @@ devolvió **en ese turno**, así que una cita inventada no llega a la página. C
 
 - **Identidad desde la sesión.** Las herramientas reciben el cliente ya fijado; no aceptan un documento o un
   identificador escrito en el chat. Pedir datos de otra persona falla por diseño.
-- **Aprobación humana.** Cobranza solo pide el acuerdo. Lo decide una persona con un botón, desde la misma sesión que lo
-  pidió, y el agente no tiene ninguna herramienta para aprobarlo.
+- **Aprobación humana.** Cobranza solo pide el acuerdo y Talento Humano, las vacaciones. Decide una persona desde la
+  misma sesión que lo pidió, y ningún agente tiene herramienta para aprobar. El acuerdo se decide con un botón; las
+  vacaciones, por ahora solo por la API.
 - **Reglas en código.** Los filtros normalizan el texto antes de revisarlo: detectan letras cambiadas por números,
   caracteres parecidos y palabras separadas letra por letra.
 - **Registros sin datos personales.** Nombres, documentos, correos, teléfonos y secretos se enmascaran.
@@ -213,7 +214,8 @@ Postgres, every policy answer cites its source section, and the UI shows which a
   citations), collections agent with human approval, agent-to-agent queries with permissions, input and output
   guardrails, evaluations against the real model, and a public demo that replays real recorded runs and offers live chat
   with an access code.
-- **In progress:** an internal HR agent; it only runs in the local API.
+- **In progress:** an internal HR agent on a separate channel; the API serves it with an access code,
+  the page does not yet.
 - **Planned:** OpenTelemetry traces and an MCP server.
 - **Stack:** Python 3.12, Microsoft Agent Framework, FastAPI (SSE), PostgreSQL + pgvector, Gemini, React, TypeScript,
   GitHub Actions and Cloudflare Pages.

@@ -4,11 +4,12 @@
 |---|---|---|
 | POST /chat | session_id, canal, persona_id, mensaje, codigo_acceso, token_turnstile | Flujo SSE de eventos |
 | POST /acceso | codigo_acceso | restantes_codigo, restantes_conversacion; no gasta mensajes. 403 o 429 con `motivo` si no se puede entrar |
-| POST /ficha | persona_id, codigo_acceso | créditos y pagos de un personaje con los datos de hoy, igual que `contexto` en las grabaciones; no gasta mensajes. 403 o 429 con `motivo`; 404 si no es de la demo |
+| POST /ficha | persona_id, canal (clientes, interno; si falta, clientes), codigo_acceso | ficha de un personaje con los datos de hoy. En `clientes`, créditos y pagos, igual que `contexto` en las grabaciones; en `interno`, fecha_datos, cargo y dias_disponibles (los de la base), igual que `colaborador`. No gasta mensajes. 403 o 429 con `motivo`; 404 si no es de la demo en ese canal |
 | GET /agentes?canal= | canal | Lista de agentes visibles con nombre y descripción |
 | GET /acuerdos/{id} | cabecera X-Session-Id | id, credito_id, producto, valor_vencido y valor_cuota {valor, texto}, dias_mora, dias_mora_maximo, cuotas_propuestas y estado (pendiente, aprobado, rechazado); 403 sin una sesión de cliente, 404 si esa conversación no lo pidió |
 | POST /acuerdos/{id}/aprobar | cabecera X-Session-Id; decision (aprobar, rechazar) | lo mismo que GET, ya decidido; 409 si ya no está pendiente. En la demo decide, como asesor, la misma conversación que lo pidió |
-| POST /vacaciones/{id}/aprobar | decision | Solicitud con estado nuevo. Por construir: falta definir quién aprueba |
+| GET /vacaciones/{id} | cabecera X-Session-Id | id, desde, hasta, dias_habiles, estado (pendiente, aprobada, rechazada), si_se_aprueba (disponibles que quedarían; `null` si ya se decidió) y saldo {disponibles, aprobados, pendientes, puede_pedir} de esa conversación; 403 sin una sesión del canal interno, 404 si esa conversación no la pidió |
+| POST /vacaciones/{id}/aprobar | cabecera X-Session-Id; decision (aprobar, rechazar) | lo mismo que GET, ya decidida; 409 si ya no está pendiente. En la demo decide, como jefe, la misma conversación que la pidió |
 | GET /certificados/{id} | id = credito_id; cabecera `X-Session-Id` (nunca en la URL) de una sesión ya abierta del canal clientes | PDF generado al pedirlo; 403 si la sesión no sirve, 404 si el crédito es ajeno o no existe, 422 si el formato es inválido |
 | GET /health | | estado, modo_en_vivo (`on`: con código; `off`: apagado; `local`: sin código ni topes) |
 
@@ -20,6 +21,9 @@ Con `modo_en_vivo` en `on`, cada mensaje aceptado de `/chat` trae las cabeceras 
 `X-Restantes-Conversacion`. Si no se acepta, el turno es solo `sin_cupo` y no se escribe nada en la base.
 `token_turnstile` se acepta, pero todavía no se valida.
 
+En vacaciones, los días aprobados se descuentan solo en su conversación: `disponibles` son los de la base menos esos e incluye
+los pendientes, y `puede_pedir` también los quita.
+
 ## Eventos SSE (los mismos que guardan las grabaciones)
 
 | Evento | Campos |
@@ -27,7 +31,7 @@ Con `modo_en_vivo` en `on`, cada mensaje aceptado de `/chat` trae las cabeceras 
 | enrutamiento | opciones, elegido (código o null), motivo |
 | agente_activo | agente |
 | consulta_agente | de, a, pregunta, respuesta_resumida, salto (1 o 2) |
-| herramienta | agente, nombre, argumentos_sin_pii, resultado_resumido, creditos (opcional) |
+| herramienta | agente, nombre, argumentos_sin_pii, resultado_resumido, creditos (opcional), datos (opcional) |
 | pendiente_aprobacion | tipo, id |
 | respuesta | texto, fuentes (opcional), bloqueo (opcional: entrada, salida), fallo (opcional: true) |
 | sin_cupo | motivo (apagado, codigo_invalido, codigo_vencido, muchos_intentos, proveedor, tope_codigo, tope_conversacion, tope_diario) |
@@ -42,7 +46,8 @@ llegar en cualquier punto y termina el turno.
 - Con `elegido` en `null` no hay `agente_activo`: sigue `respuesta` con un texto fijo que sugiere hablar
   con un asesor.
 - Si el filtro de entrada bloquea el mensaje, o el canal no tiene agentes, el turno es solo `respuesta`.
-- El canal `interno` solo tiene agente, Talento Humano, con `modo_en_vivo` en `local`.
+- El canal `interno` tiene un solo agente, Talento Humano, con `modo_en_vivo` en `on` (con el mismo código y topes que
+  clientes) o `local`.
 - `bloqueo` dice qué filtro cambió la respuesta por un texto fijo: `entrada` detuvo el mensaje antes de
   llamar al modelo; `salida` detuvo lo que escribió el modelo. No dice qué regla se activó.
 - Si el orquestador falla, el turno es solo `respuesta` con la disculpa, o solo `sin_cupo`.
@@ -52,6 +57,18 @@ llegar en cualquier punto y termina el turno.
 `creditos` es la lista de `credito_id` que trae el resultado de la herramienta, sin repetidos y en orden de
 aparición. No son los que menciona la respuesta. El campo falta si el resultado no trae ninguno, por ejemplo si no
 aplica un acuerdo, o si la herramienta falló.
+
+`datos` son valores del resultado, nunca del texto del modelo. Solo los mandan tres herramientas de Talento Humano; el
+campo falta en las demás, si la herramienta falló o si no encontró o no creó lo pedido. `tipo` dice la forma; los días y
+los montos van como texto (`12` o `12,5`; `$ 1.234.567`) y `numero`, como entero:
+
+- `saldo_vacaciones`: `disponibles`, `pendientes`, `puede_pedir` y `solicitudes`, lista de `{numero, estado}`, con el
+  nombre del estado, no su código.
+- `solicitud_vacaciones`: `numero`, `desde`, `hasta` (`AAAA-MM-DD`), `dias_habiles` y `estado`.
+- `desprendible`: `mes` (`AAAA-MM`), `devengado`, `deducciones` y `neto`.
+
+Los valores de la nómina solo van en la `respuesta` y en este campo, que recibe la persona de la sesión. Nunca van en
+los registros.
 
 `fuentes` es una lista sin repetidos de `{documento, titulo, seccion, ancla}`: las secciones de los
 lineamientos que citó el agente, en el orden en que las usó. `documento` es el nombre del archivo sin
