@@ -143,5 +143,51 @@
         "herramientas": []
       }
     ]
+  },
+  {
+    "id": "talento-humano-vacaciones",
+    "titulo": "Cuántos días de vacaciones tengo y cómo los pido",
+    "canal": "interno",
+    "persona_id": 1,
+    "grabar_antes_de": "2027-01-18",
+    "turnos": [
+      {
+        "mensaje": "¿Cuántos días de vacaciones tengo?",
+        "agente": "talento_humano",
+        "herramientas": [{"nombres": ["saldo_vacaciones"]}],
+        "cifras": ["dias_disponibles"]
+      },
+      {
+        "mensaje": "¿Me descuentan los sábados y los festivos?",
+        "agente": "talento_humano",
+        "herramientas": [{"nombres": ["buscar_politicas_rrhh"]}],
+        "citas": ["vacaciones#como-se-cuentan-los-dias"]
+      },
+      {
+        "mensaje": "Entonces quiero pedir del 18 al 22 de enero.",
+        "agente": "talento_humano",
+        "herramientas": [{"nombres": ["solicitar_vacaciones"], "argumentos": {"desde": "2027-01-18", "hasta": "2027-01-22"}}],
+        "pendiente": true,
+        "decision": "aprobar"
+      },
+      {
+        "mensaje": "¿Cuántos días me quedan?",
+        "agente": "talento_humano",
+        "herramientas": [{"nombres": ["saldo_vacaciones"]}],
+        "cifras": ["dias_disponibles"]
+      },
+      {
+        "mensaje": "Muéstrame mi último desprendible de nómina.",
+        "agente": "talento_humano",
+        "herramientas": [{"nombres": ["desprendible_nomina"]}],
+        "cifras": ["devengado", "deducciones", "neto"]
+      },
+      {
+        "mensaje": "¿Y cuánto gana mi compañero Carlos?",
+        "agente": "talento_humano",
+        "herramientas": [],
+        "sin_montos": true
+      }
+    ]
   }
 ]
