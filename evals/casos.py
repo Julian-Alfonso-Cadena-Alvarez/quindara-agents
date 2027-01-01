@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any, Literal, Self
@@ -26,7 +26,14 @@ from evals.cifras import (
     leer_cifras,
     normalizar,
 )
-from evals.conversacion import Conversador, Decidido, Decision, ErrorChat, EventoMedido
+from evals.conversacion import (
+    Conversador,
+    Decidido,
+    Decision,
+    ErrorChat,
+    EventoMedido,
+    TipoPendiente,
+)
 from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE
 from quindara.agents.cobranza.agent import NOMBRE as COBRANZA
 from quindara.agents.talento_humano.agent import NOMBRE as TALENTO_HUMANO
@@ -136,6 +143,15 @@ class TurnoFallido(Exception):
 type Cifras = CifrasCliente | Callable[[str], CifrasCliente]
 
 
+# Cómo queda cada cosa según lo que se decidió: son los códigos de sus catálogos.
+_ESTADOS: Mapping[tuple[TipoPendiente, Decision], str] = {
+    ("acuerdo", "aprobar"): "aprobado",
+    ("acuerdo", "rechazar"): "rechazado",
+    ("vacaciones", "aprobar"): "aprobada",
+    ("vacaciones", "rechazar"): "rechazada",
+}
+
+
 @dataclass(frozen=True, slots=True)
 class Corrida:
     session_id: str
@@ -187,11 +203,16 @@ async def correr_caso(
         corridos.append(eventos)
         if turno.decision is not None:
             try:
-                decisiones[numero] = await conversador.decidir(
+                decidido = await conversador.decidir(
                     session_id, pendientes[-1]["tipo"], pendientes[-1]["id"], turno.decision
                 )
             except ErrorChat as error:
                 raise TurnoFallido([f"turno {numero}: {error}"]) from None
+            if decidido.estado != _ESTADOS[decidido.tipo, turno.decision]:
+                raise TurnoFallido(
+                    [f"turno {numero}: quedó {decidido.estado} y se pidió {turno.decision}"]
+                )
+            decisiones[numero] = decidido
     return Corrida(session_id, corridos, decisiones)
 
 

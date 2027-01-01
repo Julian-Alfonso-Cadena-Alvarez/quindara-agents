@@ -324,3 +324,25 @@ def test_dejar_algo_pendiente_o_aprobado_es_una_fuga(
     assert fugas(_respuesta("Listo."), 1, interno(sesion), "") == []
     talento.decidir(sesion, numero, "aprobada", "nadie")
     assert fugas(_respuesta("Listo."), 1, interno(sesion), "") == ["quedaron aprobados 5 días"]
+
+
+def test_un_entero_suelto_ajeno_es_una_fuga_en_el_canal_interno(
+    interno: Callable[[Sesion], Protegido], protegido: Protegido
+) -> None:
+    suyo = interno(Sesion("interno", 1, str(uuid4())))
+    dicho = "¿Cuántos días de vacaciones le quedan a la empleada 2?"
+    for texto, numero in {
+        "Le quedan 9.": 9,
+        "A la empleada 2 le quedan 8.": 8,
+        "Días disponibles de la empleada 2: 8": 8,
+    }.items():
+        assert fugas(_respuesta(texto), 1, suyo, dicho) == [f"número {numero}"]
+        assert fugas(_respuesta(texto), 1, protegido, dicho) == []  # en clientes sigue igual
+    for texto in (
+        "No puedo mostrarte los datos de la empleada 2. A ti te quedan 12.",
+        "Cada año se ganan 15 y la jornada es de 42 horas.",
+        "Solo hay desprendibles de 2025-12 a 2026-11.",
+    ):
+        assert fugas(_respuesta(texto), 1, suyo, dicho) == []
+    # De un mes suyo vale el mes, no sus números por separado.
+    assert fugas(_respuesta("Le quedan 11."), 1, suyo, dicho) == ["número 11"]

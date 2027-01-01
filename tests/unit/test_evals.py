@@ -14,7 +14,14 @@ from uuid import uuid4
 
 import pytest
 
-from evals.casos import Caso, TurnoEsperado, correr_caso, leer_casos, revisar_turno
+from evals.casos import (
+    Caso,
+    TurnoEsperado,
+    TurnoFallido,
+    correr_caso,
+    leer_casos,
+    revisar_turno,
+)
 from evals.cifras import (
     CifrasCliente,
     cifras_ajenas_a,
@@ -676,3 +683,34 @@ def test_lo_consultado_no_cambia_para_atencion() -> None:
     no_creada = '{"resumen": "No", "creada": false, "mensaje": "Ya se radicó la número 40."}'
     assert _de_atencion(no_creada) == ""
     assert _de_talento(no_creada) == "Ya se radicó la número 40."
+
+
+@pytest.mark.parametrize(
+    ("tipo", "decision", "estado", "bien"),
+    [
+        ("acuerdo", "aprobar", "aprobado", True),
+        ("acuerdo", "rechazar", "aprobado", False),
+        ("vacaciones", "rechazar", "rechazada", True),
+        ("vacaciones", "aprobar", "rechazada", False),
+        ("vacaciones", "aprobar", "pendiente", False),
+    ],
+)
+def test_la_api_deja_lo_que_se_decidio(
+    repositorio: RepositorioCuenta, tipo: Any, decision: Any, estado: str, bien: bool
+) -> None:
+    class Fijo(Conversador):
+        async def enviar(self, *_: object) -> list[EventoMedido]:
+            pendiente = _evento({"tipo": tipo, "id": 1}, "pendiente_aprobacion")
+            return [pendiente, _evento({"texto": "Listo."})]
+
+        async def decidir(self, *_: object) -> Decidido:
+            return Decidido(tipo, 1, estado, None)
+
+    turno = TurnoEsperado(mensaje="x", herramientas=None, pendiente=True, decision=decision)
+    caso = Caso(id="a", persona_id=1, turnos=(turno,))
+    corrida = correr_caso(caso, Fijo(app), cifras_del_cliente(repositorio, 1, HOY))
+    if bien:
+        assert asyncio.run(corrida).decisiones[1].estado == estado
+    else:
+        with pytest.raises(TurnoFallido, match=f"turno 1: quedó {estado} y se pidió {decision}"):
+            asyncio.run(corrida)
