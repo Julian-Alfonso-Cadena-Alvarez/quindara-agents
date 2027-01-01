@@ -32,6 +32,7 @@ from quindara.llm.embeddings import Vector, vector_falso
 from quindara.rag import indexar as modulo_indexar
 from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
 from quindara.sesion import Sesion
+from quindara.tools import talento as modulo_talento
 from quindara.tools.atencion import RepositorioAtencionPostgres
 from quindara.tools.talento import Colaborador, RepositorioTalentoPostgres, Vacaciones
 
@@ -209,6 +210,15 @@ def test_si_no_vale_no_se_guarda(repositorio: RepositorioTalentoPostgres) -> Non
     assert repositorio.vacaciones(A).solicitudes == ()
 
 
+def test_si_los_datos_se_renuevan_a_media_lectura(
+    repositorio: RepositorioTalentoPostgres, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """La solicitud ya se comprobó y sus filas no están: es como si no existiera."""
+    monkeypatch.setattr(modulo_talento, "_exigir_pedida", lambda *_: None)
+    with pytest.raises(LookupError):
+        repositorio.solicitud(A, 999_999)
+
+
 def test_quien_no_existe(repositorio: RepositorioTalentoPostgres) -> None:
     with pytest.raises(LookupError):
         repositorio.colaborador(999_999)
@@ -317,6 +327,36 @@ def test_chat_del_canal_interno(
         f'data: {{"tipo": "vacaciones", "id": {solicitud.id}}}\n\n'
         'event: respuesta\ndata: {"texto": "Listo."}\n\n'
     ) in flujo
+
+
+def test_chat_y_aprobacion(
+    repositorio: RepositorioTalentoPostgres, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Se pide por el chat, se aprueba por la ruta y el turno siguiente ya ve el saldo."""
+    monkeypatch.setenv("FECHA_REFERENCIA", FECHA.isoformat())
+    decision = json.dumps({"motivo": "Vacaciones.", "agente": "talento_humano"})
+    fechas = {"desde": LUNES.isoformat(), "hasta": VIERNES.isoformat()}
+    pedir = LlamadaHerramienta("solicitar_vacaciones", fechas)
+    _chat(repositorio.conninfo, ModeloFalso([decision, pedir, "Listo."]))
+    [solicitud] = repositorio.vacaciones(A).solicitudes
+
+    app.dependency_overrides[obtener_database_url] = lambda: repositorio.conninfo
+    try:
+        with TestClient(app) as api:
+            respuesta = api.post(
+                f"/vacaciones/{solicitud.id}/aprobar",
+                json={"decision": "aprobar"},
+                headers={"X-Session-Id": A.session_id},
+            )
+    finally:
+        app.dependency_overrides.clear()
+    assert respuesta.status_code == 200
+    assert respuesta.json()["saldo"]["disponibles"] == "7"
+
+    consulta = LlamadaHerramienta("saldo_vacaciones")
+    modelo = ModeloFalso([decision, consulta, "Te quedan 7."])
+    flujo = _chat(repositorio.conninfo, modelo, mensaje="¿Cuántos días me quedan?")
+    assert '"resultado_resumido": "7 días disponibles"' in flujo
 
 
 def test_el_chat_publico_no_abre_el_canal_interno(

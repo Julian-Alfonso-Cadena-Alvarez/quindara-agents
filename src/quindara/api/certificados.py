@@ -33,9 +33,21 @@ def sesion_de_cabecera(
     conninfo: Conninfo,
 ) -> Sesion:
     """Sesión ya abierta en el canal de clientes. 403 con el mismo cuerpo para todo rechazo."""
+    return _sesion_del_canal("clientes", x_session_id, conninfo)
+
+
+def sesion_interna_de_cabecera(
+    x_session_id: Annotated[str, Header(), AfterValidator(normalizar_session_id)],
+    conninfo: Conninfo,
+) -> Sesion:
+    """Como `sesion_de_cabecera`, en el canal interno."""
+    return _sesion_del_canal("interno", x_session_id, conninfo)
+
+
+def _sesion_del_canal(canal: str, session_id: str, conninfo: str) -> Sesion:
     try:
-        sesion = buscar_sesion(conninfo, x_session_id)
-        if sesion.canal != "clientes":
+        sesion = buscar_sesion(conninfo, session_id)
+        if sesion.canal != canal:
             raise SesionRechazada
     except SesionRechazada as error:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from None

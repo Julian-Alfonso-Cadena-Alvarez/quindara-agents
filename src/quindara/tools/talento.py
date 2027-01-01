@@ -217,5 +217,8 @@ def _exigir_pedida(conn: Conexion, sesion: Sesion, solicitud_id: int) -> None:
 
 def _con_saldo(conn: Conexion, sesion: Sesion, solicitud_id: int) -> tuple[Solicitud, Vacaciones]:
     vacaciones = _leer_vacaciones(conn, sesion)
-    [solicitud] = [s for s in vacaciones.solicitudes if s.id == solicitud_id]
-    return solicitud, vacaciones
+    for solicitud in vacaciones.solicitudes:
+        if solicitud.id == solicitud_id:
+            return solicitud, vacaciones
+    # Los datos del día se renovaron entre comprobar de quién era y leerla.
+    raise LookupError("Esa solicitud ya no existe")

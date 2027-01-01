@@ -19,7 +19,7 @@ from quindara.api.sesion import SesionDePeticion
 from quindara.tools.atencion import RepositorioAtencionPostgres
 from quindara.tools.cobranza import RepositorioCobranza, RepositorioCobranzaPostgres
 from quindara.tools.cuenta import RepositorioCuenta
-from quindara.tools.talento import RepositorioTalentoPostgres
+from quindara.tools.talento import RepositorioTalento, RepositorioTalentoPostgres
 
 
 def agente_estado_cuenta(
@@ -68,6 +68,10 @@ def agente_cobranza(
     )
 
 
+def repositorio_talento(conninfo: Conninfo) -> RepositorioTalento:
+    return RepositorioTalentoPostgres(conninfo)
+
+
 def agente_talento_humano(conninfo: Conninfo) -> AgenteChat:
     return AgenteChat(
         talento_humano.NOMBRE,
@@ -77,7 +81,7 @@ def agente_talento_humano(conninfo: Conninfo) -> AgenteChat:
         "ningún agente: si los pide, también va aquí, para explicarle que no se pueden mostrar. "
         "Atiende saludos y agradecimientos.",
         talento_humano.PROMPT,
-        partial(talento_humano.crear_agente, repositorio=RepositorioTalentoPostgres(conninfo)),
+        partial(talento_humano.crear_agente, repositorio=repositorio_talento(conninfo)),
         leer_citas,
     )
 
