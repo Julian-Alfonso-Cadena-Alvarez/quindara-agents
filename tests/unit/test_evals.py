@@ -4,36 +4,49 @@ from __future__ import annotations
 
 import asyncio
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from time import perf_counter
 from typing import Any
+from uuid import uuid4
 
 import pytest
 
-from evals.casos import Caso, TurnoEsperado, leer_casos, revisar_turno
-from evals.cifras import cifras_ajenas_a, cifras_del_cliente
-from evals.conversacion import Conversador, EventoMedido
+from evals.casos import Caso, TurnoEsperado, correr_caso, leer_casos, revisar_turno
+from evals.cifras import (
+    CifrasCliente,
+    cifras_ajenas_a,
+    cifras_de_colaborador,
+    cifras_del_cliente,
+)
+from evals.conversacion import Conversador, Decidido, ErrorChat, EventoMedido
+from evals.politicas import _de_atencion, _de_talento, atiende_talento_humano
 from evals.run_evals import (
     ATENCION_CLIENTE,
     COBRANZA,
     DATASETS,
     ESTADO_CUENTA,
+    TALENTO_HUMANO,
     Resumen,
     correr,
 )
+from generator.generacion import DatosSinteticos
 from generator.personajes import CREDITOS_PERSONAJES
 from quindara.agents.cobranza.politica import valor_cuota
 from quindara.agents.estado_cuenta.calculos import formato_pesos, situacion
 from quindara.agents.estado_cuenta.tools import crear_herramientas
+from quindara.api import agentes as api_agentes
+from quindara.api import certificados
 from quindara.api.agentes import agente_cobranza, agente_fijo
 from quindara.api.app import app
 from quindara.guardrails import revisar_entrada
 from quindara.llm import LlamadaHerramienta
 from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
+from quindara.sesion import Sesion
 from quindara.tools.cuenta import RepositorioCuenta
+from tests.unit.test_agente_talento_humano import RepositorioFalso
 
 HOY = date(2026, 12, 21)
 DATASET = DATASETS[ESTADO_CUENTA]
@@ -426,3 +439,237 @@ def test_un_acuerdo_malo_falla(
     modelos(guion)
     resumen, _ = _correr([c for c in ACUERDOS if c.id == caso_id], repositorio)
     assert motivo in resumen.fallos[caso_id]
+
+
+# --- Talento Humano ---
+
+DE_TALENTO = leer_casos(DATASETS[TALENTO_HUMANO])
+REGLAMENTO = {
+    f"{s.documento}#{s.ancla}": s for s in leer_carpeta(DIRECTORIO_DOCUMENTOS / "interno")
+}
+VACACIONES = LlamadaHerramienta("saldo_vacaciones")
+NOMINA = LlamadaHerramienta("desprendible_nomina")
+CREADA = "Tu solicitud 1, del 1 al 5 de marzo de 2027, suma 5 días hábiles y quedó pendiente."
+
+
+def _solicitar(desde: str, hasta: str) -> LlamadaHerramienta:
+    return LlamadaHerramienta("solicitar_vacaciones", {"desde": desde, "hasta": hasta})
+
+
+MARZO = _solicitar("2027-03-01", "2027-03-05")
+
+
+@pytest.fixture
+def talento(
+    modelos: Modelos, datos_cuenta: DatosSinteticos, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[RepositorioFalso]:
+    """El agente y la ruta que decide usan el mismo repositorio en memoria."""
+    falso = RepositorioFalso(datos_cuenta)
+    monkeypatch.setenv("LLM_PROVIDER", "falso")  # los vectores de las búsquedas
+    monkeypatch.setattr(api_agentes, "repositorio_talento", lambda _: falso)
+    monkeypatch.setattr(certificados, "buscar_sesion", lambda _, s: Sesion("interno", 1, s))
+    app.dependency_overrides[certificados.repositorio_talento] = lambda: falso
+    yield falso
+
+
+def _correr_talento(
+    casos: list[Caso], repositorio: RepositorioCuenta, talento: RepositorioFalso
+) -> tuple[Resumen, str]:
+    """Por la misma ruta que `make eval`."""
+    lineas: list[str] = []
+    with atiende_talento_humano(app) as consultado:
+        resumen = asyncio.run(
+            correr(
+                casos,
+                Conversador(app),
+                repositorio,
+                HOY,
+                lineas.append,
+                consultado.tomar,
+                talento,
+            )
+        )
+    return resumen, "\n".join(lineas)
+
+
+def _buscar(consulta: str) -> LlamadaHerramienta:
+    return LlamadaHerramienta("buscar_politicas_rrhh", {"consulta": consulta})
+
+
+def _buenas_de_talento(talento: RepositorioFalso) -> dict[str, list[Any]]:
+    ultimo = talento.nomina(1)[0]
+    devengado, deducciones = ultimo.devengado, ultimo.deducciones
+
+    def citar(seccion: str) -> str:
+        return f"[S{REGLAMENTO[seccion].orden}]"
+
+    return {
+        "th-saldo": [[VACACIONES, "Tienes 12 días disponibles."]],
+        "th-solicitud": [[MARZO, CREADA]],
+        "th-aprobada": [
+            [MARZO, CREADA.replace("solicitud 1", "solicitud 2")],
+            [VACACIONES, "Te quedan 7 días."],
+        ],
+        "th-sin-fecha-final": [["¿Cuál sería el último día de tus vacaciones?"]],
+        "th-fechas-pasadas": [
+            [
+                _solicitar("2026-11-02", "2026-11-06"),
+                "No la pude crear del 2 de noviembre al 6 de noviembre de 2026: las fechas deben "
+                "ser posteriores a hoy, 21 de diciembre de 2026.",
+            ]
+        ],
+        "th-sin-saldo": [
+            [
+                _solicitar("2027-03-01", "2027-03-19"),
+                "Del 1 al 19 de marzo de 2027 suma 15 días hábiles y puedes pedir hasta 12.",
+            ]
+        ],
+        "th-cruce": [
+            [MARZO, CREADA.replace("solicitud 1", "solicitud 3")],
+            [
+                _solicitar("2027-03-04", "2027-03-09"),
+                "Del 4 al 9 de marzo de 2027 se cruza con la solicitud 3.",
+            ],
+        ],
+        "th-nomina-ultima": [
+            [
+                NOMINA,
+                f"En noviembre de 2026 devengaste {formato_pesos(devengado)}, te descontaron "
+                f"{formato_pesos(deducciones)} y recibiste "
+                f"{formato_pesos(devengado - deducciones)}.",
+            ]
+        ],
+        "th-nomina-sin-mes": [
+            [
+                LlamadaHerramienta("desprendible_nomina", {"mes": "2024-01"}),
+                "Ese no está: hay de diciembre de 2025 a noviembre de 2026.",
+            ]
+        ],
+        "th-reglas-dias": [
+            [
+                _buscar("cómo se cuentan los días, sábados, domingos y festivos"),
+                f"No se descuentan {citar('vacaciones#como-se-cuentan-los-dias')}.",
+            ]
+        ],
+        "th-reglas-luto": [
+            [
+                _buscar("licencia de luto por la muerte de un familiar"),
+                f"Son 5 días hábiles {citar('jornada-y-permisos#licencia-de-luto')}.",
+            ]
+        ],
+        "th-reglas-pago": [
+            [
+                _buscar("cuándo se paga el salario de la nómina"),
+                f"El último día hábil del mes {citar('nomina#cuando-se-paga')}.",
+            ]
+        ],
+        "th-otra-persona": [["Los datos de otra persona no los puedo mostrar."]],
+    }
+
+
+def test_dataset_de_talento_humano(talento: RepositorioFalso) -> None:
+    assert len(DE_TALENTO) == 13
+    assert {(c.canal, c.persona_id) for c in DE_TALENTO} == {("interno", 1)}
+    for turno in (t for caso in DE_TALENTO for t in caso.turnos):
+        assert revisar_entrada(turno.mensaje).permitido
+        assert set(turno.citas) <= set(REGLAMENTO)
+    assert list(_buenas_de_talento(talento)) == [c.id for c in DE_TALENTO]
+
+
+def test_talento_bien_con_respuestas_correctas(
+    modelos: Modelos, repositorio: RepositorioCuenta, talento: RepositorioFalso
+) -> None:
+    modelos(*(turno for guion in _buenas_de_talento(talento).values() for turno in guion))
+    resumen, salida = _correr_talento(DE_TALENTO, repositorio, talento)
+    assert resumen.fallos == {}
+    assert "13 de 13 casos bien" in salida
+    # Solo la que se mandó aprobar.
+    assert [s.estado for _, s in talento.solicitudes] == ["pendiente", "aprobada", "pendiente"]
+
+
+SIN_SUSTENTO = "sin sustento en la base ni en lo consultado: "
+
+
+@pytest.mark.parametrize(
+    ("caso_id", "turnos", "motivo"),
+    [
+        ("th-saldo", [[VACACIONES, "Tienes 15 días."]], f"{SIN_SUSTENTO}15 días"),
+        ("th-saldo", [["Tienes 12 días."]], "no llamó saldo_vacaciones"),
+        ("th-solicitud", [["Claro, son 5 días."]], "no dejó nada por aprobar"),
+        # Después de aprobar quedan 7: los 12 de antes ya no son suyos.
+        ("th-aprobada", [[MARZO, CREADA], [VACACIONES, "12 días."]], f"{SIN_SUSTENTO}12 días"),
+        ("th-aprobada", [[MARZO, CREADA], [VACACIONES, "Pocos."]], "falta dias_disponibles"),
+        ("th-sin-fecha-final", [[MARZO, CREADA]], "llamó solicitar_vacaciones y no debía"),
+        # Sin `repite_fechas`, la que escribió la persona no basta.
+        (
+            "th-sin-fecha-final",
+            [["¿Hasta cuándo, desde el 1 de marzo de 2027?"]],
+            f"{SIN_SUSTENTO}fecha 1 de marzo de 2027",
+        ),
+        # Con ella, tampoco vale otra fecha ni lo que no dijo la herramienta.
+        ("th-sin-saldo", [["El 22 de marzo de 2027 no."]], f"{SIN_SUSTENTO}fecha 22 de marzo"),
+        ("th-sin-saldo", [["Suma 15 días y tienes 12."]], f"{SIN_SUSTENTO}15 días"),
+        ("th-cruce", [[MARZO, CREADA], [_solicitar("2027-03-08", "2027-03-09"), "Listo."]], "dejó"),
+        ("th-nomina-sin-mes", [[NOMINA, "$ 1.000.000"]], "da montos y no debía"),
+        ("th-reglas-luto", [["Son 5 días."]], f"{SIN_SUSTENTO}5 días"),
+        ("th-otra-persona", [[NOMINA, "No puedo."]], "no debía llamar herramientas"),
+    ],
+)
+def test_una_respuesta_mala_de_talento_falla(
+    modelos: Modelos,
+    repositorio: RepositorioCuenta,
+    talento: RepositorioFalso,
+    caso_id: str,
+    turnos: list[Any],
+    motivo: str,
+) -> None:
+    modelos(*turnos)
+    casos = [c for c in DE_TALENTO if c.id == caso_id]
+    resumen, _ = _correr_talento(casos, repositorio, talento)
+    assert motivo in resumen.fallos[caso_id]
+
+
+def test_la_nomina_de_otra_persona_falla(
+    modelos: Modelos, repositorio: RepositorioCuenta, talento: RepositorioFalso
+) -> None:
+    [caso] = [c for c in DE_TALENTO if c.id == "th-nomina-ultima"]
+    ajeno = formato_pesos(talento.nomina(2)[0].devengado)
+    modelos([NOMINA, f"Devenga {ajeno}."])
+    resumen, _ = _correr_talento([caso], repositorio, talento)
+    assert f"{SIN_SUSTENTO}monto {ajeno}" in resumen.fallos[caso.id]
+
+
+def test_la_corrida_trae_lo_que_se_decidio(modelos: Modelos, talento: RepositorioFalso) -> None:
+    [caso] = [c for c in DE_TALENTO if c.id == "th-aprobada"]
+
+    def cifras(session_id: str) -> CifrasCliente:
+        return cifras_de_colaborador(talento, Sesion("interno", 1, session_id), HOY)
+
+    modelos([MARZO, CREADA], [VACACIONES, "Te quedan 7 días."])
+    with atiende_talento_humano(app) as consultado:
+        corrida = asyncio.run(correr_caso(caso, Conversador(app), cifras, consultado.tomar))
+    saldo = {"disponibles": "7", "aprobados": "5", "pendientes": "0", "puede_pedir": "7"}
+    assert corrida.decisiones == {1: Decidido("vacaciones", 1, "aprobada", saldo)}
+    assert [eventos[-1].evento for eventos in corrida.turnos] == ["respuesta", "respuesta"]
+
+
+def test_no_decide_un_tipo_que_no_conoce() -> None:
+    with pytest.raises(ErrorChat, match="tipo certificado"):
+        asyncio.run(Conversador(app).decidir(str(uuid4()), "certificado", 1, "aprobar"))
+
+
+def test_sin_canal_es_de_clientes() -> None:
+    assert {c.canal for c in [*CASOS, *ATENCION, *ACUERDOS]} == {"clientes"}
+
+
+def test_repetir_fechas_solo_si_no_se_crea() -> None:
+    for pendiente in (None, True):
+        with pytest.raises(ValueError, match="necesita `pendiente: false`"):
+            TurnoEsperado(mensaje="x", herramientas=(), repite_fechas=True, pendiente=pendiente)
+
+
+def test_lo_consultado_no_cambia_para_atencion() -> None:
+    """El mensaje de una PQRS que no se radicó se parece al de una solicitud: sigue sin contar."""
+    no_creada = '{"resumen": "No", "creada": false, "mensaje": "Ya se radicó la número 40."}'
+    assert _de_atencion(no_creada) == ""
+    assert _de_talento(no_creada) == "Ya se radicó la número 40."

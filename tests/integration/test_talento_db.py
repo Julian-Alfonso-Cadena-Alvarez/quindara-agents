@@ -20,6 +20,9 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
+from evals.casos import leer_casos
+from evals.conversacion import Conversador
+from evals.run_evals import DATASETS, TALENTO_HUMANO, _correr_agente
 from generator.base import poblar
 from generator.generacion import DatosSinteticos, generar
 from quindara.acceso import MENSAJES_POR_CODIGO, crear_codigo, revisar_codigo
@@ -358,6 +361,31 @@ def test_chat_y_aprobacion(
     modelo = ModeloFalso([decision, consulta, "Te quedan 7."])
     flujo = _chat(repositorio.conninfo, modelo, mensaje="¿Cuántos días me quedan?")
     assert '"resultado_resumido": "7 días disponibles"' in flujo
+
+
+def test_evaluacion_con_la_solicitud_aprobada(
+    repositorio: RepositorioTalentoPostgres, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Por la misma ruta que `make eval`: lo que puede decir cambia cuando se aprueba."""
+    monkeypatch.setenv("FECHA_REFERENCIA", FECHA.isoformat())
+    [caso] = [c for c in leer_casos(DATASETS[TALENTO_HUMANO]) if c.id == "th-aprobada"]
+    fechas = {"desde": "2027-03-01", "hasta": "2027-03-05"}
+    pedir = LlamadaHerramienta("solicitar_vacaciones", fechas)
+    consulta = LlamadaHerramienta("saldo_vacaciones")
+
+    def evaluar(final: str) -> dict[str, str]:
+        modelos = iter([ModeloFalso([pedir, "Quedó pendiente."]), ModeloFalso([consulta, final])])
+        app.dependency_overrides[obtener_database_url] = lambda: repositorio.conninfo
+        app.dependency_overrides[fabrica_de_cliente] = lambda: lambda: next(modelos)
+        try:
+            return _correr_agente(
+                TALENTO_HUMANO, [caso], Conversador(app), repositorio.conninfo, FECHA
+            ).fallos
+        finally:
+            app.dependency_overrides.clear()
+
+    assert evaluar("Te quedan 7 días.") == {}
+    assert "12 días" in evaluar("Te quedan 12 días, no 7.")["th-aprobada"]
 
 
 def test_el_chat_publico_abre_el_canal_interno_con_codigo(

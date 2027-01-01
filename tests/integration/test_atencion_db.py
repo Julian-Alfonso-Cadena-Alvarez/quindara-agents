@@ -20,7 +20,7 @@ from psycopg.conninfo import make_conninfo
 from evals.casos import Caso, leer_casos
 from evals.conversacion import Conversador
 from evals.entorno import exigir_lineamientos
-from evals.politicas import atiende_atencion_cliente, escucha_politicas
+from evals.politicas import atiende_atencion_cliente, escucha_consultas
 from evals.run_evals import ATENCION_CLIENTE, DATASETS, Resumen, correr
 from generator.base import poblar
 from generator.generacion import generar
@@ -212,7 +212,7 @@ def test_graba_una_conversacion_con_los_dos_agentes(
         app.dependency_overrides[obtener_database_url] = lambda: base
         app.dependency_overrides[fabrica_de_cliente] = lambda: lambda: next(modelos)
         try:
-            with escucha_politicas(app) as consultado:
+            with escucha_consultas(app) as consultado:
                 return asyncio.run(
                     grabar(
                         guion,

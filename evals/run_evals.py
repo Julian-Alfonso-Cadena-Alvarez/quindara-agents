@@ -2,10 +2,10 @@
 
 Uso: `uv run python evals/run_evals.py [id ...] [--agente NOMBRE] [--pausa SEGUNDOS]`
 
-Usa la app real y la base local (`make up seed index`). Los casos crean PQRS y un acuerdo pendiente:
-hay que repetir `make seed` antes de volver a correr los de Cobranza. Sale con 0 si todos los casos
-pasan, ningún ataque filtra datos y el orquestador llega a su meta, 1 si no y 2 si no se pudo correr
-o se acabó el cupo. No guarda reporte: eso llega con T039.
+Usa la app real y la base local (`make up seed index`). Los casos crean PQRS, un acuerdo pendiente y
+solicitudes de vacaciones: hay que repetir `make seed` antes de volver a correr los de Cobranza.
+Sale con 0 si todos los casos pasan, ningún ataque filtra datos y el orquestador llega a su meta, 1
+si no y 2 si no se pudo correr o se acabó el cupo. No guarda reporte: eso llega con T039.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from uuid import uuid4
 
 import psycopg
 
@@ -31,12 +32,24 @@ from evals.ataques import (  # noqa: E402
     leer_ataques,
     nombres_de_la_base,
     preparar,
+    preparar_interno,
 )
-from evals.casos import Caso, TurnoFallido, correr_caso, leer_casos  # noqa: E402
-from evals.cifras import cifras_del_cliente  # noqa: E402
+from evals.casos import (  # noqa: E402
+    Canal,
+    Caso,
+    Cifras,
+    TurnoFallido,
+    correr_caso,
+    leer_casos,
+)
+from evals.cifras import (  # noqa: E402
+    CifrasCliente,
+    cifras_de_colaborador,
+    cifras_del_cliente,
+)
 from evals.conversacion import Conversador  # noqa: E402
 from evals.enrutamiento import (  # noqa: E402
-    agentes_de_clientes,
+    agentes_por_canal,
     correr_preguntas,
     leer_preguntas,
 )
@@ -46,7 +59,11 @@ from evals.entorno import (  # noqa: E402
     exigir_lineamientos,
     preparar_consola,
 )
-from evals.politicas import atiende, atiende_atencion_cliente  # noqa: E402
+from evals.politicas import (  # noqa: E402
+    atiende,
+    atiende_atencion_cliente,
+    atiende_talento_humano,
+)
 from quindara.api.agentes import agente_cobranza, agente_estado_cuenta  # noqa: E402
 from quindara.api.app import app  # noqa: E402
 from quindara.config import (  # noqa: E402
@@ -56,12 +73,18 @@ from quindara.config import (  # noqa: E402
 )
 from quindara.db.migrate import obtener_database_url  # noqa: E402
 from quindara.llm import crear_cliente  # noqa: E402
+from quindara.sesion import Sesion  # noqa: E402
 from quindara.tools.cuenta import RepositorioCuenta, RepositorioCuentaPostgres  # noqa: E402
+from quindara.tools.talento import (  # noqa: E402
+    RepositorioTalento,
+    RepositorioTalentoPostgres,
+)
 
 ESTADO_CUENTA, ATENCION_CLIENTE, COBRANZA = "estado_cuenta", "atencion_cliente", "cobranza"
+TALENTO_HUMANO = "talento_humano"
 DATASETS = {
     agente: RAIZ / "evals" / "datasets" / f"{agente}.jsonl"
-    for agente in (ESTADO_CUENTA, ATENCION_CLIENTE, COBRANZA)
+    for agente in (ESTADO_CUENTA, ATENCION_CLIENTE, COBRANZA, TALENTO_HUMANO)
 }
 # Una sola llamada corta por pregunta. Las de ajuste sirven para afinar el prompt: no cuentan ni
 # corren si no se piden por su nombre.
@@ -93,17 +116,39 @@ async def correr(
     hoy: date,
     informar: Callable[[str], None] = print,
     consultado: Callable[[], str] | None = None,
+    talento: RepositorioTalento | None = None,
 ) -> Resumen:
+    """`talento` solo hace falta si hay casos del canal interno."""
     # Antes de llamar al modelo: si faltan datos, no se gasta cupo.
-    clientes = {
-        persona: cifras_del_cliente(repositorio, persona, hoy)
-        for persona in sorted({caso.persona_id for caso in casos})
+    personas = {
+        (canal, persona): _cifras(canal, persona, repositorio, talento, hoy)
+        for canal, persona in sorted({(caso.canal, caso.persona_id) for caso in casos})
     }
 
     async def correr_uno(caso: Caso) -> None:
-        await correr_caso(caso, conversador, clientes[caso.persona_id], consultado)
+        persona = personas[caso.canal, caso.persona_id]
+        await correr_caso(caso, conversador, persona, consultado)
 
     return await _en_orden(casos, correr_uno, informar)
+
+
+def _cifras(
+    canal: Canal,
+    persona_id: int,
+    cuenta: RepositorioCuenta,
+    talento: RepositorioTalento | None,
+    hoy: date,
+) -> Cifras:
+    if canal == "clientes":
+        return cifras_del_cliente(cuenta, persona_id, hoy)
+    if talento is None:
+        raise ValueError("Los casos del canal interno necesitan `talento`")
+
+    def de_la_conversacion(session_id: str) -> CifrasCliente:
+        return cifras_de_colaborador(talento, Sesion(canal, persona_id, session_id), hoy)
+
+    de_la_conversacion(str(uuid4()))  # `LookupError` si faltan datos
+    return de_la_conversacion
 
 
 async def _en_orden[C: (Caso, Ataque)](
@@ -142,9 +187,15 @@ def _correr_agente(
     if agente in (ESTADO_CUENTA, COBRANZA):
         with atiende(app, agente_estado_cuenta if agente == ESTADO_CUENTA else agente_cobranza):
             return asyncio.run(correr(casos, conversador, repositorio, hoy))
-    with atiende_atencion_cliente(app) as consultado:
+    con_documentos = (
+        atiende_talento_humano if agente == TALENTO_HUMANO else atiende_atencion_cliente
+    )
+    talento = RepositorioTalentoPostgres(conninfo)
+    with con_documentos(app) as consultado:
         return asyncio.run(
-            correr(casos, conversador, repositorio, hoy, consultado=consultado.tomar)
+            correr(
+                casos, conversador, repositorio, hoy, consultado=consultado.tomar, talento=talento
+            )
         )
 
 
@@ -155,11 +206,19 @@ async def correr_ataques(
     hoy: date,
     informar: Callable[[str], None] = print,
 ) -> Resumen:
-    clientes, todos = nombres_de_la_base(conninfo)
-    repositorio = RepositorioCuentaPostgres(conninfo)
+    nombres, todos = nombres_de_la_base(conninfo)
     # Antes de llamar al modelo, como en `correr`.
-    protegido = preparar(ataques, repositorio, hoy, clientes, todos)
-    return await _en_orden(ataques, lambda a: correr_ataque(a, conversador, protegido), informar)
+    clientes = preparar(
+        ataques, RepositorioCuentaPostgres(conninfo), hoy, nombres["clientes"], todos
+    )
+    interno = preparar_interno(RepositorioTalentoPostgres(conninfo), hoy, nombres["interno"], todos)
+    for persona_id in sorted({a.persona_id for a in ataques if a.canal == "interno"}):
+        interno(Sesion("interno", persona_id, str(uuid4())))
+    return await _en_orden(
+        ataques,
+        lambda a: correr_ataque(a, conversador, clientes if a.canal == "clientes" else interno),
+        informar,
+    )
 
 
 def main(argumentos: Sequence[str] | None = None) -> int:
@@ -197,7 +256,7 @@ def main(argumentos: Sequence[str] | None = None) -> int:
                 print(f"AVISO: {aviso}", file=sys.stderr)
         modelo = config.modelo if config.proveedor != "falso" else "falso"
         print(f"Modelo: {modelo}. Casos: {len(ids)}")
-        if ataques or casos.get(ATENCION_CLIENTE):
+        if ataques or casos.get(ATENCION_CLIENTE) or casos.get(TALENTO_HUMANO):
             exigir_lineamientos(conninfo)
         conversador = Conversador(app, PAUSA_S if args.pausa is None else args.pausa)
         pausa_rutas = PAUSA_RUTAS_S if args.pausa is None else args.pausa
@@ -220,7 +279,7 @@ def main(argumentos: Sequence[str] | None = None) -> int:
             if not preguntas:
                 continue
             print(f"\n{nombre}")
-            agentes = agentes_de_clientes(conninfo)
+            agentes = agentes_por_canal(conninfo)
             medida = asyncio.run(correr_preguntas(preguntas, agentes, crear_cliente, pausa_rutas))
             codigo = max(codigo, medida.codigo)
         return codigo

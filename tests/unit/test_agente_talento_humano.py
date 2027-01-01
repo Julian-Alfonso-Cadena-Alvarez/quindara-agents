@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from functools import partial
@@ -56,11 +57,13 @@ NOMBRES_ESTADO: dict[EstadoSolicitud, str] = {
 
 
 class RepositorioFalso:
-    """Los datos del generador, el reglamento real y las solicitudes en memoria."""
+    """Los datos del generador, el reglamento real y las solicitudes en memoria, cada una de la
+    conversación que la pidió."""
 
     def __init__(self, datos: DatosSinteticos) -> None:
         self._datos = datos
         self.solicitudes: list[tuple[int, Solicitud]] = []
+        self._de: dict[int, str] = {}  # la conversación de cada solicitud; `agregar` no le pone
         self.canales: list[str] = []
         self.consultados: set[int] = set()
 
@@ -80,8 +83,15 @@ class RepositorioFalso:
 
     def vacaciones(self, sesion: Sesion) -> Vacaciones:
         self.consultados.add(sesion.persona_id)
-        suyas = tuple(s for e, s in self.solicitudes if e == sesion.persona_id)
-        return Vacaciones(self._saldo(sesion.persona_id), suyas)
+        suyas = tuple(
+            s
+            for e, s in self.solicitudes
+            if e == sesion.persona_id and self._de.get(s.id) in (None, sesion.session_id)
+        )
+        aprobados = sum(
+            (s.dias for s in suyas if s.estado == "aprobada" and s.id in self._de), Decimal(0)
+        )
+        return Vacaciones(self._saldo(sesion.persona_id) - aprobados, suyas, aprobados)
 
     def crear_solicitud(
         self,
@@ -93,10 +103,13 @@ class RepositorioFalso:
     ) -> int:
         validar(self.vacaciones(sesion))
         self.agregar(sesion.persona_id, desde, hasta, dias)
+        self._de[len(self.solicitudes)] = sesion.session_id
         return len(self.solicitudes)
 
     def solicitud(self, sesion: Sesion, solicitud_id: int) -> tuple[Solicitud, Vacaciones]:
-        raise NotImplementedError  # el agente no ve ni decide una solicitud suelta
+        if self._de.get(solicitud_id) != sesion.session_id:
+            raise LookupError
+        return self.solicitudes[solicitud_id - 1][1], self.vacaciones(sesion)
 
     def decidir(
         self,
@@ -105,7 +118,12 @@ class RepositorioFalso:
         estado: Literal["aprobada", "rechazada"],
         quien: str,
     ) -> tuple[Solicitud, Vacaciones] | None:
-        raise NotImplementedError
+        solicitud, _ = self.solicitud(sesion, solicitud_id)
+        if solicitud.estado != "pendiente":
+            return None
+        decidida = replace(solicitud, estado=estado)
+        self.solicitudes[solicitud_id - 1] = (sesion.persona_id, decidida)
+        return self.solicitud(sesion, solicitud_id)
 
     def colaborador(self, empleado_id: int) -> Colaborador:
         [cargo] = [e.cargo for e in self._datos.empleados if e.id == empleado_id]

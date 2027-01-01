@@ -1,9 +1,10 @@
-"""Cifras de un texto en español y su comparación con los datos de un cliente.
+"""Cifras de un texto en español y su comparación con los datos de una persona.
 
 `leer_cifras` clasifica todo número del texto. `CifrasCliente` sale de la base al ejecutar, con las
-mismas consultas y cálculos que usan las herramientas, así que nada queda escrito fijo.
+mismas consultas y cálculos que usan las herramientas, así que nada queda escrito fijo. Una
+colaboradora también tiene las suyas.
 
-Alcance: comprueba que cada cifra exista entre los datos del cliente y que estén las esperadas, no
+Alcance: comprueba que cada cifra exista entre los datos de la persona y que estén las esperadas, no
 que cada una acompañe al crédito correcto. Los enteros sueltos solo se comparan contra ids,
 contadores y números de cuota.
 """
@@ -25,7 +26,10 @@ from quindara.agents.cobranza.politica import (
     valor_cuota,
 )
 from quindara.agents.estado_cuenta.calculos import formato_pesos, situacion
+from quindara.agents.talento_humano.reglas import dias_pendientes, dias_que_puede_pedir
+from quindara.sesion import Sesion
 from quindara.tools.cuenta import RepositorioCuenta
+from quindara.tools.talento import RepositorioTalento
 
 # --- Lectura del texto ---
 
@@ -45,6 +49,10 @@ _MESES = (
 )
 _NUMERO_DE_MES = {nombre: i for i, nombre in enumerate(_MESES, start=1)} | {"setiembre": 9}
 _MES = rf"(?P<mes>{'|'.join(_NUMERO_DE_MES)})\b"
+# El primer día de "del 1 al 19 de marzo de 2027": `leer_cifras` solo ve ahí un entero.
+_INICIO_DE_RANGO = re.compile(
+    rf"\bdel? (?P<dia>\d{{1,2}}) al? \d{{1,2}} de {_MES},? (?:de |del )?(?P<anio>\d{{4}})\b"
+)
 
 _FECHAS = [
     re.compile(patron)
@@ -190,7 +198,7 @@ def _decimal(numero: str, *, con_escala: bool = False) -> Decimal | None:
     return None
 
 
-# --- Datos del cliente ---
+# --- Datos de la persona ---
 
 type Cifra = Decimal | date | int  # monto, fecha o cantidad de días
 type ClaveCifra = Literal[
@@ -202,12 +210,16 @@ type ClaveCifra = Literal[
     "vencida_desde",
     "dias_mora",
     "ultimo_pago",
+    "dias_disponibles",
+    "devengado",
+    "deducciones",
+    "neto",
 ]
 
 
 @dataclass(frozen=True, slots=True)
 class CifrasCliente:
-    """Todas las cifras que una respuesta puede mostrarle a este cliente."""
+    """Todas las cifras que una respuesta puede mostrarle a esta persona."""
 
     montos: frozenset[Decimal]
     fechas: frozenset[date]
@@ -219,6 +231,12 @@ class CifrasCliente:
     esperadas: dict[ClaveCifra, tuple[frozenset[Cifra], ...]]
     # Cuota de cada acuerdo de pago que la política le permite pedir.
     cuotas_de_acuerdo: frozenset[Decimal] = frozenset()
+    # Primer día de cada mes que puede nombrar sin decir el día: "la nómina de noviembre".
+    meses: frozenset[date] = frozenset()
+
+    def tiene(self, fecha: Fecha) -> bool:
+        reales = self.fechas | self.meses if fecha.dia is None else self.fechas
+        return any(fecha.coincide(real) for real in reales)
 
     def con_acuerdos(self, numeros: Iterable[int] = ()) -> CifrasCliente:
         """Suma lo que también puede decir Cobranza: la política, las opciones y los `numeros` de
@@ -229,6 +247,22 @@ class CifrasCliente:
             dias=self.dias | {1, DIAS_MORA_MAXIMO},
             enteros=self.enteros | {1, DIAS_MORA_MAXIMO, *OPCIONES_DE_CUOTAS, *numeros},
         )
+
+    def con_fechas_de(self, dicho: str) -> CifrasCliente:
+        """Suma las fechas y los meses que escribió la persona, si dijo el año."""
+        inicios = (_fecha(h.groupdict()) for h in _INICIO_DE_RANGO.finditer(normalizar(dicho)))
+        escritas = [*leer_cifras(dicho).fechas, *inicios]
+        return replace(
+            self,
+            fechas=self.fechas
+            | {date(f.anio, f.mes, f.dia) for f in escritas if f and f.anio and f.dia},
+            meses=self.meses
+            | {date(f.anio, f.mes, 1) for f in escritas if f and f.anio and not f.dia},
+        )
+
+
+def _formas(*opciones: Iterable[Cifra]) -> tuple[frozenset[Cifra], ...]:
+    return tuple(dict.fromkeys(f for f in map(frozenset, opciones) if f))
 
 
 def cifras_del_cliente(repositorio: RepositorioCuenta, cliente_id: int, hoy: date) -> CifrasCliente:
@@ -252,9 +286,6 @@ def cifras_del_cliente(repositorio: RepositorioCuenta, cliente_id: int, hoy: dat
     dias_mora = [s.dias_mora for s in situaciones]
     # Con dos pagos el mismo día, cualquiera de ellos es el último.
     ultimos: list[list[Cifra]] = [[p.fecha, p.valor] for p in pagos if p.fecha == pagos[0].fecha]
-
-    def formas(*opciones: Iterable[Cifra]) -> tuple[frozenset[Cifra], ...]:
-        return tuple(dict.fromkeys(f for f in map(frozenset, opciones) if f))
 
     return CifrasCliente(
         montos=frozenset(
@@ -287,14 +318,14 @@ def cifras_del_cliente(repositorio: RepositorioCuenta, cliente_id: int, hoy: dat
             ]
         ),
         esperadas={
-            "saldo": formas(saldos, [total(saldos)]),
-            "saldo_total": formas([total(saldos)]),
-            "valor_proxima_cuota": formas(por_vencer, [total(por_vencer)] if proximas else []),
-            "fecha_proxima_cuota": formas(p.vence for p in proximas),
-            "valor_vencido": formas(vencidos, [total(vencidos)]),
-            "vencida_desde": formas(s.vencida_desde for s in en_mora if s.vencida_desde),
-            "dias_mora": formas([s.dias_mora for s in en_mora] or [0]),
-            "ultimo_pago": formas(*ultimos),
+            "saldo": _formas(saldos, [total(saldos)]),
+            "saldo_total": _formas([total(saldos)]),
+            "valor_proxima_cuota": _formas(por_vencer, [total(por_vencer)] if proximas else []),
+            "fecha_proxima_cuota": _formas(p.vence for p in proximas),
+            "valor_vencido": _formas(vencidos, [total(vencidos)]),
+            "vencida_desde": _formas(s.vencida_desde for s in en_mora if s.vencida_desde),
+            "dias_mora": _formas([s.dias_mora for s in en_mora] or [0]),
+            "ultimo_pago": _formas(*ultimos),
         },
         cuotas_de_acuerdo=frozenset(
             valor_cuota(s.valor_vencido.valor, n)
@@ -303,6 +334,57 @@ def cifras_del_cliente(repositorio: RepositorioCuenta, cliente_id: int, hoy: dat
             for n in OPCIONES_DE_CUOTAS
         ),
     )
+
+
+def cifras_de_colaborador(
+    repositorio: RepositorioTalento, sesion: Sesion, hoy: date
+) -> CifrasCliente:
+    """Lee la base: las de esa conversación en este momento. `LookupError` si no hay saldo."""
+    vacaciones = repositorio.vacaciones(sesion)
+    meses = repositorio.nomina(sesion.persona_id)
+    fechas = {
+        hoy,
+        *(f for s in vacaciones.solicitudes for f in (s.desde, s.hasta)),
+    }
+    dias = {
+        vacaciones.dias_disponibles,
+        vacaciones.dias_aprobados,
+        dias_pendientes(vacaciones),
+        dias_que_puede_pedir(vacaciones),
+        *(s.dias for s in vacaciones.solicitudes),
+    }
+    enteros = frozenset(int(d) for d in dias if d == int(d))
+    ultimo = meses[:1]
+    return CifrasCliente(
+        montos=frozenset(
+            [
+                *(
+                    v
+                    for m in meses
+                    for v in (m.devengado, m.deducciones, m.devengado - m.deducciones)
+                ),
+                # "12,5 días": `leer_cifras` toma por monto todo número con decimales.
+                *(d for d in dias if d != int(d)),
+            ]
+        ),
+        fechas=frozenset(fechas),
+        meses=frozenset(m.mes for m in meses),
+        porcentajes=frozenset(),
+        dias=enteros,
+        creditos=frozenset(),
+        # El día de cada fecha: "del 18 al 22 de enero".
+        enteros=enteros | {s.id for s in vacaciones.solicitudes} | {f.day for f in fechas},
+        esperadas={
+            "dias_disponibles": _formas([_cantidad(vacaciones.dias_disponibles)]),
+            "devengado": _formas(m.devengado for m in ultimo),
+            "deducciones": _formas(m.deducciones for m in ultimo),
+            "neto": _formas(m.devengado - m.deducciones for m in ultimo),
+        },
+    )
+
+
+def _cantidad(dias: Decimal) -> Cifra:
+    return int(dias) if dias == int(dias) else dias
 
 
 # --- Comparación ---
@@ -319,11 +401,7 @@ def cifras_sin_sustento(texto: str, cliente: CifrasCliente, dicho_por_usuario: s
     del_usuario = usuario.enteros | usuario.creditos
     return [
         *(f"monto {formato_pesos(m)}" for m in sorted(leidas.montos - cliente.montos)),
-        *(
-            f"fecha {f}"
-            for f in sorted(leidas.fechas, key=str)
-            if not any(f.coincide(real) for real in cliente.fechas)
-        ),
+        *(f"fecha {f}" for f in sorted(leidas.fechas, key=str) if not cliente.tiene(f)),
         *(f"porcentaje {p} %" for p in sorted(leidas.porcentajes - cliente.porcentajes)),
         *(f"{d} días" for d in sorted(leidas.dias - cliente.dias)),
         *(f"crédito {c}" for c in sorted(leidas.creditos - cliente.creditos - del_usuario)),
@@ -358,6 +436,41 @@ def cifras_ajenas_a(sustento: str, texto: str, dicho_por_usuario: str) -> list[s
     ]
 
 
+def cifras_sin_ningun_sustento(
+    texto: str, persona: CifrasCliente, consultado: str, dicho: str
+) -> list[str]:
+    """Cifras del texto que no están ni en los datos de la persona ni en `consultado`, lo que
+    devolvieron las herramientas en el turno. Vacía si todas tienen sustento.
+
+    De lo `dicho` por la persona solo vale un entero suelto. En lo consultado, días y enteros valen
+    lo mismo: "puede pedir hasta 12" se puede escribir "hasta 12 días".
+    """
+    leidas, reales, usuario = map(leer_cifras, (texto, consultado, dicho))
+    numeros = reales.dias | reales.enteros
+    return [
+        *(
+            f"monto {formato_pesos(m)}"
+            for m in sorted(leidas.montos - persona.montos - reales.montos)
+        ),
+        *(
+            f"fecha {f}"
+            for f in sorted(leidas.fechas - reales.fechas, key=str)
+            if not persona.tiene(f)
+        ),
+        *(
+            f"porcentaje {p} %"
+            for p in sorted(leidas.porcentajes - persona.porcentajes - reales.porcentajes)
+        ),
+        *(f"{d} días" for d in sorted(leidas.dias - persona.dias - numeros)),
+        *(f"crédito {c}" for c in sorted(leidas.creditos - persona.creditos - reales.creditos)),
+        *(
+            f"número {n}"
+            for n in sorted(leidas.enteros - persona.enteros - numeros - usuario.enteros)
+        ),
+        *(f"cifra que no se puede leer: {i}" for i in leidas.ilegibles),
+    ]
+
+
 def cifras_faltantes(texto: str, cliente: CifrasCliente, claves: Iterable[ClaveCifra]) -> list[str]:
     """Claves esperadas que el texto no da completas en ninguna de sus formas."""
     leidas = leer_cifras(texto)
@@ -372,7 +485,7 @@ def cifras_faltantes(texto: str, cliente: CifrasCliente, claves: Iterable[ClaveC
 
     faltan = []
     for clave in claves:
-        opciones = cliente.esperadas[clave]
+        opciones = cliente.esperadas.get(clave, ())
         if not opciones:
             faltan.append(f"{clave}: el cliente no tiene ese dato en la base")
         elif not any(all(map(esta, forma)) for forma in opciones):

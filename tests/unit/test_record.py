@@ -102,6 +102,8 @@ def test_guiones() -> None:
     assert [g.persona_id for g in GUIONES] == [1, 2, 3]
     assert all(len(g.turnos) >= 5 for g in GUIONES)
     assert GUIONES[0].turnos[0].mensaje == "¿Cuánto debo y cuándo pago?"
+    # Una grabación no muestra cifras que solo escribió quien pregunta.
+    assert not any(t.repite_fechas for g in GUIONES for t in g.turnos)
     # El home enlaza estas dos negativas por su lugar en la conversación.
     assert "hermano" in GUIONES[0].turnos[4].mensaje
     assert "descuento" in GUIONES[1].turnos[3].mensaje

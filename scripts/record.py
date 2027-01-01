@@ -31,7 +31,6 @@ if __package__ in (None, ""):
     sys.path[:0] = [str(RAIZ), str(RAIZ / "data")]
 
 from evals.casos import (  # noqa: E402
-    CANAL,
     Caso,
     Identificador,
     Texto,
@@ -48,7 +47,7 @@ from evals.entorno import (  # noqa: E402
     exigir_lineamientos,
     preparar_consola,
 )
-from evals.politicas import escucha_politicas  # noqa: E402
+from evals.politicas import escucha_consultas  # noqa: E402
 from quindara.agents.atencion_cliente.agent import NOMBRE as ATENCION_CLIENTE  # noqa: E402
 from quindara.agents.cobranza.agent import NOMBRE as COBRANZA  # noqa: E402
 from quindara.api.app import app  # noqa: E402
@@ -172,10 +171,10 @@ async def grabar(
     cliente = cifras_del_cliente(repositorio, guion.persona_id, hoy)
     fecha = datetime.now(ZONA).replace(microsecond=0)
     try:
-        session_id, turnos = await correr_caso(guion, conversador, cliente, consultado)
+        corrida = await correr_caso(guion, conversador, cliente, consultado)
     except TurnoFallido as fallo:
         raise GrabacionRechazada(str(fallo)) from None
-    if sin_motivo := turnos_sin_motivo(turnos):
+    if sin_motivo := turnos_sin_motivo(corrida.turnos):
         raise GrabacionRechazada(
             f"El motivo del orquestador no se pudo mostrar en los turnos {sin_motivo}: "
             "vuelve a grabar"
@@ -183,10 +182,12 @@ async def grabar(
     grabacion = Grabacion(
         id=guion.id,
         titulo=guion.titulo,
-        canal=CANAL,
+        canal=guion.canal,
         persona_id=guion.persona_id,
         personaje=next(
-            p.nombre for p in PERSONAJES if (p.canal, p.persona_id) == (CANAL, guion.persona_id)
+            p.nombre
+            for p in PERSONAJES
+            if (p.canal, p.persona_id) == (guion.canal, guion.persona_id)
         ),
         fecha_grabacion=fecha,
         modelo="modelo-falso" if config.proveedor == "falso" else config.modelo,
@@ -199,12 +200,12 @@ async def grabar(
                 ],
                 decision=_decision(esperado, eventos),
             )
-            for esperado, eventos in zip(guion.turnos, turnos, strict=True)
+            for esperado, eventos in zip(guion.turnos, corrida.turnos, strict=True)
         ],
     )
     contenido = _a_json(grabacion)
     if (
-        session_id in contenido.lower()
+        corrida.session_id in contenido.lower()
         or (config.api_key and config.api_key in contenido)
         or _CREDENCIAL.search(contenido)
     ):
@@ -308,7 +309,7 @@ async def _grabar_todos(
     for guion in elegidos:
         print(f"Grabando {guion.id} ({len(guion.turnos)} turnos)...", flush=True)
         try:
-            with escucha_politicas(app) as consultado:
+            with escucha_consultas(app) as consultado:
                 grabacion = await grabar(
                     guion, conversador, repositorio, fecha, config, consultado.tomar
                 )
