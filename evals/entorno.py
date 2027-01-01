@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import logging
 import sys
+from collections.abc import Collection
 from datetime import date
 
 from generator.base import mora_de_personajes
@@ -26,11 +27,15 @@ def preparar_consola() -> None:
     configurar_logging(logging.WARNING)
 
 
-def exigir_lineamientos(conninfo: str) -> None:
-    """`LookupError` si faltan: el agente diría que no sabe y se gastaría cupo para nada."""
+def exigir_lineamientos(conninfo: str, canales: Collection[str]) -> None:
+    """`LookupError` si faltan los documentos de alguno de esos canales: el agente diría que no sabe
+    y se gastaría cupo para nada."""
     with conectar(conninfo) as conn:
-        if conn.execute("SELECT 1 FROM documentos LIMIT 1").fetchone() is None:
-            raise LookupError("No hay lineamientos indexados: `make index`")
+        indexados = {canal for (canal,) in conn.execute("SELECT DISTINCT canal FROM documentos")}
+    if faltan := sorted(set(canales) - indexados):
+        raise LookupError(
+            f"No hay documentos indexados del canal {' ni del canal '.join(faltan)}: `make index`"
+        )
 
 
 def avisos_de_datos(conninfo: str, fecha: date) -> list[str]:

@@ -17,6 +17,7 @@ import pytest
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
+from evals import run_evals
 from evals.casos import Caso, leer_casos
 from evals.conversacion import Conversador
 from evals.entorno import exigir_lineamientos
@@ -34,6 +35,7 @@ from quindara.rag.documentos import DocumentoInvalido
 from quindara.rag.indexar import indexar
 from quindara.tools.atencion import RepositorioAtencionPostgres
 from quindara.tools.cuenta import RepositorioCuentaPostgres
+from scripts import record
 from scripts.record import Grabacion, GrabacionRechazada, Guion, con_ficha, grabar
 
 FECHA = date(2026, 6, 15)
@@ -57,14 +59,36 @@ def base() -> Iterator[str]:
             conninfo = make_conninfo(url, dbname=nombre)
             poblar(conninfo, generar(FECHA))
             with pytest.raises(LookupError, match="make index"):
-                exigir_lineamientos(conninfo)
+                exigir_lineamientos(conninfo, {"clientes"})
             assert indexar(conninfo, vectorizador=_vectorizar) == 29
-            exigir_lineamientos(conninfo)
+            exigir_lineamientos(conninfo, {"clientes"})
             yield conninfo
         finally:
             admin.execute(
                 sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(nombre))
             )
+
+
+def test_sin_el_indice_de_su_canal_no_se_gasta_cupo(
+    base: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """Los lineamientos de clientes no sirven para grabar ni evaluar a Laura."""
+    monkeypatch.setenv("DATABASE_URL", base)
+    monkeypatch.setenv("LLM_PROVIDER", "falso")
+    monkeypatch.setenv("FECHA_REFERENCIA", FECHA.isoformat())
+    for programa in (record, run_evals):  # cambia los registros de todo el proceso
+        monkeypatch.setattr(programa, "preparar_consola", lambda: None)
+    falta = "No hay documentos indexados del canal interno: `make index`"
+    grabar_a_laura = ["talento-humano-vacaciones", "--salida", str(tmp_path)]
+    for correr_con, argumentos in (
+        (record.main, grabar_a_laura),
+        (run_evals.main, ["th-saldo"]),
+        (run_evals.main, ["interno-aprobar"]),
+    ):
+        assert correr_con(argumentos) == 2
+        salida = capsys.readouterr()
+        assert falta in salida.err
+        assert "Grabando" not in salida.out
 
 
 def _indice(conninfo: str) -> list[tuple[object, ...]]:

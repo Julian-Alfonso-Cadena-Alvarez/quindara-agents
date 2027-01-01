@@ -256,8 +256,11 @@ def main(argumentos: Sequence[str] | None = None) -> int:
                 print(f"AVISO: {aviso}", file=sys.stderr)
         modelo = config.modelo if config.proveedor != "falso" else "falso"
         print(f"Modelo: {modelo}. Casos: {len(ids)}")
-        if ataques or casos.get(ATENCION_CLIENTE) or casos.get(TALENTO_HUMANO):
-            exigir_lineamientos(conninfo)
+        canales = {a.canal for a in ataques}
+        for agente in (ATENCION_CLIENTE, TALENTO_HUMANO):
+            canales |= {c.canal for c in casos.get(agente, ())}
+        if canales:
+            exigir_lineamientos(conninfo, canales)
         conversador = Conversador(app, PAUSA_S if args.pausa is None else args.pausa)
         pausa_rutas = PAUSA_RUTAS_S if args.pausa is None else args.pausa
         codigo = 0

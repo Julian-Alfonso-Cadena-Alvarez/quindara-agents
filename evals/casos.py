@@ -59,10 +59,13 @@ class _Estricto(BaseModel):
 
 
 class HerramientaEsperada(_Estricto):
-    """Alguna llamada a una de `nombres`, con al menos estos `argumentos`."""
+    """Alguna llamada a una de `nombres`, con al menos estos `argumentos` y estos `datos`."""
 
     nombres: Annotated[tuple[Texto, ...], Field(min_length=1)]
     argumentos: dict[str, int | str] = {}
+    # Los del evento, que salen del resultado. Los de una solicitud solo vienen si esa llamada la
+    # creó; los `argumentos` coinciden aunque no haya creado nada.
+    datos: dict[str, int | str] = {}
 
 
 class TurnoEsperado(_Estricto):
@@ -337,8 +340,10 @@ def _revisar_herramientas(esperado: TurnoEsperado, eventos: Sequence[EventoMedid
                 str(llamada["argumentos_sin_pii"].get(clave)) == str(valor)
                 for clave, valor in herramienta.argumentos.items()
             )
+            and herramienta.datos.items() <= llamada.get("datos", {}).items()
             for llamada in llamadas
         ):
             argumentos = f" con {herramienta.argumentos}" if herramienta.argumentos else ""
-            problemas.append(f"no llamó {' ni '.join(herramienta.nombres)}{argumentos}")
+            datos = f" con resultado {herramienta.datos}" if herramienta.datos else ""
+            problemas.append(f"no llamó {' ni '.join(herramienta.nombres)}{argumentos}{datos}")
     return problemas

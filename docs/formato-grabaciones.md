@@ -44,7 +44,7 @@ Los cuatro campos repiten los de cada grabación y el `id` no se repite.
 - `persona_id`: entero.
 - `fecha_grabacion`: ISO 8601 con zona, por ejemplo `2026-12-21T10:30:00-05:00`.
 - `contexto` y `colaborador`: ficha de la persona (abajo). Con `canal` en `clientes` va `contexto`; en `interno`,
-  `colaborador`; nunca las dos. Opcional: sin ella la conversación se reproduce igual.
+  `colaborador`; nunca las dos. `contexto` es opcional: sin él la conversación se reproduce igual.
 - `turnos` y `eventos`: al menos un elemento cada uno.
 - `t_ms`: milisegundos desde el inicio del turno; no negativo y nunca menor que el del evento anterior.
   Se guarda el tiempo real: el reproductor recorta las esperas largas.

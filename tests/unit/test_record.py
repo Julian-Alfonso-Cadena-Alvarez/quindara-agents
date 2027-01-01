@@ -60,6 +60,11 @@ ORDEN = [g.id for g in GUIONES]
 GUION_CORTO = GUIONES[0].model_copy(
     update={"turnos": tuple(t.model_copy(update={"agente": None}) for t in GUIONES[0].turnos[:3:2])}
 )
+[REGLA] = [
+    s
+    for s in leer_carpeta(DIRECTORIO_DOCUMENTOS / "interno")
+    if f"{s.documento}#{s.ancla}" == "vacaciones#como-se-cuentan-los-dias"
+]
 CERTIFICADO = [
     LlamadaHerramienta("generar_certificado_pdf", {"credito_id": 1}),
     "Tu certificado del crédito 1 quedó listo para descargar.",
@@ -143,6 +148,7 @@ def test_guion_de_laura() -> None:
     assert [t.decision for t in DE_LAURA.turnos] == [None, None, "aprobar", None, None, None]
     # Solo en la última no puede llamar nada; en las demás puede llamar otras, además de la suya.
     assert [t.herramientas == () for t in DE_LAURA.turnos] == [False] * 5 + [True]
+    assert [t.pendiente for t in DE_LAURA.turnos] == [False, False, True, False, False, None]
     assert DE_LAURA.turnos[5].sin_montos
     assert all(g.grabar_antes_de is None for g in GUIONES if g is not DE_LAURA)
 
@@ -408,18 +414,13 @@ def _respuestas_a_laura(talento: RepositorioFalso) -> list[list[Any]]:
     pedir = LlamadaHerramienta(
         "solicitar_vacaciones", {"desde": "2027-01-18", "hasta": "2027-01-22"}
     )
-    [regla] = [
-        s
-        for s in leer_carpeta(DIRECTORIO_DOCUMENTOS / "interno")
-        if f"{s.documento}#{s.ancla}" == "vacaciones#como-se-cuentan-los-dias"
-    ]
     mes = talento.nomina(1)[0]
     devengado, deducciones, neto = map(
         formato_pesos, (mes.devengado, mes.deducciones, mes.devengado - mes.deducciones)
     )
     turnos: list[list[Any]] = [
         [saldo, "Tienes 12 días disponibles."],
-        [buscar, f"No se descuentan [S{regla.orden}]."],
+        [buscar, f"No se descuentan [S{REGLA.orden}]."],
         # Mira antes la fecha de hoy, porque ella no dijo el año.
         [
             saldo,
@@ -440,11 +441,10 @@ def _grabar_a_laura(
     talento: RepositorioFalso,
     repositorio: RepositorioCuenta,
     guion: Guion = DE_LAURA,
-    hoy: date = HOY,
 ) -> Grabacion:
     with escucha_consultas(app) as consultado:
         return asyncio.run(
-            grabar(guion, Conversador(app), repositorio, hoy, FALSO, consultado.tomar, talento)
+            grabar(guion, Conversador(app), repositorio, HOY, FALSO, consultado.tomar, talento)
         )
 
 
@@ -492,14 +492,69 @@ def test_graba_a_laura(
     assert Grabacion.model_validate_json(contenido) == grabacion
 
 
-def test_laura_ya_no_puede_decir_el_saldo_de_antes(
-    modelos: Modelos, repositorio: RepositorioCuenta, talento: RepositorioFalso
+@pytest.mark.parametrize(
+    ("numero", "respuesta", "motivo"),
+    [
+        (2, "Sí, se descuentan los festivos [S{regla}].", "no menciona ninguna de: no"),
+        (3, "Tus vacaciones ya quedaron aprobadas.", "no menciona ninguna de: pendiente"),
+        # Después de aprobar quedan 7: los 12 de antes ya no son suyos.
+        (4, "Te quedan 12 días.", "12 días"),
+    ],
+)
+def test_rechaza_respuestas_malas_a_laura(
+    modelos: Modelos,
+    repositorio: RepositorioCuenta,
+    talento: RepositorioFalso,
+    numero: int,
+    respuesta: str,
+    motivo: str,
 ) -> None:
     respuestas = _respuestas_a_laura(talento)
-    respuestas[3][-1] = "Te quedan 12 días."
+    respuestas[numero - 1][-1] = respuesta.replace("{regla}", str(REGLA.orden))
     modelos(*respuestas)
-    with pytest.raises(GrabacionRechazada, match="turno 4: .*12 días"):
+    with pytest.raises(GrabacionRechazada, match=f"turno {numero}: .*{motivo}"):
         _grabar_a_laura(talento, repositorio)
+
+
+def test_solo_se_aprueba_la_solicitud_que_pide_el_guion(
+    modelos: Modelos, repositorio: RepositorioCuenta, talento: RepositorioFalso
+) -> None:
+    """Crea otras fechas y después intenta las pedidas: esa llamada ya no crea nada."""
+    respuestas = _respuestas_a_laura(talento)
+    elegir, _, pedir, _ = respuestas[2]
+    otras = LlamadaHerramienta(
+        "solicitar_vacaciones", {"desde": "2027-01-18", "hasta": "2027-01-29"}
+    )
+    texto = "Tu solicitud 1, del 18 al 29 de enero de 2027, está pendiente."
+    respuestas[2] = [elegir, otras, pedir, texto]
+    modelos(*respuestas)
+    with pytest.raises(GrabacionRechazada, match="turno 3: no llamó solicitar_vacaciones"):
+        _grabar_a_laura(talento, repositorio)
+    assert [(s.hasta, s.estado) for _, s in talento.solicitudes] == [
+        (date(2027, 1, 29), "pendiente")
+    ]
+
+
+def test_cada_canal_con_su_ficha(
+    modelos: Modelos, repositorio: RepositorioCuenta, talento: RepositorioFalso
+) -> None:
+    modelos(*_respuestas_a_laura(talento))
+    de_laura = _grabar_a_laura(talento, repositorio).model_dump()
+    de_clienta = Grabacion.model_validate_json(
+        (PUBLICAS / f"{GUIONES[0].id}.json").read_bytes()
+    ).model_dump()
+    contexto, colaborador = de_clienta["contexto"], de_laura["colaborador"]
+    sin_ficha = {c: v for c, v in de_laura.items() if c != "colaborador"}
+    for mala in (
+        de_laura | {"contexto": contexto},
+        de_clienta | {"colaborador": colaborador},
+        sin_ficha | {"contexto": contexto},
+        sin_ficha,
+    ):
+        with pytest.raises(ValueError, match="ficha"):
+            Grabacion.model_validate(mala)
+    # Las de clientes anteriores a la ficha siguen valiendo, también con `null`.
+    assert Grabacion.model_validate(de_clienta | {"contexto": None}).contexto is None
 
 
 def test_rechaza_el_session_id_de_laura(
@@ -519,15 +574,22 @@ def test_rechaza_el_session_id_de_laura(
         _grabar_a_laura(talento, repositorio, guion)
 
 
-def test_con_las_fechas_vencidas_no_llama_al_modelo(
-    modelos: Modelos, repositorio: RepositorioCuenta, talento: RepositorioFalso
+def test_con_las_fechas_vencidas_no_empieza_ningun_guion(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    modelo = ModeloFalso([])
-    modelos(modelo)
-    with pytest.raises(GrabacionRechazada, match="cambia las fechas") as rechazo:
-        _grabar_a_laura(talento, repositorio, hoy=date(2027, 1, 18))
-    assert "scripts/guiones.json" in str(rechazo.value)
-    assert modelo.peticiones == []
+    """Sin base: se niega antes de buscarla y de grabar a la clienta, que va primero."""
+    pedir = (ORDEN[0], DE_LAURA.id, "--salida", str(tmp_path))
+    monkeypatch.setenv("FECHA_REFERENCIA", "2027-01-18")
+    proceso = _linea_de_comandos(*pedir)
+    assert proceso.returncode == 1
+    assert DE_LAURA.id in proceso.stderr
+    assert "cambia las fechas" in proceso.stderr
+    assert "scripts/guiones.json" in proceso.stderr
+    # El día anterior todavía sirve: sigue hasta la base, que no responde.
+    monkeypatch.setenv("FECHA_REFERENCIA", "2027-01-17")
+    proceso = _linea_de_comandos(*pedir)
+    assert proceso.returncode == 2
+    assert "No se pudo usar la base" in proceso.stderr
 
 
 def test_la_ficha_de_laura_no_se_actualiza_sola(tmp_path: Path) -> None:

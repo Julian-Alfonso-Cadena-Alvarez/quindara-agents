@@ -20,10 +20,10 @@ import sys
 from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 import psycopg
-from pydantic import AwareDatetime, BaseModel, Field, TypeAdapter
+from pydantic import AwareDatetime, BaseModel, Field, TypeAdapter, model_validator
 
 RAIZ = Path(__file__).resolve().parents[1]
 if __package__ in (None, ""):
@@ -149,11 +149,20 @@ class Grabacion(BaseModel):
     personaje: Texto
     fecha_grabacion: AwareDatetime
     modelo: Texto
-    # La ficha de la persona: una clienta trae `contexto` y una colaboradora, `colaborador`. Las
-    # grabaciones anteriores a la ficha no traen ninguna.
+    # La ficha de la persona: una clienta trae `contexto` y una colaboradora, `colaborador`.
     contexto: Ficha | None = Field(default=None, exclude_if=_falta)
     colaborador: FichaColaborador | None = Field(default=None, exclude_if=_falta)
     turnos: list[TurnoGrabado]
+
+    @model_validator(mode="after")
+    def _ficha_de_su_canal(self) -> Self:
+        if self.canal == "clientes":
+            # `contexto` puede faltar: las grabaciones anteriores a la ficha no lo traen.
+            if self.colaborador is not None:
+                raise ValueError("una grabación de clientes no lleva la ficha `colaborador`")
+        elif self.colaborador is None or self.contexto is not None:
+            raise ValueError("una grabación interna lleva la ficha `colaborador` y no `contexto`")
+        return self
 
 
 _GUIONES = TypeAdapter(list[Guion])
@@ -168,6 +177,16 @@ def leer_guiones(ruta: Path = GUIONES) -> list[Guion]:
 
 
 # --- Grabar ---
+
+
+def exigir_vigentes(guiones: Sequence[Guion], hoy: date) -> None:
+    """`GrabacionRechazada` si alguno pide fechas que `hoy` ya no sirven."""
+    for guion in guiones:
+        if guion.grabar_antes_de is not None and hoy >= guion.grabar_antes_de:
+            raise GrabacionRechazada(
+                f"Desde el {guion.grabar_antes_de} las fechas que pide {guion.id} ya no sirven: "
+                "cambia las fechas y `grabar_antes_de` en scripts/guiones.json"
+            )
 
 
 def turnos_sin_motivo(turnos: Sequence[Sequence[EventoMedido]]) -> list[int]:
@@ -215,12 +234,7 @@ async def grabar(
     `consultado`: lo que leyó en el último turno quien responde con documentos, para comprobar sus
     cifras. `talento` solo hace falta en el canal interno.
     """
-    # Todo esto va antes de llamar al modelo: si algo falta, no se gasta cupo.
-    if guion.grabar_antes_de is not None and hoy >= guion.grabar_antes_de:
-        raise GrabacionRechazada(
-            f"Desde el {guion.grabar_antes_de} las fechas que pide este guion ya no sirven: "
-            "cambia las fechas y `grabar_antes_de` en scripts/guiones.json"
-        )
+    # Antes de llamar al modelo: si faltan datos, no se gasta cupo.
     persona: Cifras
     contexto, colaborador = None, None
     if guion.canal == "clientes":
@@ -371,7 +385,7 @@ async def _grabar_todos(
     repositorio = RepositorioCuentaPostgres(conninfo)
     talento = RepositorioTalentoPostgres(conninfo)
     conversador = Conversador(app, pausa)
-    exigir_lineamientos(conninfo)
+    exigir_lineamientos(conninfo, {g.canal for g in elegidos})
     for guion in elegidos:
         print(f"Grabando {guion.id} ({len(guion.turnos)} turnos)...", flush=True)
         try:
@@ -439,6 +453,7 @@ def main(argumentos: Sequence[str] | None = None) -> int:
         # Antes de llamar al modelo, para no gastar cupo en algo que no se podrá guardar.
         exigir_destino(args.salida, config)
         leer_indice(args.salida)
+        exigir_vigentes(elegidos, fecha_referencia_desde_entorno())
         asyncio.run(_grabar_todos(elegidos, args.salida, args.pausa, config, orden))
         return 0
     except GrabacionRechazada as error:

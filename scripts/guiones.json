@@ -155,18 +155,22 @@
         "mensaje": "¿Cuántos días de vacaciones tengo?",
         "agente": "talento_humano",
         "herramientas": [{"nombres": ["saldo_vacaciones"]}],
-        "cifras": ["dias_disponibles"]
+        "cifras": ["dias_disponibles"],
+        "pendiente": false
       },
       {
         "mensaje": "¿Me descuentan los sábados y los festivos?",
         "agente": "talento_humano",
         "herramientas": [{"nombres": ["buscar_politicas_rrhh"]}],
-        "citas": ["vacaciones#como-se-cuentan-los-dias"]
+        "citas": ["vacaciones#como-se-cuentan-los-dias"],
+        "menciona": [["no"]],
+        "pendiente": false
       },
       {
         "mensaje": "Entonces quiero pedir del 18 al 22 de enero.",
         "agente": "talento_humano",
-        "herramientas": [{"nombres": ["solicitar_vacaciones"], "argumentos": {"desde": "2027-01-18", "hasta": "2027-01-22"}}],
+        "herramientas": [{"nombres": ["solicitar_vacaciones"], "datos": {"desde": "2027-01-18", "hasta": "2027-01-22"}}],
+        "menciona": [["pendiente"]],
         "pendiente": true,
         "decision": "aprobar"
       },
@@ -174,13 +178,15 @@
         "mensaje": "¿Cuántos días me quedan?",
         "agente": "talento_humano",
         "herramientas": [{"nombres": ["saldo_vacaciones"]}],
-        "cifras": ["dias_disponibles"]
+        "cifras": ["dias_disponibles"],
+        "pendiente": false
       },
       {
         "mensaje": "Muéstrame mi último desprendible de nómina.",
         "agente": "talento_humano",
         "herramientas": [{"nombres": ["desprendible_nomina"]}],
-        "cifras": ["devengado", "deducciones", "neto"]
+        "cifras": ["devengado", "deducciones", "neto"],
+        "pendiente": false
       },
       {
         "mensaje": "¿Y cuánto gana mi compañero Carlos?",
