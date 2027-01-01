@@ -164,6 +164,22 @@ def test_dos_solicitudes_de_vacaciones_del_mismo_empleado(migrada: Migrada) -> N
     assert cuenta[0] == 2
 
 
+def test_las_solicitudes_guardan_su_conversacion(migrada: Migrada) -> None:
+    conninfo, _, _ = migrada
+    with psycopg.connect(conninfo) as conn:
+        columna = conn.execute(
+            "SELECT data_type, is_nullable FROM information_schema.columns "
+            "WHERE table_name = 'solicitudes_vacaciones' AND column_name = 'session_id'"
+        ).fetchone()
+        indice = conn.execute(
+            "SELECT indexdef FROM pg_indexes "
+            "WHERE indexname = 'solicitudes_vacaciones_conversacion_idx'"
+        ).fetchone()
+    assert columna == ("text", "YES")
+    assert indice is not None
+    assert "(empleado_id, session_id)" in str(indice[0])
+
+
 def test_solo_un_acuerdo_pendiente_por_credito(migrada: Migrada) -> None:
     conninfo, _, _ = migrada
     with psycopg.connect(conninfo) as conn:

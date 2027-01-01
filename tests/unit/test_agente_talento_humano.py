@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterator, Sequence
 from datetime import date
 from decimal import Decimal
 from functools import partial
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 import pytest
@@ -35,13 +35,22 @@ from quindara.llm.embeddings import Vector, vector_falso
 from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
 from quindara.sesion import Sesion, SesionRechazada, Turno, kwargs_de_sesion
 from quindara.tools.politicas import SeccionHallada
-from quindara.tools.talento import MesNomina, Solicitud, Vacaciones
+from quindara.tools.talento import (
+    Colaborador,
+    EstadoSolicitud,
+    MesNomina,
+    Solicitud,
+    Vacaciones,
+)
 from tests.unit.test_chat import cuerpo, leer_sse
 
 SECCIONES = leer_carpeta(DIRECTORIO_DOCUMENTOS / "interno")
 LAURA = 1
 HOY = date(2026, 12, 21)  # lunes; la fecha de los datos de `datos_cuenta`
-NOMBRES_ESTADO = {"pendiente": "Pendiente de aprobación", "aprobada": "Aprobada"}
+NOMBRES_ESTADO: dict[EstadoSolicitud, str] = {
+    "pendiente": "Pendiente de aprobación",
+    "aprobada": "Aprobada",
+}
 
 
 class RepositorioFalso:
@@ -67,27 +76,52 @@ class RepositorioFalso:
             for s in orden[:limite]
         )
 
-    def vacaciones(self, empleado_id: int) -> Vacaciones:
-        self.consultados.add(empleado_id)
-        [saldo] = [
-            v.dias_disponibles for v in self._datos.vacaciones if v.empleado_id == empleado_id
-        ]
-        return Vacaciones(saldo, tuple(s for e, s in self.solicitudes if e == empleado_id))
+    def vacaciones(self, sesion: Sesion) -> Vacaciones:
+        self.consultados.add(sesion.persona_id)
+        suyas = tuple(s for e, s in self.solicitudes if e == sesion.persona_id)
+        return Vacaciones(self._saldo(sesion.persona_id), suyas)
 
     def crear_solicitud(
         self,
-        empleado_id: int,
+        sesion: Sesion,
         desde: date,
         hasta: date,
         dias: int,
         validar: Callable[[Vacaciones], None],
     ) -> int:
-        validar(self.vacaciones(empleado_id))
-        self.agregar(empleado_id, desde, hasta, dias)
+        validar(self.vacaciones(sesion))
+        self.agregar(sesion.persona_id, desde, hasta, dias)
         return len(self.solicitudes)
 
+    def solicitud(self, sesion: Sesion, solicitud_id: int) -> tuple[Solicitud, Vacaciones]:
+        raise NotImplementedError  # el agente no ve ni decide una solicitud suelta
+
+    def decidir(
+        self,
+        sesion: Sesion,
+        solicitud_id: int,
+        estado: Literal["aprobada", "rechazada"],
+        quien: str,
+    ) -> tuple[Solicitud, Vacaciones] | None:
+        raise NotImplementedError
+
+    def colaborador(self, empleado_id: int) -> Colaborador:
+        [cargo] = [e.cargo for e in self._datos.empleados if e.id == empleado_id]
+        return Colaborador(cargo, self._saldo(empleado_id))
+
+    def _saldo(self, empleado_id: int) -> Decimal:
+        [saldo] = [
+            v.dias_disponibles for v in self._datos.vacaciones if v.empleado_id == empleado_id
+        ]
+        return saldo
+
     def agregar(
-        self, empleado_id: int, desde: date, hasta: date, dias: int, estado: str = "pendiente"
+        self,
+        empleado_id: int,
+        desde: date,
+        hasta: date,
+        dias: int,
+        estado: EstadoSolicitud = "pendiente",
     ) -> None:
         numero = len(self.solicitudes) + 1
         nueva = Solicitud(numero, desde, hasta, Decimal(dias), estado, NOMBRES_ESTADO[estado])

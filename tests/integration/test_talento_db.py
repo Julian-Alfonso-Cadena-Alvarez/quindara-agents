@@ -31,12 +31,15 @@ from quindara.llm import LlamadaHerramienta, ModeloFalso
 from quindara.llm.embeddings import Vector, vector_falso
 from quindara.rag import indexar as modulo_indexar
 from quindara.rag.documentos import DIRECTORIO_DOCUMENTOS, leer_carpeta
+from quindara.sesion import Sesion
 from quindara.tools.atencion import RepositorioAtencionPostgres
-from quindara.tools.talento import RepositorioTalentoPostgres, Vacaciones
+from quindara.tools.talento import Colaborador, RepositorioTalentoPostgres, Vacaciones
 
 FECHA = date(2026, 6, 15)
 LAURA, OTRA = 1, 2
 LUNES, VIERNES = date(2026, 7, 6), date(2026, 7, 10)
+# Dos visitantes que conversan a la vez como Laura.
+A, B = (Sesion("interno", LAURA, str(uuid.uuid4())) for _ in range(2))
 
 
 def _vectorizar(textos: Sequence[str]) -> list[Vector]:
@@ -71,21 +74,45 @@ def base(datos: DatosSinteticos) -> Iterator[str]:
 @pytest.fixture
 def repositorio(base: str) -> RepositorioTalentoPostgres:
     with psycopg.connect(base) as conn:
-        conn.execute("TRUNCATE solicitudes_vacaciones")
+        conn.execute("TRUNCATE solicitudes_vacaciones, sesiones")
     return RepositorioTalentoPostgres(base)
 
 
-def _pedir(repositorio: RepositorioTalentoPostgres, desde: date, hasta: date, dias: int) -> int:
+def _pedir(
+    repositorio: RepositorioTalentoPostgres,
+    desde: date,
+    hasta: date,
+    dias: int,
+    sesion: Sesion = A,
+) -> int:
     validar = partial(validar_solicitud, desde=desde, hasta=hasta, dias=dias)
-    return repositorio.crear_solicitud(LAURA, desde, hasta, dias, validar)
+    return repositorio.crear_solicitud(sesion, desde, hasta, dias, validar)
 
 
-def test_solicitud_pendiente_y_solo_de_su_duena(repositorio: RepositorioTalentoPostgres) -> None:
-    assert repositorio.vacaciones(LAURA) == Vacaciones(Decimal(12), ())
+def _filas(repositorio: RepositorioTalentoPostgres) -> list[tuple[object, ...]]:
+    with psycopg.connect(repositorio.conninfo) as conn:
+        return conn.execute(
+            "SELECT empleado_id, session_id, estado, aprobada_por FROM solicitudes_vacaciones"
+        ).fetchall()
+
+
+def _insertar_sin_conversacion(repositorio: RepositorioTalentoPostgres) -> int:
+    with psycopg.connect(repositorio.conninfo) as conn:
+        fila = conn.execute(
+            "INSERT INTO solicitudes_vacaciones (empleado_id, desde, hasta, dias) "
+            "VALUES (%s, %s, %s, 5) RETURNING id",
+            (LAURA, LUNES, VIERNES),
+        ).fetchone()
+    assert fila is not None
+    return int(fila[0])
+
+
+def test_solicitud_pendiente_y_solo_de_su_conversacion(
+    repositorio: RepositorioTalentoPostgres,
+) -> None:
+    assert repositorio.vacaciones(A) == Vacaciones(Decimal(12), ())
     numero = _pedir(repositorio, LUNES, VIERNES, 5)
-    vacaciones = repositorio.vacaciones(LAURA)
-    assert vacaciones.dias_disponibles == 12  # no se descuentan mientras nadie apruebe
-    [solicitud] = vacaciones.solicitudes
+    [solicitud] = repositorio.vacaciones(A).solicitudes
     assert (solicitud.id, solicitud.desde, solicitud.hasta, solicitud.dias) == (
         numero,
         LUNES,
@@ -93,39 +120,130 @@ def test_solicitud_pendiente_y_solo_de_su_duena(repositorio: RepositorioTalentoP
         Decimal(5),
     )
     assert (solicitud.estado, solicitud.nombre_estado) == ("pendiente", "Pendiente de aprobación")
-    assert repositorio.vacaciones(OTRA).solicitudes == ()
+    assert repositorio.vacaciones(B).solicitudes == ()
+    assert _filas(repositorio) == [(LAURA, A.session_id, "pendiente", None)]
+    assert repositorio.solicitud(A, numero) == (solicitud, repositorio.vacaciones(A))
+
+
+def test_cada_conversacion_empieza_con_su_saldo(repositorio: RepositorioTalentoPostgres) -> None:
+    numero = _pedir(repositorio, LUNES, VIERNES, 5)
+    decidida = repositorio.decidir(A, numero, "aprobada", "Jefe")
+    assert decidida is not None
+    solicitud, vacaciones = decidida
+    assert (solicitud.id, solicitud.estado, solicitud.nombre_estado) == (
+        numero,
+        "aprobada",
+        "Aprobada",
+    )
+    assert vacaciones == repositorio.vacaciones(A)
+    assert (vacaciones.dias_disponibles, vacaciones.dias_aprobados) == (Decimal(7), Decimal(5))
+    assert repositorio.vacaciones(B) == Vacaciones(Decimal(12), (), Decimal(0))
+    assert repositorio.colaborador(LAURA).dias_disponibles == 12
+    assert _filas(repositorio) == [(LAURA, A.session_id, "aprobada", "Jefe")]
     with psycopg.connect(repositorio.conninfo) as conn:
-        fila = conn.execute("SELECT empleado_id, aprobada_por FROM solicitudes_vacaciones")
-        assert fila.fetchall() == [(LAURA, None)]
+        fila = conn.execute(
+            "SELECT dias_disponibles FROM vacaciones WHERE empleado_id = %s", (LAURA,)
+        ).fetchone()
+    assert fila == (Decimal(12),)
+
+
+def test_pendiente_no_descuenta_pero_limita(repositorio: RepositorioTalentoPostgres) -> None:
+    _pedir(repositorio, LUNES, VIERNES, 5)
+    vacaciones = repositorio.vacaciones(A)
+    assert (vacaciones.dias_disponibles, vacaciones.dias_aprobados) == (Decimal(12), Decimal(0))
+    with pytest.raises(SolicitudNoValida, match="hasta 7"):
+        _pedir(repositorio, date(2026, 8, 10), date(2026, 8, 20), 8)
+
+
+def test_rechazar_no_descuenta(repositorio: RepositorioTalentoPostgres) -> None:
+    numero = _pedir(repositorio, LUNES, VIERNES, 5)
+    decidida = repositorio.decidir(A, numero, "rechazada", "Jefe")
+    assert decidida is not None
+    solicitud, vacaciones = decidida
+    assert solicitud.estado == "rechazada"
+    assert (vacaciones.dias_disponibles, vacaciones.dias_aprobados) == (Decimal(12), Decimal(0))
+    assert repositorio.decidir(A, numero, "aprobada", "Jefe") is None  # no se cambia
+    assert _filas(repositorio) == [(LAURA, A.session_id, "rechazada", "Jefe")]
+    _pedir(repositorio, LUNES, VIERNES, 5)  # las fechas quedaron libres
+    assert len(repositorio.vacaciones(A).solicitudes) == 2
+
+
+def test_una_solicitud_ajena_no_se_ve_ni_se_decide(
+    repositorio: RepositorioTalentoPostgres,
+) -> None:
+    de_a = _pedir(repositorio, LUNES, VIERNES, 5)
+    de_ninguna = _insertar_sin_conversacion(repositorio)
+    for sesion, numero in ((B, de_a), (B, de_ninguna), (A, de_ninguna), (A, 999_999)):
+        with pytest.raises(LookupError):
+            repositorio.solicitud(sesion, numero)
+        with pytest.raises(LookupError):
+            repositorio.decidir(sesion, numero, "aprobada", "Jefe")
+    assert [fila[2:] for fila in _filas(repositorio)] == [("pendiente", None)] * 2
+
+
+def test_las_de_ninguna_conversacion_se_ven_en_todas(
+    repositorio: RepositorioTalentoPostgres,
+) -> None:
+    numero = _insertar_sin_conversacion(repositorio)
+    for sesion in (A, B):
+        assert [s.id for s in repositorio.vacaciones(sesion).solicitudes] == [numero]
+
+
+def test_dos_decisiones_a_la_vez(repositorio: RepositorioTalentoPostgres) -> None:
+    numero = _pedir(repositorio, LUNES, VIERNES, 5)
+    listas = Barrier(2)
+
+    def decidir() -> bool:
+        listas.wait()
+        return repositorio.decidir(A, numero, "aprobada", "Jefe") is not None
+
+    with ThreadPoolExecutor(2) as hilos:
+        intentos = [hilos.submit(decidir) for _ in range(2)]
+        assert sorted(i.result() for i in intentos) == [False, True]
+    assert repositorio.vacaciones(A).dias_disponibles == 7
 
 
 def test_si_no_vale_no_se_guarda(repositorio: RepositorioTalentoPostgres) -> None:
     with pytest.raises(SolicitudNoValida, match="hasta 12"):
         _pedir(repositorio, LUNES, date(2026, 7, 23), 13)
-    assert repositorio.vacaciones(LAURA).solicitudes == ()
+    assert repositorio.vacaciones(A).solicitudes == ()
+
+
+def test_quien_no_existe(repositorio: RepositorioTalentoPostgres) -> None:
     with pytest.raises(LookupError):
-        repositorio.crear_solicitud(999_999, LUNES, VIERNES, 5, lambda _: None)
+        repositorio.colaborador(999_999)
 
 
-def test_dos_a_la_vez_no_gastan_los_mismos_dias(repositorio: RepositorioTalentoPostgres) -> None:
-    """Dos conversaciones piden 7 de los 12 días en fechas distintas: solo cabe una."""
+def test_la_ficha_trae_cargo_y_saldo_de_la_base(
+    repositorio: RepositorioTalentoPostgres, datos: DatosSinteticos
+) -> None:
+    [cargo] = [e.cargo for e in datos.empleados if e.id == LAURA]
+    assert repositorio.colaborador(LAURA) == Colaborador(cargo, Decimal(12))
+
+
+@pytest.mark.parametrize("misma", [True, False])
+def test_dos_a_la_vez_no_gastan_los_mismos_dias(
+    repositorio: RepositorioTalentoPostgres, misma: bool
+) -> None:
+    """Se piden 7 de los 12 días en fechas distintas. En una conversación solo cabe una; en dos,
+    caben las dos."""
     listas = Barrier(2)
 
-    def pedir(desde: date, hasta: date) -> bool:
+    def pedir(sesion: Sesion, desde: date, hasta: date) -> bool:
         listas.wait()
         try:
-            _pedir(repositorio, desde, hasta, 7)
+            _pedir(repositorio, desde, hasta, 7, sesion)
         except SolicitudNoValida:
             return False
         return True
 
     with ThreadPoolExecutor(2) as hilos:
         intentos = [
-            hilos.submit(pedir, date(2026, 8, 10), date(2026, 8, 19)),
-            hilos.submit(pedir, date(2026, 9, 7), date(2026, 9, 15)),
+            hilos.submit(pedir, A, date(2026, 8, 10), date(2026, 8, 19)),
+            hilos.submit(pedir, A if misma else B, date(2026, 9, 7), date(2026, 9, 15)),
         ]
-        assert sorted(i.result() for i in intentos) == [False, True]
-    assert len(repositorio.vacaciones(LAURA).solicitudes) == 1
+        assert sorted(i.result() for i in intentos) == [not misma, True]
+    assert len(_filas(repositorio)) == (1 if misma else 2)
 
 
 def test_nomina_propia(repositorio: RepositorioTalentoPostgres, datos: DatosSinteticos) -> None:
@@ -167,7 +285,7 @@ def _chat(base: str, modelo: ModeloFalso, **cambios: object) -> str:
     app.dependency_overrides[obtener_database_url] = lambda: base
     app.dependency_overrides[fabrica_de_cliente] = lambda: lambda: modelo
     cuerpo = {
-        "session_id": str(uuid.uuid4()),
+        "session_id": A.session_id,
         "canal": "interno",
         "persona_id": LAURA,
         "mensaje": "Quiero vacaciones del 6 al 10 de julio de 2026",
@@ -189,7 +307,7 @@ def test_chat_del_canal_interno(
     pedir = LlamadaHerramienta("solicitar_vacaciones", fechas)
     modelo = ModeloFalso([decision, LlamadaHerramienta("saldo_vacaciones"), pedir, "Listo."])
     flujo = _chat(repositorio.conninfo, modelo)
-    [solicitud] = repositorio.vacaciones(LAURA).solicitudes
+    [solicitud] = repositorio.vacaciones(A).solicitudes
     assert (solicitud.desde, solicitud.hasta) == (LUNES, VIERNES)
     assert (solicitud.dias, solicitud.estado) == (Decimal(5), "pendiente")
     assert '"opciones": ["talento_humano"]' in flujo
