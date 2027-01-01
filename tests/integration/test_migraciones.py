@@ -180,6 +180,16 @@ def test_las_solicitudes_guardan_su_conversacion(migrada: Migrada) -> None:
     assert "(empleado_id, session_id)" in str(indice[0])
 
 
+def test_vacaciones_por_conversacion_ya_corrida_a_mano(migrada: Migrada) -> None:
+    """Con el SQL corrido a mano no hay fila en `schema_migrations`: se repite y se registra."""
+    conninfo, _, _ = migrada
+    version = "010_vacaciones_por_conversacion"
+    with psycopg.connect(conninfo) as conn:
+        conn.execute("DELETE FROM schema_migrations WHERE version = %s", (version,))
+    assert aplicar_migraciones(conninfo) == [version]
+    assert aplicar_migraciones(conninfo) == []
+
+
 def test_solo_un_acuerdo_pendiente_por_credito(migrada: Migrada) -> None:
     conninfo, _, _ = migrada
     with psycopg.connect(conninfo) as conn:

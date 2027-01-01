@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Iterator, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
 from functools import partial
 from threading import Barrier
+from time import monotonic, sleep
 
 import psycopg
 import pytest
@@ -23,7 +24,7 @@ from psycopg.conninfo import make_conninfo
 from evals.casos import leer_casos
 from evals.conversacion import Conversador
 from evals.run_evals import DATASETS, TALENTO_HUMANO, _correr_agente
-from generator.base import poblar
+from generator.base import TABLAS_DE_DATOS, poblar
 from generator.generacion import DatosSinteticos, generar
 from quindara.acceso import MENSAJES_POR_CODIGO, crear_codigo, revisar_codigo
 from quindara.agents.talento_humano.reglas import SolicitudNoValida, validar_solicitud
@@ -214,10 +215,10 @@ def test_si_no_vale_no_se_guarda(repositorio: RepositorioTalentoPostgres) -> Non
     assert repositorio.vacaciones(A).solicitudes == ()
 
 
-def test_si_los_datos_se_renuevan_a_media_lectura(
+def test_si_la_solicitud_comprobada_no_aparece(
     repositorio: RepositorioTalentoPostgres, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """La solicitud ya se comprobó y sus filas no están: es como si no existiera."""
+    """Los candados lo impiden; si aun así pasara, es como si no existiera."""
     monkeypatch.setattr(modulo_talento, "_exigir_pedida", lambda *_: None)
     with pytest.raises(LookupError):
         repositorio.solicitud(A, 999_999)
@@ -258,6 +259,53 @@ def test_dos_a_la_vez_no_gastan_los_mismos_dias(
         ]
         assert sorted(i.result() for i in intentos) == [not misma, True]
     assert len(_filas(repositorio)) == (1 if misma else 2)
+
+
+def _esperar_bloqueo(conn: psycopg.Connection[tuple[object, ...]], intento: Future[object]) -> None:
+    """Hasta que `intento` espere un candado en esta base."""
+    limite = monotonic() + 10
+    while not intento.done() and monotonic() < limite:
+        fila = conn.execute(
+            "SELECT count(*) FROM pg_locks l JOIN pg_database d ON d.oid = l.database "
+            "WHERE d.datname = current_database() AND NOT l.granted"
+        ).fetchone()
+        if fila != (0,):
+            return
+        sleep(0.02)
+    pytest.fail("No esperó ningún candado")
+
+
+@pytest.mark.parametrize(
+    ("operacion", "espera_en"),
+    [
+        (lambda r, _: _pedir(r, date(2026, 8, 10), date(2026, 8, 14), 5), "empleados"),
+        (lambda r, numero: r.decidir(A, numero, "aprobada", "Jefe"), "empleados"),
+        (lambda r, numero: r.solicitud(A, numero), "vacaciones"),
+        (lambda r, _: r.vacaciones(A), "vacaciones"),
+    ],
+    ids=["crear_solicitud", "decidir", "solicitud", "vacaciones"],
+)
+def test_no_se_cruza_con_la_renovacion_diaria(
+    repositorio: RepositorioTalentoPostgres,
+    operacion: Callable[[RepositorioTalentoPostgres, int], object],
+    espera_en: str,
+) -> None:
+    """La renovación bloquea las tablas en el orden de `TABLAS_DE_DATOS`. Quien la espera en una no
+    puede tener ya ninguna de las siguientes: sería un bloqueo mutuo."""
+    numero = _pedir(repositorio, LUNES, VIERNES, 5)
+    corte = TABLAS_DE_DATOS.index(espera_en) + 1
+    bloquear = sql.SQL("LOCK TABLE {} IN ACCESS EXCLUSIVE MODE")
+    primeras, siguientes = (
+        bloquear.format(sql.SQL(", ").join(map(sql.Identifier, tablas)))
+        for tablas in (TABLAS_DE_DATOS[:corte], TABLAS_DE_DATOS[corte:])
+    )
+    with ThreadPoolExecutor(1) as hilo:
+        with psycopg.connect(repositorio.conninfo) as renovacion:
+            renovacion.execute(primeras)
+            intento = hilo.submit(operacion, repositorio, numero)
+            _esperar_bloqueo(renovacion, intento)
+            renovacion.execute(siguientes + sql.SQL(" NOWAIT"))
+        assert intento.result(timeout=10) is not None
 
 
 def test_nomina_propia(repositorio: RepositorioTalentoPostgres, datos: DatosSinteticos) -> None:

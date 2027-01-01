@@ -98,7 +98,11 @@ class RepositorioTalento(Protocol):
 _SALDO = "SELECT dias_disponibles FROM vacaciones WHERE empleado_id = %s"
 
 # Crear y decidir bloquean primero la fila del saldo: dos a la vez no gastan los mismos días.
-_BLOQUEAR_SALDO = "SELECT 1 FROM vacaciones WHERE empleado_id = %s FOR UPDATE"
+# Pasa por `empleados` porque la renovación diaria bloquea empleados, vacaciones y solicitudes, en
+# ese orden. Aquí todo sigue el mismo orden: si no, se bloquearían entre sí.
+_BLOQUEAR_SALDO = """
+SELECT 1 FROM empleados e JOIN vacaciones v ON v.empleado_id = e.id WHERE e.id = %s FOR UPDATE OF v
+"""
 
 # La última columna dice si es de esta conversación: solo esas descuentan al aprobarse.
 _SOLICITUDES = """
@@ -165,6 +169,8 @@ class RepositorioTalentoPostgres:
 
     def solicitud(self, sesion: Sesion, solicitud_id: int) -> tuple[Solicitud, Vacaciones]:
         with conectar(self.conninfo) as conn:
+            # El saldo va antes que la solicitud: es el orden de la renovación diaria.
+            conn.execute(_SALDO, (sesion.persona_id,))
             _exigir_pedida(conn, sesion, solicitud_id)
             return _con_saldo(conn, sesion, solicitud_id)
 
@@ -220,5 +226,5 @@ def _con_saldo(conn: Conexion, sesion: Sesion, solicitud_id: int) -> tuple[Solic
     for solicitud in vacaciones.solicitudes:
         if solicitud.id == solicitud_id:
             return solicitud, vacaciones
-    # Los datos del día se renovaron entre comprobar de quién era y leerla.
+    # Por si acaso: quien llama ya comprobó que existe y los candados impiden que se borre.
     raise LookupError("Esa solicitud ya no existe")

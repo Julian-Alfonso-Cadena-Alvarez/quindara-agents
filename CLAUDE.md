@@ -76,7 +76,8 @@ acuerdo como asesor y las vacaciones como jefe.
 - **Apagarlo:** `LIVE_MODE=off` en el panel de Render tiene efecto al terminar el despliegue. Cámbialo también en
   `render.yaml`: si no, el próximo cambio de ese archivo lo vuelve a encender.
 - **Desplegar la API:** al fusionar se aplica `render.yaml`, pero un cambio de código en `src/` o `data/` hay que
-  desplegarlo a mano en Render. Las migraciones de Neon también se corren a mano, antes.
+  desplegarlo a mano en Render. Las migraciones de Neon van antes, también a mano, con
+  `python -m quindara.db.migrate` y nunca pegando el SQL: la renovación diaria lee `schema_migrations`.
 - **Códigos:** `make codigo empresa="Acme"`; 30 días, 40 mensajes y 10 por conversación. La base guarda solo su SHA-256.
 - **Tope general:** 120 mensajes al día. El cupo gratis de Gemini da para unos 160.
 - **Datos del día:** con `DATOS_DEL_DIA=on`, el primer uso del día regenera los datos y borra conversaciones y PQRS.

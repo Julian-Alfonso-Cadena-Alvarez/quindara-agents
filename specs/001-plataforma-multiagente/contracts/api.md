@@ -5,7 +5,6 @@
 | POST /chat | session_id, canal, persona_id, mensaje, codigo_acceso, token_turnstile | Flujo SSE de eventos |
 | POST /acceso | codigo_acceso | restantes_codigo, restantes_conversacion; no gasta mensajes. 403 o 429 con `motivo` si no se puede entrar |
 | POST /ficha | persona_id, canal (clientes, interno; si falta, clientes), codigo_acceso | ficha de un personaje con los datos de hoy. En `clientes`, créditos y pagos, igual que `contexto` en las grabaciones; en `interno`, fecha_datos, cargo y dias_disponibles (los de la base), igual que `colaborador`. No gasta mensajes. 403 o 429 con `motivo`; 404 si no es de la demo en ese canal |
-| GET /agentes?canal= | canal | Lista de agentes visibles con nombre y descripción |
 | GET /acuerdos/{id} | cabecera X-Session-Id | id, credito_id, producto, valor_vencido y valor_cuota {valor, texto}, dias_mora, dias_mora_maximo, cuotas_propuestas y estado (pendiente, aprobado, rechazado); 403 sin una sesión de cliente, 404 si esa conversación no lo pidió |
 | POST /acuerdos/{id}/aprobar | cabecera X-Session-Id; decision (aprobar, rechazar) | lo mismo que GET, ya decidido; 409 si ya no está pendiente. En la demo decide, como asesor, la misma conversación que lo pidió |
 | GET /vacaciones/{id} | cabecera X-Session-Id | id, desde, hasta, dias_habiles, estado (pendiente, aprobada, rechazada), si_se_aprueba (disponibles que quedarían; `null` si ya se decidió) y saldo {disponibles, aprobados, pendientes, puede_pedir} de esa conversación; 403 sin una sesión del canal interno, 404 si esa conversación no la pidió |
