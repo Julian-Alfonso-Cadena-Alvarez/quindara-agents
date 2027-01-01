@@ -24,9 +24,17 @@ from agent_framework.openai import OpenAIChatCompletionClient
 from fastapi.testclient import TestClient
 
 from quindara.agents.estado_cuenta.agent import PROMPT
+from quindara.agents.talento_humano.eventos import datos_de
 from quindara.api import chat as modulo_chat
 from quindara.api import sesion as api_sesion
-from quindara.api.agentes import agente_estado_cuenta, agente_fijo, agentes_del_canal
+from quindara.api.agentes import (
+    agente_atencion_cliente,
+    agente_cobranza,
+    agente_estado_cuenta,
+    agente_fijo,
+    agente_talento_humano,
+    agentes_del_canal,
+)
 from quindara.api.app import MAX_CUERPO, app
 from quindara.api.certificados import repositorio_cuenta
 from quindara.api.chat import FALLO, SIN_AGENTE, fabrica_de_cliente
@@ -36,6 +44,7 @@ from quindara.guardrails import MENSAJES, Regla
 from quindara.llm import ClienteChat, LlamadaHerramienta, ModeloFalso, crear_cliente
 from quindara.privacidad import FiltroPrivacidad
 from quindara.sesion import Sesion, Turno
+from quindara.tools.cobranza import RepositorioCobranzaPostgres
 from quindara.tools.cuenta import Credito, RepositorioCuenta
 from quindara.tools.resumen import creditos_de_resultado
 
@@ -135,6 +144,16 @@ def test_formato_sse_exacto(escenario: Escenario) -> None:
     assert (sesion.canal, sesion.persona_id) == ("clientes", 1)
     assert turno == Turno("¿Cuánto debo?", "Mañana pagas\n\nla cuota ñ.")
     assert modelo.cierres == 1
+
+
+def test_solo_talento_humano_manda_datos(repositorio: RepositorioCuenta) -> None:
+    de_clientes = (
+        agente_estado_cuenta(repositorio),
+        agente_atencion_cliente("sin-base"),
+        agente_cobranza(repositorio, RepositorioCobranzaPostgres("sin-base")),
+    )
+    assert [a.leer_datos for a in de_clientes] == [None, None, None]
+    assert agente_talento_humano("sin-base").leer_datos is datos_de
 
 
 @pytest.mark.parametrize("persona_id", [1, 2, 3])

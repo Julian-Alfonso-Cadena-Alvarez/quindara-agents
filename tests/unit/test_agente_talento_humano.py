@@ -18,7 +18,9 @@ from fastapi.testclient import TestClient
 from generator.generacion import DatosSinteticos
 from quindara.agents.citas import leer_citas
 from quindara.agents.comun import AgenteChat
+from quindara.agents.estado_cuenta.calculos import formato_pesos
 from quindara.agents.talento_humano.agent import NOMBRE, PROMPT, crear_agente
+from quindara.agents.talento_humano.eventos import datos_de
 from quindara.agents.talento_humano.reglas import (
     SolicitudNoValida,
     contar_dias_habiles,
@@ -179,7 +181,7 @@ def chat(
     modelos: Callable[..., None], guardados: list[Turno], repositorio_falso: RepositorioFalso
 ) -> Iterator[Chat]:
     crear = partial(crear_agente, repositorio=repositorio_falso, vectorizador=_vectorizar)
-    agente = AgenteChat(NOMBRE, "", PROMPT, crear, leer_citas)
+    agente = AgenteChat(NOMBRE, "", PROMPT, crear, leer_citas, datos_de)
     app.dependency_overrides[agentes_del_canal] = lambda: (agente,)
     app.dependency_overrides[agente_fijo] = lambda: agente
     with TestClient(app) as api:
@@ -243,6 +245,13 @@ def test_saldo_de_doce_dias(chat: Chat, repositorio_falso: RepositorioFalso) -> 
                 "nombre": "saldo_vacaciones",
                 "argumentos_sin_pii": {},
                 "resultado_resumido": "12 días disponibles",
+                "datos": {
+                    "tipo": "saldo_vacaciones",
+                    "disponibles": "12",
+                    "pendientes": "0",
+                    "puede_pedir": "12",
+                    "solicitudes": [],
+                },
             },
         ),
         ("respuesta", {"texto": "Tienes 12 días disponibles."}),
@@ -263,7 +272,17 @@ def test_saldo_con_solicitudes(chat: Chat, repositorio_falso: RepositorioFalso) 
     repositorio_falso.agregar(LAURA, date(2027, 1, 4), date(2027, 1, 8), 5)
     repositorio_falso.agregar(LAURA, date(2027, 3, 1), date(2027, 3, 2), 2, "aprobada")
     repositorio_falso.agregar(2, date(2027, 2, 1), date(2027, 2, 5), 5)
-    chat.preguntar(SALDO, "Listo.")
+    eventos = chat.preguntar(SALDO, "Listo.")
+    assert eventos[1][1]["datos"] == {
+        "tipo": "saldo_vacaciones",
+        "disponibles": "12",
+        "pendientes": "5",
+        "puede_pedir": "7",
+        "solicitudes": [
+            {"numero": 1, "estado": "Pendiente de aprobación"},
+            {"numero": 2, "estado": "Aprobada"},
+        ],
+    }
     resultado = chat.resultado()
     assert resultado["dias_disponibles"] == "12"
     assert resultado["dias_en_solicitudes_pendientes"] == "5"
@@ -289,6 +308,14 @@ def test_solicitud_queda_pendiente(chat: Chat, repositorio_falso: RepositorioFal
                 "nombre": "solicitar_vacaciones",
                 "argumentos_sin_pii": {"desde": "2027-01-04", "hasta": "2027-01-08"},
                 "resultado_resumido": "Solicitud 1 pendiente de aprobación",
+                "datos": {
+                    "tipo": "solicitud_vacaciones",
+                    "numero": 1,
+                    "desde": "2027-01-04",
+                    "hasta": "2027-01-08",
+                    "dias_habiles": "5",
+                    "estado": "Pendiente de aprobación",
+                },
             },
         ),
         ("pendiente_aprobacion", {"tipo": "vacaciones", "id": 1}),
@@ -329,6 +356,7 @@ def test_solicitud_que_no_se_crea(
     eventos = chat.preguntar(_solicitar(desde, hasta), "No se pudo.")
     assert [e for e, _ in eventos] == ["agente_activo", "herramienta", "respuesta"]
     assert eventos[1][1]["resultado_resumido"] == "No se creó la solicitud"
+    assert "datos" not in eventos[1][1]
     resultado = chat.resultado()
     assert resultado["creada"] is False
     assert motivo in resultado["mensaje"]
@@ -384,25 +412,61 @@ def test_desprendible_de_un_mes(chat: Chat, mes: str) -> None:
 def test_mes_sin_desprendible(chat: Chat, mes: str) -> None:
     eventos = chat.preguntar(LlamadaHerramienta("desprendible_nomina", {"mes": mes}), "No está.")
     assert eventos[1][1]["resultado_resumido"] == "Desprendible no encontrado"
+    assert "datos" not in eventos[1][1]
     resultado = chat.resultado()
     assert "de 2025-12 a 2026-11" in resultado["mensaje"]
     assert "$" not in str(resultado)
 
 
-def test_la_nomina_no_llega_a_los_registros_ni_a_los_eventos(
+def test_la_nomina_va_en_su_evento_y_nunca_en_los_registros(
     chat: Chat, datos_cuenta: DatosSinteticos, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """Los recibe la persona de la sesión, que ya los ve en la respuesta; los registros, no."""
     caplog.set_level(logging.INFO)
     fila = [n for n in datos_cuenta.nomina if n.empleado_id == LAURA][-1]
+    neto = fila.devengado - fila.deducciones
     eventos = chat.preguntar(
         LlamadaHerramienta("desprendible_nomina"), "Aquí está.", mensaje="¿Cuál es mi salario?"
     )
+    [(_, herramienta)] = [e for e in eventos if e[0] == "herramienta"]
+    datos = herramienta.pop("datos")
+    assert datos == {
+        "tipo": "desprendible",
+        "mes": "2026-11",
+        "devengado": formato_pesos(fila.devengado),
+        "deducciones": formato_pesos(fila.deducciones),
+        "neto": formato_pesos(neto),
+    }
     registros = "\n".join(r.getMessage() for r in caplog.records)
     assert "herramienta=desprendible_nomina" in registros
-    for valor in (fila.devengado, fila.deducciones, fila.devengado - fila.deducciones):
-        for escrito in (str(valor), str(int(valor)), f"{int(valor):,}".replace(",", ".")):
+    for valor in (fila.devengado, fila.deducciones, neto):
+        pesos = f"{int(valor):,}".replace(",", ".")
+        for escrito in (str(valor), str(int(valor)), pesos):
             assert escrito not in registros
-            assert escrito not in str(eventos)
+            assert escrito not in str(eventos)  # ya sin `datos`, tampoco en `resultado_resumido`
+
+
+@pytest.mark.parametrize(
+    "llamada",
+    [
+        LlamadaHerramienta("buscar_politicas_rrhh", {"consulta": "vacaciones"}),
+        LlamadaHerramienta("desprendible_nomina"),  # la base falla
+    ],
+    ids=["reglamento", "herramienta_que_fallo"],
+)
+def test_sin_datos_en_el_evento(
+    chat: Chat,
+    repositorio_falso: RepositorioFalso,
+    monkeypatch: pytest.MonkeyPatch,
+    llamada: LlamadaHerramienta,
+) -> None:
+    def fallar(empleado_id: int) -> tuple[MesNomina, ...]:
+        raise RuntimeError("sin base")
+
+    monkeypatch.setattr(repositorio_falso, "nomina", fallar)
+    eventos = chat.preguntar(llamada, "Listo.")
+    [(_, herramienta)] = [e for e in eventos if e[0] == "herramienta"]
+    assert "datos" not in herramienta
 
 
 # --- Reglamento ---

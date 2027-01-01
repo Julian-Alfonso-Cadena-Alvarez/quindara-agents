@@ -13,6 +13,7 @@ from quindara.agents.cobranza import agent as cobranza
 from quindara.agents.comun import AgenteChat
 from quindara.agents.estado_cuenta import agent as estado_cuenta
 from quindara.agents.talento_humano import agent as talento_humano
+from quindara.agents.talento_humano.eventos import datos_de
 from quindara.api.acceso import Modo
 from quindara.api.certificados import Conninfo, repositorio_cuenta, repositorio_talento
 from quindara.api.sesion import SesionDePeticion
@@ -78,6 +79,7 @@ def agente_talento_humano(conninfo: Conninfo) -> AgenteChat:
         talento_humano.PROMPT,
         partial(talento_humano.crear_agente, repositorio=repositorio_talento(conninfo)),
         leer_citas,
+        datos_de,
     )
 
 
